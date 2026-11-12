@@ -479,6 +479,65 @@ describe("PhotosUploader - renderPhotoExtra", () => {
     });
 });
 
+describe("PhotosUploader - thumbnail, then full image on demand (multiple)", () => {
+    const serverPhotos = () => [
+        { uid: "a", ref: "r-a", thumbnailSrc: "blob:thumb-a", title: "a" },
+        { uid: "b", ref: "r-b", thumbnailSrc: "blob:thumb-b", title: "b" },
+    ];
+
+    it("paints the thumbnail in the grid without loading any full image", () => {
+        const loadSrc = vi.fn(() => Promise.resolve("blob:full"));
+        const { container } = render(
+            <PhotosUploader name="photos" outputFormat="upload" multiple value={serverPhotos()} onChange={() => {}} loadSrc={loadSrc} />
+        );
+        const sources = [...container.querySelectorAll("img")].map((img) => img.getAttribute("src"));
+        expect(sources).toEqual(["blob:thumb-a", "blob:thumb-b"]);
+        expect(loadSrc).not.toHaveBeenCalled();
+    });
+
+    it("loads the full image of the opened photo only, once, without touching the value", async () => {
+        const loadSrc = vi.fn(() => Promise.resolve("blob:full-b"));
+        const onChange = vi.fn();
+        const { container, getByTestId } = render(
+            <PhotosUploader name="photos" outputFormat="upload" multiple value={serverPhotos()} onChange={onChange} loadSrc={loadSrc} />
+        );
+        fireEvent.click(container.querySelectorAll("img")[1].parentElement);
+
+        // The thumbnail stands in until the full image is there.
+        expect(getByTestId("popup").querySelector("img").getAttribute("src")).toBe("blob:thumb-b");
+        await waitFor(() => expect(getByTestId("popup").querySelector("img").getAttribute("src")).toBe("blob:full-b"));
+        expect(loadSrc).toHaveBeenCalledTimes(1);
+        expect(loadSrc.mock.calls[0][0].uid).toBe("b");
+        expect(loadSrc.mock.calls[0][1]).toBe(1);
+
+        fireEvent.click(container.querySelectorAll("img")[1].parentElement);
+        await act(async () => {});
+        expect(loadSrc).toHaveBeenCalledTimes(1);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("never calls loadSrc for a photo that already has its image", () => {
+        const loadSrc = vi.fn(() => Promise.resolve("blob:full"));
+        const { container } = render(
+            <PhotosUploader name="photos" outputFormat="upload" multiple value={[{ uid: "c", previewUrl: "blob:c", title: "c" }]} onChange={() => {}} loadSrc={loadSrc} />
+        );
+        fireEvent.click(container.querySelector("img").parentElement);
+        expect(loadSrc).not.toHaveBeenCalled();
+    });
+
+    it("keeps the thumbnail when loadSrc fails", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {});
+        const loadSrc = vi.fn(() => Promise.reject(new Error("offline")));
+        const { container, getByTestId } = render(
+            <PhotosUploader name="photos" outputFormat="upload" multiple value={serverPhotos()} onChange={() => {}} loadSrc={loadSrc} />
+        );
+        fireEvent.click(container.querySelector("img").parentElement);
+
+        await waitFor(() => expect(error).toHaveBeenCalled());
+        expect(getByTestId("popup").querySelector("img").getAttribute("src")).toBe("blob:thumb-a");
+    });
+});
+
 describe("PhotosUploader - photo info edit (multiple)", () => {
     it("emits a new photo object and leaves the caller's value untouched", () => {
         const value = [{ uploadId: "U1", previewUrl: "blob:a", title: "a" }];
