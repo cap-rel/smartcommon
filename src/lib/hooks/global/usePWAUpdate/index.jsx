@@ -1,4 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { createLogger } from "lib/utils";
+
+const log = createLogger("usePWAUpdate");
 
 /**
  * Hook to detect and manage PWA updates via Service Worker.
@@ -11,7 +14,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
  * @param {string|null} options.versionUrl - JSON file describing the deployed build,
  *   `{ "version": "1.4.0", "notes": "..." }`, read when an update is detected.
  *   Resolved against the document base URL (default: "version.json", null to disable)
- * @returns {Object} { updateAvailable, updateActivated, newVersion, releaseNotes, checkForUpdates, applyUpdate }
+ * @returns {Object} { updateAvailable, updateActivated, newVersion, releaseNotes, isApplying,
+ *   registration, checkForUpdates, applyUpdate, reloadPage }
  */
 export const usePWAUpdate = (options = {}) => {
     const {
@@ -30,6 +34,15 @@ export const usePWAUpdate = (options = {}) => {
     const [releaseNotes, setReleaseNotes] = useState(null);
     const waitingWorkerRef = useRef(null);
 
+    // Latest callbacks, read by the listeners: inline functions passed by
+    // the app must not re-run the setup effect (and re-add its listeners).
+    const onUpdateAvailableRef = useRef(onUpdateAvailable);
+    const onUpdateActivatedRef = useRef(onUpdateActivated);
+    useEffect(() => {
+        onUpdateAvailableRef.current = onUpdateAvailable;
+        onUpdateActivatedRef.current = onUpdateActivated;
+    }, [onUpdateAvailable, onUpdateActivated]);
+
     // Check for updates manually
     const checkForUpdates = useCallback(async () => {
         if (!("serviceWorker" in navigator)) {
@@ -43,7 +56,7 @@ export const usePWAUpdate = (options = {}) => {
                 return true;
             }
         } catch (error) {
-            console.error("[PWA] Update check failed:", error);
+            log.error("[PWA] Update check failed:", error);
         }
         return false;
     }, []);
@@ -61,7 +74,7 @@ export const usePWAUpdate = (options = {}) => {
             url.searchParams.set("_", String(Date.now()));
             const response = await fetch(url, { cache: "no-store" });
             if (!response.ok) {
-                console.warn(`[PWA] ${versionUrl} answered HTTP ${response.status}, new version number unknown`);
+                log.warning(`[PWA] ${versionUrl} answered HTTP ${response.status}, new version number unknown`);
                 return;
             }
 
@@ -69,12 +82,12 @@ export const usePWAUpdate = (options = {}) => {
             const version = data?.version;
             const notes = data?.notes;
             if (typeof version !== "string" && typeof version !== "number") {
-                console.warn(`[PWA] ${versionUrl} has no "version" field`);
+                log.warning(`[PWA] ${versionUrl} has no "version" field`);
             }
             setNewVersion(typeof version === "string" || typeof version === "number" ? String(version) : null);
             setReleaseNotes(typeof notes === "string" && notes.trim() ? notes : null);
         } catch (error) {
-            console.error(`[PWA] Could not read ${versionUrl}:`, error);
+            log.error(`[PWA] Could not read ${versionUrl}:`, error);
         }
     }, [versionUrl]);
 
@@ -107,11 +120,13 @@ export const usePWAUpdate = (options = {}) => {
         }
 
         let intervalId = null;
+        let cancelled = false;
+        let watchedReg = null;
 
         const handleControllerChange = () => {
             // New SW has taken control
             setUpdateActivated(true);
-            onUpdateActivated?.();
+            onUpdateActivatedRef.current?.();
 
             if (autoReload) {
                 window.location.reload();
@@ -125,12 +140,12 @@ export const usePWAUpdate = (options = {}) => {
                 waitingWorkerRef.current = sw;
                 setUpdateAvailable(true);
                 fetchVersionInfo();
-                onUpdateAvailable?.();
+                onUpdateAvailableRef.current?.();
             }
         };
 
-        const handleUpdateFound = (reg) => {
-            const newWorker = reg.installing;
+        const handleUpdateFound = () => {
+            const newWorker = watchedReg?.installing;
             if (newWorker) {
                 newWorker.addEventListener("statechange", handleStateChange);
             }
@@ -140,6 +155,11 @@ export const usePWAUpdate = (options = {}) => {
             try {
                 const reg = await navigator.serviceWorker.getRegistration();
 
+                // Unmounted while the registration was loading: attach nothing.
+                if (cancelled) {
+                    return;
+                }
+
                 if (reg) {
                     setRegistration(reg);
 
@@ -148,11 +168,12 @@ export const usePWAUpdate = (options = {}) => {
                         waitingWorkerRef.current = reg.waiting;
                         setUpdateAvailable(true);
                         fetchVersionInfo();
-                        onUpdateAvailable?.();
+                        onUpdateAvailableRef.current?.();
                     }
 
-                    // Listen for new updates
-                    reg.addEventListener("updatefound", () => handleUpdateFound(reg));
+                    // Listen for new updates (removed on cleanup)
+                    watchedReg = reg;
+                    reg.addEventListener("updatefound", handleUpdateFound);
 
                     // Ask the server now, instead of waiting for the first
                     // checkInterval tick. Without this the only check left is
@@ -165,7 +186,7 @@ export const usePWAUpdate = (options = {}) => {
                     // updatefound listener above, otherwise a fast answer would
                     // fire the event before anything listens for it.
                     reg.update().catch((error) => {
-                        console.error("[PWA] Initial update check failed:", error);
+                        log.error("[PWA] Initial update check failed:", error);
                     });
                 }
 
@@ -177,19 +198,21 @@ export const usePWAUpdate = (options = {}) => {
                     intervalId = setInterval(checkForUpdates, checkInterval);
                 }
             } catch (error) {
-                console.error("[PWA] Init failed:", error);
+                log.error("[PWA] Init failed:", error);
             }
         };
 
         init();
 
         return () => {
+            cancelled = true;
+            watchedReg?.removeEventListener("updatefound", handleUpdateFound);
             navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
             if (intervalId) {
                 clearInterval(intervalId);
             }
         };
-    }, [autoReload, checkInterval, checkForUpdates, fetchVersionInfo, onUpdateAvailable, onUpdateActivated]);
+    }, [autoReload, checkInterval, checkForUpdates, fetchVersionInfo]);
 
     return {
         updateAvailable,

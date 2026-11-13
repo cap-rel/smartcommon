@@ -1,6 +1,9 @@
-import { isUndefined } from "lodash";
+import { createLogger } from "lib/utils/functions/consoleLogs";
 
-const isNavigatorAvailable = isUndefined(navigator);
+const logger = createLogger("navigator");
+
+// `typeof` does not throw where `navigator` is not declared (SSR, old Node).
+const isNavigatorAvailable = typeof navigator !== "undefined";
 
 const getDeviceType = () => {
     if (!isNavigatorAvailable) {
@@ -25,11 +28,11 @@ const locate = (success = () => {}, error = () => {}) => {
     navigator.geolocation.getCurrentPosition(
         position => {
           const coords = [position.coords.latitude, position.coords.longitude];
-          console.log(`Geolocation success`, coords);
+          logger.info(`Geolocation success`, coords);
           success(coords);
         },
         err => {
-          console.error(`Geolocation error`, err);
+          logger.error(`Geolocation error`, err);
           error(err);
         }
     )
@@ -46,7 +49,7 @@ export const navigatorInfo = {
     // breaker convinced it was permanently offline, so it re-opened on every
     // drain attempt and queued offline work never flushed on reconnect
     // (smartInterventions E2E 84-offline-intervention-submit-queue).
-    isOnLine: isNavigatorAvailable ? true : navigator.onLine
+    isOnLine: isNavigatorAvailable ? navigator.onLine !== false : true
     // coords: locate()
 };
 

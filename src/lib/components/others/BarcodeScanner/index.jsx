@@ -7,6 +7,11 @@ import {
     defaultProps,
     propTypes,
 } from "./props";
+import { useComponentLabels } from "lib/hooks/local/useComponentLabels";
+import { useDialog } from "lib/hooks/local/useDialog";
+import { createLogger } from "lib/utils";
+
+const log = createLogger("BarcodeScanner");
 
 const SCANNER_ELEMENT_ID = "barcode-scanner-region";
 
@@ -65,7 +70,7 @@ const BarcodeScannerContent = (props) => {
         labels: userLabels = {},
     } = props;
 
-    const labels = { ...DEFAULT_LABELS, ...userLabels };
+    const labels = { ...DEFAULT_LABELS, ...useComponentLabels("BarcodeScanner", userLabels) };
 
     const html5QrCodeRef = useRef(null);
     const lastScanRef = useRef(null);
@@ -109,7 +114,7 @@ const BarcodeScannerContent = (props) => {
             try {
                 mod = await import("html5-qrcode");
             } catch (err) {
-                console.error("[BarcodeScanner] failed to load html5-qrcode:", err);
+                log.error("[BarcodeScanner] failed to load html5-qrcode:", err);
                 if (!cancelled) {
                     setCameraError(cameraErrorLabelRef.current);
                 }
@@ -214,6 +219,10 @@ const BarcodeScannerContent = (props) => {
         }
     }, [manualBarcode, onScan, continuous, handleClose]);
 
+    // Full screen, the scanner is a modal dialog: named by its title, Tab
+    // kept inside, Escape closes it like the X. Embedded, the parent owns it.
+    const { dialogRef, titleId, onKeyDown } = useDialog({ isOpen: !embedded, onClose: handleClose });
+
     // Embedded mode: render only the camera region (and optional manual
     // entry fallback) inline. The parent component is responsible for
     // positioning, sizing, the close button and any surrounding chrome.
@@ -226,8 +235,8 @@ const BarcodeScannerContent = (props) => {
             >
                 <div className="flex flex-col items-center justify-center">
                     {cameraError ? (
-                        <div className="bg-red-900/50 border border-red-500 rounded-xl p-4 max-w-sm text-center">
-                            <p className="text-red-200 mb-3">{cameraError}</p>
+                        <div className="bg-error/20 border border-error rounded-xl p-4 max-w-sm text-center">
+                            <p className="text-white mb-3">{cameraError}</p>
                             <button
                                 type="button"
                                 onClick={() => setShowManualEntry(true)}
@@ -287,15 +296,22 @@ const BarcodeScannerContent = (props) => {
     return (
         <div
             data-component="BarcodeScanner"
-            className="fixed inset-0 bg-black/90 z-50 flex flex-col"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
+            onKeyDown={onKeyDown}
+            className="fixed inset-0 bg-black/90 z-50 flex flex-col outline-none"
         >
             <div className="flex items-center justify-between px-4 py-3 bg-black/50">
-                <h2 className="text-white font-semibold text-lg">{labels.title}</h2>
+                <h2 id={titleId} className="text-white font-semibold text-lg">{labels.title}</h2>
                 <button
                     type="button"
                     onClick={handleClose}
-                    className="p-2 rounded-full text-white hover:bg-white/20"
-                    aria-label="Close"
+                    className="p-2 rounded-full text-white hover:bg-white/20 outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    aria-label={labels.close}
+                    title={labels.close}
                 >
                     <FaXmark className="text-xl" />
                 </button>
@@ -303,8 +319,8 @@ const BarcodeScannerContent = (props) => {
 
             <div className="flex-1 flex flex-col items-center justify-center px-4">
                 {cameraError ? (
-                    <div className="bg-red-900/50 border border-red-500 rounded-xl p-6 max-w-sm text-center">
-                        <p className="text-red-200 mb-4">{cameraError}</p>
+                    <div className="bg-error/20 border border-error rounded-xl p-6 max-w-sm text-center">
+                        <p className="text-white mb-4">{cameraError}</p>
                         <button
                             type="button"
                             onClick={() => setShowManualEntry(true)}

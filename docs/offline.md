@@ -113,6 +113,7 @@ const {
     // Utilitaires
     getStatus,          // état local
     getServerStatus,    // GET sync/status
+    checkNow,           // relance la sonde de connexion
     reset
 } = useSyncClient({
     scope: ['thirdparty', 'contact'],
@@ -222,20 +223,25 @@ const MyComponent = () => {
 
 ### ConflictResolver
 
-Composant UI pour la resolution des conflits.
+Composant UI pour la résolution des conflits : tableau comparant votre
+version et celle du serveur (champs en conflit surlignés), puis "Garder ma
+version", "Garder la version du serveur" ou "Fusionner" champ par champ.
+Couleurs du thème, boutons `<Button>` de smartcommon. Textes en anglais par
+défaut : passer `locales.fr.ConflictResolver` (ou le donner une fois au
+`<Provider>`, voir `provider.md`), et ne surcharger que les clés voulues.
 
 ```javascript
 const [conflicts, setConflicts] = useState([]);
 
-// Recuperer les conflits
+// Récupérer les conflits
 const loadConflicts = async () => {
     setConflicts(await getConflicts());
 };
 
-// Resolution
+// Résolution
 const handleResolve = async (conflictId, resolution, data) => {
     await resolveConflict(conflictId, resolution, data);
-    loadConflicts(); // Rafraichir
+    loadConflicts(); // Rafraîchir
 };
 
 return (
@@ -243,12 +249,7 @@ return (
         conflicts={conflicts}
         onResolve={handleResolve}
         onCancel={() => setConflicts([])}
-        labels={{
-            title: 'Conflit detecte',
-            keepClient: 'Garder ma version',
-            keepServer: 'Garder version serveur',
-            merge: 'Fusionner'
-        }}
+        labels={{ ...locales.fr.ConflictResolver, title: 'Conflit détecté' }}
     />
 );
 ```
@@ -287,7 +288,7 @@ const {
 } = useOnlineStatus({
     healthCheckUrl: undefined, // défaut : <prefixUrl>/health, null = pas de sonde
     healthCheckInterval: 30000,
-    stabilityDelay: 2000,
+    stabilityDelay: 1000,
     timeout: 5000
 });
 ```
@@ -307,13 +308,13 @@ if (isOffline) {
 
 ## Hook useCachedQuery
 
-Cache des donnees avec plusieurs strategies.
+Cache des données avec plusieurs stratégies.
 
-### Strategies
+### Stratégies
 
-| Strategie | Online | Offline |
+| Stratégie | Online | Offline |
 |-----------|--------|---------|
-| **NETWORK_FIRST** | Fetch reseau, cache en fallback | Utilise le cache |
+| **NETWORK_FIRST** | Fetch réseau, cache en fallback | Utilise le cache |
 | **CACHE_FIRST** | Cache si frais, sinon fetch | Utilise le cache |
 | **SWR** | Affiche cache, revalide en background | Utilise le cache |
 
@@ -335,24 +336,24 @@ const { data, isLoading, isFromCache, error, refetch } = useCachedQuery({
 ## Hook useUploadQueue
 
 Queue d'uploads offline-first. Persiste chaque blob en IndexedDB avant de
-rendre la main, puis le pousse vers `/upload` en arriere-plan avec un
-backoff exponentiel. Auto-flush a la reconnexion reseau.
+rendre la main, puis le pousse vers `/upload` en arrière-plan avec un
+backoff exponentiel. Auto-flush à la reconnexion réseau.
 
 ```javascript
 const { enqueue, pending, retry, cancel, flush, onResolved } = useUploadQueue();
 
-// Offline-safe : enqueue est async et awaite l'ecriture IDB.
+// Offline-safe : enqueue est async et attend l'écriture IDB.
 const { pending_id } = await enqueue(blob, { interventionId: 42 });
 
-// Branchement pour patcher le form quand le serveur a accepte l'upload :
+// Branchement pour patcher le form quand le serveur a accepté l'upload :
 useEffect(() => onResolved(({ pending_id, upload_id, meta }) => {
     // ... swap pending_id -> upload_id dans le state du form
 }), []);
 ```
 
-Voir [upload-queue.md](upload-queue.md) pour l'integration complete,
+Voir [upload-queue.md](upload-queue.md) pour l'intégration complète,
 le contrat backend smartAuth (header `Idempotency-Key`) et les transitions
-d'etat de la queue.
+d'état de la queue.
 
 ---
 
@@ -401,15 +402,15 @@ formatBytes(1536000); // "1.46 MB"
 |                      SmartCommon                            |
 |  (hooks React, composants, utilitaires)                     |
 +-------------------------------------------------------------+
-|  useOnlineStatus     | Detection robuste online/offline     |
-|  useCachedQuery      | Strategies cache (network-first...)  |
+|  useOnlineStatus     | Détection robuste online/offline     |
+|  useCachedQuery      | Stratégies cache (network-first...)  |
 |  useAuthenticatedImage | Cache images avec JWT              |
 |  useSyncClient       | Hook sync offline-first              |
 |  SyncStorage         | IndexedDB pour la sync               |
 |  SyncApi             | Client HTTP endpoints sync           |
 |  SyncEngine          | Orchestration push/pull              |
-|  ConflictResolver    | UI resolution conflits               |
-|  storage utils       | Detection IndexedDB, quotas          |
+|  ConflictResolver    | UI résolution conflits               |
+|  storage utils       | Détection IndexedDB, quotas          |
 +-------------------------------------------------------------+
                               ^
                               | appelle

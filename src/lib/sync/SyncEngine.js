@@ -31,7 +31,7 @@ function syncAlarmThreshold() {
 function syncLog(...args) {
     if (syncDebugEnabled()) {
         // eslint-disable-next-line no-console
-        console.log('[sync]', ...args);
+        logger.info('[sync]', ...args);
     }
 }
 // Captures the caller chain so we can see WHAT triggered a sync/pull/push
@@ -48,7 +48,7 @@ function syncCallStack() {
 function syncAlarm(phase, idbOps, stack, extra) {
     if (idbOps !== null && idbOps >= syncAlarmThreshold()) {
         // eslint-disable-next-line no-console
-        console.warn(
+        logger.warning(
             `[sync][ALARM] ${phase} did ${idbOps} IndexedDB ops (~= transactions) ` +
             `>= threshold ${syncAlarmThreshold()}.`,
             extra || '',
@@ -93,6 +93,21 @@ const conflictFieldNames = (fieldConflicts) => {
     if (Array.isArray(fieldConflicts)) return fieldConflicts;
     if (fieldConflicts && typeof fieldConflicts === 'object') return Object.keys(fieldConflicts);
     return [];
+};
+
+// Server side of a push conflict. The push answer carries no server row,
+// only { field: { client, server } } for the fields that differ: the fields
+// sent without a conflict hold the same value on both sides, so the server
+// version is the sent data with each conflicting field replaced by its
+// server value. A delete conflict sends field_conflicts as [] (empty PHP
+// array): nothing to replace then.
+const serverDataFromPushConflict = (clientData, fieldConflicts) => {
+    const serverValues = fieldConflicts && typeof fieldConflicts === 'object' && !Array.isArray(fieldConflicts)
+        ? Object.fromEntries(Object.entries(fieldConflicts)
+            .filter(([, detail]) => detail && typeof detail === 'object' && 'server' in detail)
+            .map(([field, detail]) => [field, detail.server]))
+        : {};
+    return { ...(clientData || {}), ...serverValues };
 };
 
 const isClientNotRegistered = (error) => error?.status === 404
@@ -538,7 +553,7 @@ class SyncEngine {
             object_id: change.id,
             action: conflict.action || change.action,
             client_data: change.data || {},
-            server_data: null,
+            server_data: serverDataFromPushConflict(change.data, conflict.field_conflicts),
             client_tms: conflict.client_tms ?? change.base_tms ?? null,
             server_tms: conflict.server_tms ?? null,
             field_conflicts: conflictFieldNames(conflict.field_conflicts),
@@ -822,6 +837,11 @@ class SyncEngine {
     /**
      * Upsert an entity locally (create if not exists, update if exists)
      * This is useful for caching data without syncing to server
+     *
+     * Cache-only (queueChange false): the entity is not marked as locally
+     * modified, so a later pull() still refreshes it. A pending local change
+     * already on the entity stays marked and protected.
+     *
      * @param {string} table - Table name
      * @param {number|string} id - Entity ID
      * @param {Object} data - Entity data
@@ -830,6 +850,7 @@ class SyncEngine {
     async upsertLocal(table, id, data, queueChange = false) {
         const existing = await this.storage.getEntity(table, id);
         const now = new Date().toISOString();
+        const localUpdatedAt = queueChange ? now : (existing?.local_updated_at ?? null);
 
         if (existing) {
             // Update existing entity
@@ -839,7 +860,7 @@ class SyncEngine {
                 id,
                 updatedData,
                 existing.server_tms,
-                now
+                localUpdatedAt
             );
 
             if (queueChange) {
@@ -858,7 +879,7 @@ class SyncEngine {
                 id,
                 { ...data, id },
                 null,
-                now
+                localUpdatedAt
             );
 
             if (queueChange) {

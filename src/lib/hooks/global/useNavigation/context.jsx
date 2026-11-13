@@ -1,9 +1,9 @@
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { isFunction, isPlainObject, isUndefined, last } from "lodash";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { log, throwTypeError } from "lib/utils";
-import { useGlobalStates, useLibConfig } from "lib/hooks";
+import { useLibConfig } from "lib/hooks";
 
 // TODO .query(params) .scroll(false) .preserveState()
 
@@ -24,6 +24,8 @@ const createNavBuilder = (navigate, pathname, options) => ({
     },
 });
 
+const HISTORY_MAX_ENTRIES = 50;
+
 export const useNavigationContext = () => {    
     const libConfig = useLibConfig();
 
@@ -33,25 +35,25 @@ export const useNavigationContext = () => {
 
     const debug = isUndefined(navigationDebug) ? libDebug : navigationDebug;
 
-    const initialStates = { session: { history: [] } };
-    const gst = useGlobalStates({ initialStates });
-
-    const { history } = gst.values;
-
     const location = useLocation();
 
     const { key, pathname, state } = location;
 
     const filteredLocation = { ...location, state: !isPlainObject(state) ? {} : state };
 
+    // Locations visited in this tab, oldest first. Local state of the
+    // provider rather than global state, whose every write re-renders all its
+    // subscribers. Updated during render when the location key changes (the
+    // React pattern for state derived from a changing input): React renders
+    // again at once, before committing, with the new entry.
+    const [history, setHistory] = useState(() => [filteredLocation]);
+    if (last(history)?.key !== key) {
+        setHistory((prev) => (last(prev)?.key === key
+            ? prev
+            : [...prev, filteredLocation].slice(-HISTORY_MAX_ENTRIES)));
+    }
+
     useEffect(() => {
-        const lastLocation = last(history);
-
-        if (!lastLocation || lastLocation.key !== key) {
-            // gst.session.set("history[]", filteredLocation);
-            
-        }
-
         if (debug) {
             log.location(`pathname = ${pathname}, state =`, state);
         }

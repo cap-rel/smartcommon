@@ -6,7 +6,7 @@ une valeur, presse `Enter`, et chaque entrée devient un "tag" cliquable
 strings.
 
 Cas d'usage : tags, mots-clés, emails, hashtags, listes de tâches
-courtes — toute saisie où l'utilisateur ajoute N items courts.
+courtes - toute saisie où l'utilisateur ajoute N items courts.
 
 ## Import
 
@@ -43,9 +43,9 @@ const Demo = () => {
 
 Workflow utilisateur :
 
-1. Tape "intervention" → presse Enter → tag "intervention" ajouté.
-2. Tape "urgent" → Enter → tag "urgent" ajouté.
-3. Click sur "intervention" → tag supprimé.
+1. Tape "intervention" -> presse Enter -> tag "intervention" ajouté.
+2. Tape "urgent" -> Enter -> tag "urgent" ajouté.
+3. Click sur "intervention" -> tag supprimé.
 
 `tags` aura la forme `["intervention", "urgent"]`.
 
@@ -73,6 +73,8 @@ Sans `value` ni `onValueChange`, le composant gère un state interne.
 | Slot | Cible |
 |------|-------|
 | `containerProps` | wrapper racine (via `<Label>`) |
+| `starProps` | étoile "requis" du label (affichée quand `required` est passé) |
+| `requiredStarProps` | ancien nom de `starProps`, pris en compte seulement si `starProps` est absent |
 | `arrayContainerProps` | conteneur du champ + tags |
 | `arrayInputProps` | `<Input>` interne (champ de saisie) |
 | `tagsContainerProps` | wrapper de la liste de tags |

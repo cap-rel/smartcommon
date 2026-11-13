@@ -14,6 +14,9 @@ import { TicketBuilder } from "./ticketBuilder";
 import { WebUSBPrinter } from "./webUSBPrinter";
 import { browserPrint } from "./browserPrint";
 import { DEFAULT_LABELS } from "./labels";
+import { createLogger } from "lib/utils";
+
+const log = createLogger("printService");
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 1000;
@@ -53,6 +56,20 @@ function buildError(code, message) {
     err.code = code;
     return err;
 }
+
+// Errors a retry cannot fix: configuration, an unsupported browser, or a
+// device picker the user closed (a retry would also lack the user gesture
+// WebUSB requires).
+const DEFINITIVE_ERROR_CODES = new Set([
+    "unknown_job_type",
+    "no_escpos_renderer",
+    "unsupported_protocol",
+    "network_not_supported",
+    "webusb_not_supported",
+]);
+const DEFINITIVE_DOM_ERRORS = new Set(["NotFoundError", "SecurityError", "NotAllowedError"]);
+
+const isDefinitiveError = (err) => DEFINITIVE_ERROR_CODES.has(err?.code) || DEFINITIVE_DOM_ERRORS.has(err?.name);
 
 export class PrintService {
     /**
@@ -137,11 +154,12 @@ export class PrintService {
                 job.resolve();
             } catch (err) {
                 job.retries--;
-                if (job.retries <= 0) {
+                if (job.retries <= 0 || isDefinitiveError(err)) {
+                    log.error(`[PrintService] Job "${job.type}" failed:`, err?.message);
                     this.queue.shift();
                     job.reject(err);
                 } else {
-                    console.warn(
+                    log.warning(
                         `[PrintService] Job failed, retrying (${job.retries} left):`,
                         err.message
                     );
@@ -167,7 +185,7 @@ export class PrintService {
         if (protocol === "browser") {
             if (!renderers.html) {
                 // Some jobs (e.g. cash drawer) have no HTML equivalent: skip with a warning
-                console.warn(`[PrintService] Job type "${type}" has no HTML renderer; skipping in browser mode`);
+                log.warning(`[PrintService] Job type "${type}" has no HTML renderer; skipping in browser mode`);
                 return;
             }
             const html = renderers.html(data);
@@ -193,6 +211,9 @@ export class PrintService {
 
     async sendViaUsb(data) {
         if (!this.usbPrinter || !this.usbPrinter.isConnected()) {
+            if (!WebUSBPrinter.isSupported()) {
+                throw buildError("webusb_not_supported", this.labels.webusbNotSupported);
+            }
             this.usbPrinter = new WebUSBPrinter();
             await this.usbPrinter.connect();
         }
@@ -202,7 +223,7 @@ export class PrintService {
     async sendViaNetwork(_data, connection) {
         // Network printing requires a proxy or native bridge.
         // PWAs cannot open raw TCP sockets from the browser.
-        console.warn(
+        log.warning(
             `[PrintService] Direct network printing to ${connection} not available in browser context. A print proxy server is needed.`
         );
         throw buildError("network_not_supported", this.labels.networkNotSupported);

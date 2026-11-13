@@ -109,14 +109,37 @@ réellement lues par smartcommon :
 | `api.onApiError`, `api.onSessionExpired`, `api.onLoginPersist` | `ApiProvider` | toast d'erreur, session expirée, enrichissement de l'utilisateur à la connexion |
 | `theme` | `ThemeApplier` | `"light"` (défaut), `"dark"` ou `"auto"` (suit le système) |
 | `router`, `basename` | `Router` | `"browser"` (défaut) ou `"hash"` ; chemin de base du routeur navigateur |
-| `components.theme`, `components.themes`, `components.variants` | `useVariantMerger` | thème et variantes par composant |
+| `components.theme`, `components.themes`, `components.variants` | `useVariantMerger`, `useComponentLabels` | thème et variantes par composant, libellés compris |
 | `globalState.reducers` | `ReduxProvider` | reducers RTK fusionnés avec ceux de smartcommon |
-| `feedback.logBuffer` | journal (`createLogger`) | `false` coupe l'extrait de journal joint par `FeedbackButton` |
+| `feedback.logBuffer` | journal (`createLogger`) | `false` coupe l'extrait de journal joint par `FeedbackButton` ; l'extrait garde les 200 dernières lignes au niveau de l'environnement (`warn` en production), même quand `LOG_LEVEL` ou `LOG_FILTER` les masquent à la console |
+| `feedback.networkErrors` | `useApi` (erreurs réseau récentes) | `false` coupe la liste des 20 dernières erreurs réseau jointe par `FeedbackButton` |
 | `debug`, `api.debug`, `navigation.debug`, `globalStates.debug` | hooks | journaux détaillés, globalement ou par domaine |
 
 Les clés `auth.api.*`, `i18n.translated` et `storage.*` de l'objet
 d'exemple de `components/app/LibConfigProvider/index.jsx` ne sont lues
 par aucun composant : ne pas s'appuyer dessus.
+
+### Libellés de toute l'application
+
+Sans `labels`, un composant parle anglais. Plutôt que de passer le bundle
+à chaque usage, l'application le donne une fois, dans la langue courante :
+
+```jsx
+const bundle = locales[lang] ?? {};
+const config = {
+    components: {
+        theme: "app",
+        themes: { app: Object.fromEntries(Object.entries(bundle).map(([name, labels]) => [name, { labels }])) },
+    },
+};
+```
+
+Tous les composants le lisent : ceux qui passent par `useVariantMerger`
+et les autres (`ConfirmProvider`, `UpdatePrompt`, `InstallPrompt`,
+`ViewportProvider`, `AboutModal`, `DataTable`, `LoginComponent`...) par
+`useComponentLabels(nom, labels)`. Une prop `labels` se pose par-dessus,
+clé par clé : remplacer un texte garde la traduction des autres.
+`ErrorBoundary`, monté au-dessus du contexte, garde sa prop `errorLabels`.
 
 ## `<ErrorBoundary>`
 
@@ -187,6 +210,15 @@ l'écran tant qu'elle n'est pas appliquée. Le libellé `dismissButton`
 n'existe plus ; un projet qui le passe encore n'affiche rien de plus.
 Pour bloquer l'application jusqu'à la mise à jour, choisir `modal`.
 
+Accessibilité et couleurs : la bannière est annoncée (`role="status"`,
+`aria-live="polite"`), le toast l'est par le `<Toaster>`. La modale est un
+vrai dialogue (`role="dialog"`, `aria-modal`, nommé par `labels.title`) :
+le focus y entre et Tab reste dedans, mais Échap ne la ferme pas, la
+mise à jour étant obligatoire. Les trois modes prennent les couleurs du
+thème (`primary`, surfaces et textes), mode sombre compris. En bas
+d'écran, la bannière garde la marge de la barre d'accueil iOS
+(`safe-area-inset-bottom`).
+
 ### Numéro de la nouvelle version
 
 Le service worker ne connaît pas le numéro de version. Quand une mise à
@@ -224,6 +256,30 @@ Internes : le service worker met à jour en arrière-plan -> le hook
 écoute `controllerchange` -> set `updateActivated` -> rechargement
 automatique ou invite utilisateur.
 
+### Invite d'installation (`<InstallPrompt>`)
+
+`<InstallPrompt>` invite à installer la PWA (bouton natif sur Chromium,
+étapes propres au navigateur ailleurs). À monter une fois, à côté de
+l'invite de mise à jour. Ses textes, y compris les étapes de chaque
+navigateur (`guides`), existent dans tous les bundles :
+
+```jsx
+<InstallPrompt variant="banner" labels={locales.fr.InstallPrompt} />
+```
+
+`labels.guides` est fusionné avec les guides anglais, pas avec ceux du
+bundle : pour remplacer les étapes d'un seul navigateur en gardant le
+français ailleurs, repartir des guides du bundle
+(`guides: { ...locales.fr.InstallPrompt.guides, android: [...] }`).
+
+Une application qui ne veut pas d'invitation spontanée passe
+`autoOffer={false}` : le composant ne s'ouvre alors que par
+`openInstallPrompt()`, depuis une entrée "Installer l'application" des
+réglages par exemple. `isAppKnownInstalled()` permet de masquer cette
+entrée une fois l'application installée. La boîte se ferme par Échap ;
+fermée après une ouverture à la demande, elle ne compte pas comme un
+refus.
+
 ## Providers NON auto-montés
 
 `smartcommon` expose trois providers qui ne sont PAS dans
@@ -237,11 +293,27 @@ qui appellent `confirm()` :
 
 ```jsx
 <Provider config={libConfig}>
-    <ConfirmProvider labels={{ cancel: "Annuler", confirm: "OK" }}>
+    <ConfirmProvider labels={locales.fr.ConfirmProvider}>
         <App />
     </ConfirmProvider>
 </Provider>
 ```
+
+`labels` (`cancel`, `confirm`) existe dans tous les bundles ;
+`cancelText` / `confirmText` passés à un appel restent prioritaires.
+
+La boîte suit le thème (clair ou sombre) : surface `bg-soft-bg`, textes
+`text-strong-text` / `text-medium-text`, bordure `border-border`, bouton
+de confirmation `bg-primary` (ou `bg-error` pour `type: "danger"`).
+
+Accessibilité : `confirm()` ouvre un `role="alertdialog"`, `alert()` un
+`role="dialog"`, tous deux `aria-modal="true"`, nommés par le titre (ou
+le message sans titre) et décrits par le message et `detail`. Le bouton
+de confirmation reçoit le focus à l'ouverture, Tab reste dans la boîte,
+Échap annule un `confirm()` (résout `false`) sans fermer une `<Modal>`
+ouverte dessous, et le focus revient à l'élément qui l'avait avant
+l'ouverture. Un `alert()` ne se ferme que par son bouton. Un test cible
+donc `getByRole("alertdialog", { name: "Supprimer" })`.
 
 ### `<I18nextProvider>`
 
@@ -309,7 +381,7 @@ createRoot(document.getElementById("root")).render(
         debug={import.meta.env.DEV}
     >
         <I18nextProvider i18n={i18n} language="fr">
-            <ConfirmProvider labels={{ cancel: "Annuler", confirm: "OK" }}>
+            <ConfirmProvider labels={locales.fr.ConfirmProvider}>
                 <App />
             </ConfirmProvider>
         </I18nextProvider>

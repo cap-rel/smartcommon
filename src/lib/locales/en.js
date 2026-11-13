@@ -7,8 +7,8 @@
 // same keys, same function signatures, same number of arguments.
 //
 // Consumer usage:
-//   import { en } from "@cap-rel/smartcommon/locales";
-//   <PhotosUploader labels={en.PhotosUploader} />
+//   import { locales } from "@cap-rel/smartcommon";
+//   <PhotosUploader labels={locales.en.PhotosUploader} />
 
 import { DEFAULT_LABELS as PhotosUploader } from "lib/components/form/PhotosUploader/props";
 import { DEFAULT_LABELS as AnnotatedPhotosUploader } from "lib/components/form/AnnotatedPhotosUploader/props";
@@ -22,6 +22,7 @@ import { DEFAULT_LABELS as Select } from "lib/components/form/Select/props";
 import { DEFAULT_LABELS as Gps } from "lib/components/form/Gps/props";
 import { DEFAULT_LABELS as PlainCalendar } from "lib/components/form/PlainCalendar/props";
 import { DEFAULT_LABELS as NumericPad } from "lib/components/form/NumericPad/props";
+import { DEFAULT_LABELS as PinPad } from "lib/components/form/PinPad/props";
 import { DEFAULT_LABELS as MapLabels } from "lib/components/others/Map/props";
 import { DEFAULT_LABELS as Stepper } from "lib/components/others/Stepper/props";
 import { DEFAULT_LABELS as ProductCategoryBrowser } from "lib/components/others/ProductCategoryBrowser/props";
@@ -37,6 +38,7 @@ import { DEFAULT_LABELS as NotificationToggle } from "lib/components/others/Noti
 import { DEFAULT_LABELS as Files } from "lib/components/formats/Files/props";
 import { DEFAULT_LABELS as Input } from "lib/components/form/Input/props";
 import { DEFAULT_LABELS as Textarea } from "lib/components/form/Textarea/props";
+import { DEFAULT_LABELS as Editor } from "lib/components/form/Editor/props";
 import { DEFAULT_LABELS as Rater } from "lib/components/form/Rater/props";
 import { DEFAULT_LABELS as Range } from "lib/components/form/Range/props";
 import { DEFAULT_LABELS as Timer } from "lib/components/form/Timer/props";
@@ -46,12 +48,22 @@ import { DEFAULT_LABELS as AddressInput } from "lib/components/form/AddressInput
 import { DEFAULT_LABELS as ArrayLabels } from "lib/components/form/Array/props";
 import { DEFAULT_LABELS as List } from "lib/components/main/List/props";
 import { DEFAULT_LABELS as Page } from "lib/components/main/Page/props";
+import { DEFAULT_LABELS as Popup } from "lib/components/main/Popup/props";
+import { DEFAULT_LABELS as Modal } from "lib/components/others/Modal/props";
+import { DEFAULT_LABELS as ContextMenu } from "lib/components/others/ContextMenu/props";
 import { DEFAULT_LABELS as UpdatePrompt } from "lib/components/app/UpdatePrompt/props";
+import { DEFAULT_LABELS as InstallPrompt } from "lib/components/app/InstallPrompt/props";
+import { DEFAULT_LABELS as ConfirmProvider } from "lib/components/app/ConfirmProvider/props";
 import { DEFAULT_LABELS as ViewportProvider } from "lib/components/app/ViewportProvider/props";
 import { DEFAULT_LABELS as Print } from "lib/print/labels";
+import { DEFAULT_LABELS as ConflictResolver } from "lib/sync/conflictResolverLabels";
 import { DEFAULT_LABELS as ErrorBoundary } from "lib/components/app/ErrorBoundary/props";
 import { DEFAULT_LABELS as Sidebar } from "lib/components/navigation/Sidebar/props";
+import { DEFAULT_LABELS as UserMenu } from "lib/components/navigation/UserMenu/props";
+import { DEFAULT_LABELS as DesktopHeader } from "lib/components/navigation/DesktopHeader/props";
+import { DEFAULT_LABELS as DesktopSidebar } from "lib/components/navigation/DesktopSidebar/props";
 import { DEFAULT_LABELS as Feedback } from "lib/components/others/Feedback/props";
+import { DEFAULT_LABELS as Calculator } from "lib/components/others/Calculator/props";
 
 export const en = {
     PhotosUploader,
@@ -66,6 +78,7 @@ export const en = {
     Gps,
     PlainCalendar,
     NumericPad,
+    PinPad,
     Map: MapLabels,
     Stepper,
     ProductCategoryBrowser,
@@ -81,6 +94,7 @@ export const en = {
     Files,
     Input,
     Textarea,
+    Editor,
     Rater,
     Range,
     Timer,
@@ -90,12 +104,22 @@ export const en = {
     Array: ArrayLabels,
     List,
     Page,
+    Popup,
+    Modal,
+    ContextMenu,
     UpdatePrompt,
+    InstallPrompt,
+    ConfirmProvider,
     ViewportProvider,
     Print,
+    ConflictResolver,
     ErrorBoundary,
     Sidebar,
+    UserMenu,
+    DesktopHeader,
+    DesktopSidebar,
     Feedback,
+    Calculator,
 };
 
 export default en;

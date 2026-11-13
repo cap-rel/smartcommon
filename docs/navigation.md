@@ -40,7 +40,7 @@ faire ce câblage à la main pour le cas standard.
 ## `<Navbar>`
 
 Barre supérieure horizontale, "upper" (titre + actions gauche/droite)
-+ "bottom" (slot pour tabs, filtres, etc. — caché si pas utilisé).
++ "bottom" (slot pour tabs, filtres, etc. - caché si pas utilisé).
 
 ```jsx
 <Navbar
@@ -83,11 +83,16 @@ Props :
 
 - `id` (requis) : variables CSS globales.
 - `responsive` (défaut `true`) : bascule sidebar desktop.
-- `hideOnScroll` (défaut `false` — à l'inverse de Navbar) : la
+- `hideOnScroll` (défaut `false` - à l'inverse de Navbar) : la
   Tabbar reste visible par défaut (les onglets de navigation principale
   ne devraient pas disparaître au scroll).
 
-`centralButton` est listé comme TODO dans le code, pas implémenté.
+- `centralButton` : bouton d'action rond, surélevé, placé au milieu des
+  onglets. Objet `{ icon, label, onClick, badge?, disabled? }` ; `label`
+  est son nom accessible (seule l'icône s'affiche sur mobile).
+- `aria-label` : nom du repère de navigation. La barre porte
+  `role="navigation"` ; avec plusieurs barres de navigation sur l'écran,
+  le nommer ("Menu principal").
 
 ## `<Sidebar>`
 
@@ -145,11 +150,32 @@ Onglet de bottom-tabbar. Icône + label + badge optionnel + état
 Layout vertical (icône au-dessus, label en-dessous), responsive (sur
 desktop la tabbar bascule en sidebar).
 
+La pastille `badge` est accrochée au coin haut-droit du glyphe de
+l'icône (slot `iconGlyphProps`), pas au fond arrondi plus large qui
+l'entoure : avec cinq onglets sur un téléphone de 412 px, la pastille du
+dernier onglet reste dans l'onglet au lieu de déborder de l'écran. Sans
+icône, elle se place dans le coin haut-droit de l'onglet, sans en
+dépasser.
+
+Accessibilité : l'onglet est exposé comme un lien (`role="link"`),
+atteignable au clavier et activé par Entrée. `active` pose
+`aria-current="page"`, `disabled` le retire de l'ordre de tabulation et
+bloque clic et clavier. Son nom accessible est `label` ; pour un onglet
+sans label, passer `aria-label`. Un test le cible donc par
+`getByRole("link", { name: "Accueil" })`.
+
 ### `<LowerNavbarItem>`
 
 Item de la zone `bottom` d'une `<Navbar>`. Même API que `<TabbarItem>`
 visuellement mais layout adapté pour une bande horizontale dans la
 navbar (et non en bas d'écran).
+
+Même accessibilité que `<TabbarItem>` : lien (`role="link"`) atteignable
+au clavier et activé par Entrée, `aria-current="page"` quand `active`,
+`disabled` le retire de l'ordre de tabulation et bloque clic et clavier.
+Un `onClick` passé dans `containerProps` reste prioritaire sur `onClick`,
+au clic comme à Entrée. Pour un item sans label, passer `aria-label` ;
+`data-*` et `aria-*` posés sur le composant arrivent sur son conteneur.
 
 ### `<UpperNavbarItem>`
 
@@ -159,6 +185,15 @@ minimaliste (pas de props.js défini), juste un wrapper styling.
 > Note : pour des actions classiques dans `left`/`right`, on utilise
 > souvent directement `<Button icon=... onClick=...>` plutôt que
 > `<UpperNavbarItem>`.
+
+### `<ChipBar>`
+
+Rangée de filtres en pastilles (`chips` : `{ key, label, count, active,
+onClick, disabled?, hidden?, variant?, icon? }`), sur plusieurs lignes
+si besoin. Chaque pastille est un `<button>` avec `aria-pressed` qui
+annonce si le filtre est actif. Une pastille `disabled` (compteur à
+zéro) est atténuée et porte `aria-disabled="true"`, mais reste
+cliquable : pas d'attribut `disabled` natif.
 
 ## Pattern d'intégration complet
 
@@ -190,10 +225,6 @@ const AppShell = ({ children }) => {
 
 ## Limites connues
 
-- **`<Tabbar>.centralButton`** : TODO dans le code, pas implémenté (le
-  bouton "central rehaussé" type Material n'existe pas encore).
-- **Badge sur `<Sidebar>` links** : TODO, partiellement implémenté
-  selon le code.
 - **Label truncate** dans Tabbar : commentaire TODO mentionne que la
   troncature ne fonctionne pas comme attendu.
 - **`<UpperNavbarItem>`** : composant squelette sans propTypes ni

@@ -19,13 +19,19 @@ export const propTypes = {
     exact: PropTypes.number,
     max: PropTypes.number,
     multiple: PropTypes.bool,
+    /** Values, or { value, label, disabled?, data-* / aria-* } objects */
     options: PropTypes.array,
 
     name: PropTypes.string,
-    value: PropTypes.bool,
+    // Single choice: value of the checked option ("" when none). Multiple
+    // choice: array of the checked values.
+    value: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.array]),
     onChange: PropTypes.func,
-    defaultValue: PropTypes.bool,
+    defaultValue: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.array]),
 
+    // Consumer-provided message, rendered by Label below the field (unlike
+    // `errors`, which useField computes from the validation rules).
+    error: PropTypes.node,
     formSubmitted: PropTypes.bool,
     onError: PropTypes.func,
 

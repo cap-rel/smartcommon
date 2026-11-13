@@ -30,6 +30,8 @@ import { DEFAULT_CORNERS } from "./perspectiveGeometry";
 import { CropOverlay } from "./CropOverlay";
 import { PerspectiveTool } from "./PerspectiveTool";
 import { RedactOverlay } from "./RedactOverlay";
+import { useComponentLabels } from "lib/hooks/local/useComponentLabels";
+import { useDialog } from "lib/hooks/local/useDialog";
 
 const log = createLogger("PhotoEditor");
 
@@ -98,6 +100,17 @@ export const PhotoEditor = (props) => {
     );
 };
 
+// Points every ref (object or callback) at the same element.
+const assignRefs = (element, ...refs) => {
+    for (const ref of refs) {
+        if (typeof ref === "function") {
+            ref(element);
+        } else if (ref) {
+            ref.current = element;
+        }
+    }
+};
+
 const PhotoEditorContent = (props) => {
     const {
         src,
@@ -118,7 +131,7 @@ const PhotoEditorContent = (props) => {
         footerProps,
     } = { ...defaultProps, ...props };
 
-    const labels = { ...DEFAULT_LABELS, ...userLabels };
+    const labels = { ...DEFAULT_LABELS, ...useComponentLabels("PhotoEditor", userLabels) };
 
     const [state, setState] = useState(initialState);
     const [activeTool, setActiveTool] = useState(null);
@@ -129,6 +142,11 @@ const PhotoEditorContent = (props) => {
 
     const workingRef = useRef(null);
     const displayCanvasRef = useRef(null);
+
+    // A modal dialog named by its title, Tab kept inside. Escape does not
+    // close it: that would throw the edits away without asking, the X stays
+    // the explicit way out.
+    const { dialogRef, titleId, onKeyDown: onDialogKeyDown } = useDialog({ isOpen: true, closeOnEscape: false });
 
     const setField = (patch) => {
         // A geometry patch with masks present clears them (with a notice):
@@ -348,9 +366,18 @@ const PhotoEditorContent = (props) => {
     return (
         <div
             data-component="PhotoEditor"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
             {...containerProps}
+            ref={(el) => assignRefs(el, dialogRef, containerProps?.ref)}
+            onKeyDown={(e) => {
+                onDialogKeyDown(e);
+                containerProps?.onKeyDown?.(e);
+            }}
             className={twMerge(
-                "fixed inset-0 z-50 flex flex-col bg-black text-white",
+                "fixed inset-0 z-50 flex flex-col bg-black text-white outline-none",
                 containerProps?.className
             )}
         >
@@ -370,12 +397,13 @@ const PhotoEditorContent = (props) => {
                 >
                     <FaXmark />
                 </button>
-                <div
+                <h2
+                    id={titleId}
                     {...titleProps}
                     className={twMerge("font-app-semibold", titleProps?.className)}
                 >
                     {labels.title}
-                </div>
+                </h2>
                 <button
                     type="button"
                     aria-label={labels.save}

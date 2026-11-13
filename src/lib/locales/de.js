@@ -141,6 +141,10 @@ export const de = {
         decimalSeparator: "Dezimaltrennzeichen",
         digit: (key) => `Ziffer ${key}`,
     },
+    PinPad: {
+        backspace: "Löschen",
+        validate: "Bestätigen",
+    },
     Map: {
         searchPlaceholder: "Ort suchen...",
         noResults: "Keine Ergebnisse gefunden.",
@@ -215,6 +219,7 @@ export const de = {
         requiredField: "Dieses Feld ist erforderlich.",
         devicePickError: "Dieses Gerät konnte nicht gespeichert werden. Überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
         devicePickMissingApiError: "Konfiguration fehlt: die user-devices API ist nicht verfügbar.",
+        qrErrorDismiss: "OK",
     },
     DevicePicker: {
         title: "Welches Gerät verwenden Sie?",
@@ -275,6 +280,7 @@ export const de = {
         enterManually: "Manuell eingeben",
         manualPlaceholder: "Code...",
         validate: "Bestätigen",
+        close: "Schließen",
     },
     AboutModal: {
         title: "Über",
@@ -318,6 +324,10 @@ export const de = {
         lengthError: (n) => `Genau ${n} Zeichen erforderlich.`,
         maxLengthError: (n) => `Höchstens ${n} Zeichen erlaubt.`,
         patternError: "Der Wert entspricht nicht dem erwarteten Format.",
+        showPassword: "Passwort anzeigen",
+        hidePassword: "Passwort verbergen",
+        decrease: "Verringern",
+        increase: "Erhöhen",
     },
     Textarea: {
         requiredError: "Dieses Feld ist erforderlich.",
@@ -343,6 +353,7 @@ export const de = {
     SearchableSelect: {
         requiredError: "Dieses Feld ist erforderlich.",
         searchPlaceholder: "Suchen...",
+        noResults: "Keine Ergebnisse",
     },
     ColorPicker: {
         requiredError: "Dieses Feld ist erforderlich.",
@@ -355,15 +366,87 @@ export const de = {
     },
     List: {
         searchPlaceholder: "Suchen...",
+        noItems: "Keine Elemente gefunden",
+    },
+    Editor: {
+        markdownButton: "Markdown",
+        previewButton: "Vorschau",
     },
     Page: {
         back: "Zurück",
+    },
+    Popup: {
+        close: "Schließen",
+    },
+    Modal: {
+        close: "Schließen",
+    },
+    ContextMenu: {
+        menu: "Aktionen",
     },
     UpdatePrompt: {
         title: "Update verfügbar",
         message: "Eine neue Version ist verfügbar.",
         messageWithVersion: (version) => `Version ${version} ist verfügbar.`,
         reloadButton: "Aktualisieren",
+    },
+    InstallPrompt: {
+        title: "App installieren",
+        message: "Fügen Sie sie zum Startbildschirm hinzu, für schnelleren Zugriff, auch offline.",
+        installButton: "Installieren",
+        dismissButton: "Nicht jetzt",
+        iosTitle: "Zum Home-Bildschirm hinzufügen",
+        iosStep1: "Tippen Sie in der Symbolleiste auf die Teilen-Taste",
+        iosStep2: "Wählen Sie \"Zum Home-Bildschirm\"",
+        iosStep3: "Bestätigen Sie mit \"Hinzufügen\"",
+        gotItButton: "Verstanden",
+        stepsTitle: "So installieren Sie die App",
+        guides: {
+            "in-app": [
+                "Diese Seite ist in einer anderen App geöffnet, die sie nicht installieren kann",
+                "Öffnen Sie das Menü dieser App und wählen Sie \"Im Browser öffnen\"",
+                "Folgen Sie dann den Anweisungen Ihres Browsers",
+            ],
+            android: [
+                "Öffnen Sie das Browsermenü (drei Punkte oben rechts)",
+                "Wählen Sie \"App installieren\" oder \"Zum Startbildschirm hinzufügen\"",
+                "Bestätigen Sie mit \"Installieren\"",
+            ],
+            "android-firefox": [
+                "Öffnen Sie das Browsermenü (drei Punkte)",
+                "Wählen Sie \"Installieren\" oder \"Zum Startbildschirm hinzufügen\"",
+                "Bestätigen Sie mit \"Hinzufügen\"",
+            ],
+            "android-samsung": [
+                "Tippen Sie auf das Installationssymbol in der Adressleiste oder öffnen Sie das Menü (drei Striche)",
+                "Wählen Sie \"Seite hinzufügen zu\" und dann \"Startbildschirm\"",
+                "Bestätigen Sie mit \"Hinzufügen\"",
+            ],
+            "desktop-chromium": [
+                "Klicken Sie auf das Installationssymbol rechts in der Adressleiste",
+                "Oder öffnen Sie das Browsermenü und wählen Sie \"Installieren\"",
+                "Bestätigen Sie mit \"Installieren\": Die App erhält ein eigenes Fenster und Symbol",
+            ],
+            "macos-safari": [
+                "Öffnen Sie in Safari das Menü \"Ablage\"",
+                "Wählen Sie \"Zum Dock hinzufügen\"",
+                "Bestätigen Sie mit \"Hinzufügen\"",
+            ],
+            "desktop-firefox": [
+                "Firefox kann auf einem Computer keine Web-Apps installieren",
+                "Öffnen Sie diese Seite in Chrome oder Edge, um sie zu installieren",
+                "Oder setzen Sie ein Lesezeichen (Strg+D), um sie schnell wiederzufinden",
+            ],
+            unknown: [
+                "Öffnen Sie das Menü Ihres Browsers",
+                "Wählen Sie \"Installieren\" oder \"Zum Startbildschirm hinzufügen\"",
+                "Bestätigen Sie die Installation",
+            ],
+        },
+    },
+    ConfirmProvider: {
+        cancel: "Abbrechen",
+        confirm: "OK",
     },
     // TODO native review for de
     ViewportProvider: {
@@ -376,6 +459,29 @@ export const de = {
         networkNotSupported: "Netzwerkdruck erfordert einen lokalen Druck-Proxy. Bitte verwenden Sie USB oder den Browser-Druck.",
         webusbNotSupported: "WebUSB wird von diesem Browser nicht unterstützt",
     },
+    ConflictResolver: {
+        title: "Synchronisierungskonflikt",
+        fieldHeader: "Feld",
+        clientHeader: "Ihre Version",
+        serverHeader: "Serverversion",
+        selectValue: "Zu behaltender Wert",
+        keepClient: "Meine Version behalten",
+        keepServer: "Serverversion behalten",
+        merge: "Zusammenführen",
+        cancel: "Abbrechen",
+        apply: "Übernehmen",
+        next: "Weiter",
+        previous: "Zurück",
+        conflictCount: "Konflikt {current} von {total}",
+        chooseClient: "Meine",
+        chooseServer: "Server",
+        conflictingField: "im Konflikt",
+        serverDate: "Server:",
+        localDate: "Lokal:",
+        yes: "Ja",
+        no: "Nein",
+        noValue: "-",
+    },
     ErrorBoundary: {
         title: "Ein Fehler ist aufgetreten",
         unknownError: "Unbekannter Fehler",
@@ -384,6 +490,20 @@ export const de = {
     Sidebar: {
         openMenu: "Menü öffnen",
         closeMenu: "Menü schließen",
+    },
+    UserMenu: {
+        settings: "Einstellungen",
+        logout: "Abmelden",
+        loggingOut: "Abmeldung...",
+        account: "Konto",
+    },
+    DesktopHeader: {
+        back: "Zurück",
+    },
+    DesktopSidebar: {
+        navigation: "Hauptnavigation",
+        collapse: "Menü einklappen",
+        expand: "Menü ausklappen",
     },
     Feedback: {
         buttonLabel: "Problem melden",
@@ -415,6 +535,28 @@ export const de = {
         errorMessage: "Die Meldung konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.",
         offlineMessage: "Keine Verbindung. Die Meldung wird automatisch gesendet, sobald das Netzwerk zurück ist.",
         closeLabel: "Schließen",
+    },
+    Calculator: {
+        title: "Rechner",
+        open: "Rechner öffnen",
+        close: "Schließen",
+        history: "Verlauf",
+        memory: "Speicher",
+        clear: "Alles löschen",
+        clearEntry: "Eingabe löschen",
+        percent: "Prozent",
+        divide: "Teilen",
+        multiply: "Multiplizieren",
+        subtract: "Subtrahieren",
+        add: "Addieren",
+        toggleSign: "Vorzeichen wechseln",
+        decimal: "Dezimalkomma",
+        equals: "Gleich",
+        backspace: "Löschen",
+        memoryClear: "Speicher löschen",
+        memoryRecall: "Speicher abrufen",
+        memoryAdd: "Zum Speicher addieren",
+        memorySubtract: "Vom Speicher abziehen",
     },
 };
 

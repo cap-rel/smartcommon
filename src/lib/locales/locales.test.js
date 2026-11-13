@@ -40,12 +40,42 @@ describe("locale bundles - structural integrity", () => {
         });
     }
 
-    it("every bundle exposes all 26 component namespaces", () => {
+    it("every bundle exposes the same component namespaces as en", () => {
         const expectedKeys = Object.keys(en).sort();
         for (const [name, bundle] of Object.entries(bundles)) {
             expect(Object.keys(bundle).sort(), `${name} top-level keys`).toEqual(expectedKeys);
         }
         expect(expectedKeys.length).toBeGreaterThanOrEqual(20);
+    });
+
+    // A component whose DEFAULT_LABELS are missing from en.js is missing
+    // from every bundle too, and only ever speaks English.
+    it("bundles the DEFAULT_LABELS of every component", () => {
+        const labelSources = import.meta.glob(["../components/**/props.js", "../print/labels.js"], { eager: true });
+        const bundled = new Set(Object.values(en));
+        const missing = Object.entries(labelSources)
+            .filter(([path, module]) => module.DEFAULT_LABELS && !bundled.has(module.DEFAULT_LABELS))
+            .map(([path]) => path);
+        expect(missing).toEqual([]);
+    });
+
+    it("translates every InstallPrompt guide step", () => {
+        for (const [name, bundle] of Object.entries(bundles)) {
+            expect(bundle.InstallPrompt, name).toBeDefined();
+            for (const [guide, steps] of Object.entries(bundle.InstallPrompt.guides)) {
+                steps.forEach((step, index) => {
+                    expect(step, `${name} ${guide}[${index}]`).not.toBe(en.InstallPrompt.guides[guide][index]);
+                });
+            }
+        }
+    });
+
+    it("translates the PinPad key names in every locale", () => {
+        for (const [name, bundle] of Object.entries(bundles)) {
+            expect(bundle.PinPad, name).toBeDefined();
+            expect(bundle.PinPad.backspace, `${name} backspace`).not.toBe(en.PinPad.backspace);
+            expect(bundle.PinPad.validate, `${name} validate`).not.toBe(en.PinPad.validate);
+        }
     });
 
     it("PlainCalendar.weekdays has 7 entries in every locale", () => {
@@ -70,7 +100,9 @@ describe("locale bundles - structural integrity", () => {
 
 describe("locale bundles - ASCII punctuation rule", () => {
     // Project rule: no curly quotes, ellipsis char, em/en-dash, bullets, arrows.
-    const FORBIDDEN = /[\u00AB\u00BB\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u2192]/;
+    // Guillemets, dashes, curly quotes, bullet, ellipsis, arrow, and the
+    // inverted Spanish marks.
+    const FORBIDDEN = /[\u00A1\u00AB\u00BB\u00BF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u2192]/;
 
     const collectStrings = (value, path = "") => {
         const out = [];

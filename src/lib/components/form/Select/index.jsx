@@ -2,6 +2,7 @@ import { useId } from "react";
 import { castArray, isNil, isObject, isEmpty } from "lodash";
 
 import { Label } from "lib/components";
+import { getFieldErrorAria } from "lib/components/form/tools/Label/fieldErrors";
 import { useField, useVariantMerger } from "lib/hooks";
 import { applyFunctionIfNotNil, isEmptyValue } from "lib/utils";
 
@@ -33,6 +34,7 @@ export const Select = (props) => {
     options = [],
 
     labels: userLabels = {},
+    error,
   } = variantProps;
 
   const labels = { ...DEFAULT_LABELS, ...userLabels };
@@ -97,6 +99,8 @@ export const Select = (props) => {
           // thanks to the `...props` spread below. Mirrors Input.
           "aria-label": label ? undefined : placeholder,
           ...props,
+          // aria-invalid + aria-describedby pointing at the messages Label renders.
+          ...getFieldErrorAria({ id: selectId, showErrors: isFormSubmitted, errors: filteredErrors, error }, props),
           ...mergeQuickProps(props, ["name", "multiple", "disabled", "readOnly", "onBlur", "onFocus"]),
           id: selectId,
           value: currentValue ?? (multiple ? [] : ""),
@@ -106,8 +110,13 @@ export const Select = (props) => {
           },
           className: `py-2 pr-7 pl-2 w-full truncate whitespace-nowrap overflow-hidden rounded-app-md border border-border truncate
           outline-none ${disabled ? "brightness-soft" : "active:brightness-soft"} duration-(--really-quick) bg-strong-bg inset-shadow-sm`
-        }))}>
-          <option value="">{placeholder}</option>
+        }), { forwardAttributes: true })}>
+          {/* The blank choice lets an optional field be emptied, and shows the
+              placeholder while nothing is picked. A required field that holds
+              a value must not offer it. */}
+          {(!required || isEmptyValue(currentValue)) &&
+            <option value="">{placeholder}</option>
+          }
           {/* Use optionValue as key since it should be unique within options list.
               Avoids React reconciliation issues with index-based keys. */}
           {!isEmpty(options) &&

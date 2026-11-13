@@ -1,11 +1,51 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 import {
     createLogger,
+    log as defaultLog,
     getRecentLogs,
     filterSecrets,
     setLogBufferEnabled,
+    LOG_BADGES,
 } from "./consoleLogs";
+
+describe("createLogger warn alias", () => {
+    let warnSpy;
+
+    beforeEach(() => {
+        setLogBufferEnabled(false);
+        setLogBufferEnabled(true);
+        warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        warnSpy.mockRestore();
+    });
+
+    it("exposes warn on a namespaced logger and on the default log", () => {
+        expect(typeof createLogger("alias").warn).toBe("function");
+        expect(typeof defaultLog.warn).toBe("function");
+    });
+
+    it("logs warn() at the warn level with the WARNING badge, like warning()", () => {
+        const logger = createLogger("alias");
+        expect(() => logger.warn("disk almost full", 92)).not.toThrow();
+
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        const [format, ...rest] = warnSpy.mock.calls[0];
+        expect(format).toContain(" alias ");
+        expect(format).toContain(" WARNING ");
+        expect(rest).toContain("disk almost full");
+
+        const last = getRecentLogs().at(-1);
+        expect(last).toContain("WARN[alias] WARNING disk almost full 92");
+    });
+
+    it("keeps a single WARNING badge for DebugConsole", () => {
+        expect(LOG_BADGES.warn).toBeUndefined();
+        expect(LOG_BADGES.warning[0]).toBe("WARNING");
+    });
+});
 
 describe("filterSecrets", () => {
     it("masks Bearer tokens", () => {
@@ -156,6 +196,47 @@ describe("log ring buffer", () => {
         expect(totalBytes).toBeLessThanOrEqual(32 * 1024);
         // A character-based budget would hold about 51 of these lines.
         expect(entries.length).toBeLessThan(40);
+    });
+
+    describe("when the console is filtered", () => {
+        afterEach(() => {
+            localStorage.removeItem("LOG_LEVEL");
+            localStorage.removeItem("LOG_FILTER");
+            vi.unstubAllEnvs();
+            vi.restoreAllMocks();
+        });
+
+        it("still buffers an error that LOG_LEVEL hides from the console", () => {
+            const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+            localStorage.setItem("LOG_LEVEL", "none");
+            createLogger("silenced").error("hidden on screen");
+
+            expect(consoleError).not.toHaveBeenCalled();
+            expect(getRecentLogs().at(-1)).toContain("hidden on screen");
+        });
+
+        it("still buffers a line whose namespace LOG_FILTER leaves out", () => {
+            const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+            localStorage.setItem("LOG_FILTER", "useApi");
+            createLogger("Other").error("outside the filter");
+
+            expect(consoleError).not.toHaveBeenCalled();
+            expect(getRecentLogs().at(-1)).toContain("outside the filter");
+        });
+
+        it("keeps debug lines out of the buffer in production", () => {
+            vi.spyOn(console, "warn").mockImplementation(() => {});
+            vi.spyOn(console, "log").mockImplementation(() => {});
+            vi.stubEnv("PROD", true);
+            localStorage.setItem("LOG_LEVEL", "debug");
+            const log = createLogger("prod");
+            log.debug("noisy detail");
+            log.warning("worth reporting");
+
+            const entries = getRecentLogs();
+            expect(entries.some((e) => e.includes("noisy detail"))).toBe(false);
+            expect(entries.at(-1)).toContain("worth reporting");
+        });
     });
 
     it("stops capturing when disabled", () => {

@@ -1,8 +1,12 @@
 import PropTypes from "prop-types";
 
 export const propTypes = {
+    id: PropTypes.string,
     label: PropTypes.string,
     help: PropTypes.string,
+    icon: PropTypes.node,
+    prefix: PropTypes.node,
+    suffix: PropTypes.node,
     multiple: PropTypes.bool,
     name: PropTypes.string,
     value: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
@@ -15,6 +19,9 @@ export const propTypes = {
     required: PropTypes.bool,
     disabled: PropTypes.bool,
     readOnly: PropTypes.bool,
+    // Consumer-provided message, rendered by Label below the field (unlike
+    // `errors`, which useField computes from the validation rules).
+    error: PropTypes.node,
     // Forces error display on standalone pages (no <Form> context).
     formSubmitted: PropTypes.bool,
     // Called with (ruleKey, conditionBoolean) each time a rule result flips.
@@ -22,26 +29,24 @@ export const propTypes = {
     
     containerProps: PropTypes.object,
     labelContainerProps: PropTypes.object,
+    iconProps: PropTypes.object,
     labelProps: PropTypes.object,
-    requiredStarProps: PropTypes.object,
+    starProps: PropTypes.object,
+    childrenContainerProps: PropTypes.object,
+    prefixProps: PropTypes.object,
+    suffixProps: PropTypes.object,
+    footerProps: PropTypes.object,
+    helpIconProps: PropTypes.object,
+    helpAndErrorsContainerProps: PropTypes.object,
     helpProps: PropTypes.object,
-    inputContainerProps: PropTypes.object,
-    multipleGpsContainerProps: PropTypes.object,
-    gpsPointsContainerProps: PropTypes.object,
-    inputProps: PropTypes.object,
-    locationTypeIconProps: PropTypes.object,
-    latitudeProps: PropTypes.object,
-    longitudeProps: PropTypes.object,
-    deleteIconProps: PropTypes.object,
+    errorProps: PropTypes.object,
+    // Row holding the locate button and the saved / empty state.
     buttonContainerProps: PropTypes.object,
-    locationButtonProps: PropTypes.object,
-    locationButtonIconProps: PropTypes.object,
-    locationButtonSpinnerProps: PropTypes.object,
-    locationButtonLabelProps: PropTypes.object,
-    mapButtonProps: PropTypes.object,
-    mapButtonIconProps: PropTypes.object,
-    mapButtonSpinnerProps: PropTypes.object,
-    mapButtonLabelProps: PropTypes.object,
+    // Locate button: a Button, styled through buttonProps, iconProps,
+    // labelProps and Spinner.
+    LocateButton: PropTypes.object,
+    // Saved / empty state text next to the button.
+    locationProps: PropTypes.object,
 
     // i18n: merged shallowly over DEFAULT_LABELS.
     labels: PropTypes.object,

@@ -140,6 +140,10 @@ export const nl = {
         decimalSeparator: "Decimaalteken",
         digit: (key) => `Cijfer ${key}`,
     },
+    PinPad: {
+        backspace: "Wissen",
+        validate: "Bevestigen",
+    },
     Map: {
         searchPlaceholder: "Een locatie zoeken...",
         noResults: "Geen resultaten gevonden.",
@@ -214,6 +218,7 @@ export const nl = {
         requiredField: "Dit veld is verplicht.",
         devicePickError: "Kan dit apparaat niet registreren. Controleer uw verbinding en probeer opnieuw.",
         devicePickMissingApiError: "Configuratie ontbreekt: de user-devices API is niet beschikbaar.",
+        qrErrorDismiss: "OK",
     },
     DevicePicker: {
         title: "Welk apparaat gebruikt u?",
@@ -274,6 +279,7 @@ export const nl = {
         enterManually: "Handmatig invoeren",
         manualPlaceholder: "Code...",
         validate: "Valideren",
+        close: "Sluiten",
     },
     AboutModal: {
         title: "Over",
@@ -317,6 +323,10 @@ export const nl = {
         lengthError: (n) => `Precies ${n} tekens vereist.`,
         maxLengthError: (n) => `Maximaal ${n} tekens toegestaan.`,
         patternError: "De waarde heeft niet het verwachte formaat.",
+        showPassword: "Wachtwoord tonen",
+        hidePassword: "Wachtwoord verbergen",
+        decrease: "Verlagen",
+        increase: "Verhogen",
     },
     Textarea: {
         requiredError: "Dit veld is verplicht.",
@@ -342,6 +352,7 @@ export const nl = {
     SearchableSelect: {
         requiredError: "Dit veld is verplicht.",
         searchPlaceholder: "Zoeken...",
+        noResults: "Geen resultaten",
     },
     ColorPicker: {
         requiredError: "Dit veld is verplicht.",
@@ -354,15 +365,87 @@ export const nl = {
     },
     List: {
         searchPlaceholder: "Zoeken...",
+        noItems: "Geen items gevonden",
+    },
+    Editor: {
+        markdownButton: "Markdown",
+        previewButton: "Voorbeeld",
     },
     Page: {
         back: "Terug",
+    },
+    Popup: {
+        close: "Sluiten",
+    },
+    Modal: {
+        close: "Sluiten",
+    },
+    ContextMenu: {
+        menu: "Acties",
     },
     UpdatePrompt: {
         title: "Update beschikbaar",
         message: "Er is een nieuwe versie beschikbaar.",
         messageWithVersion: (version) => `Versie ${version} is beschikbaar.`,
         reloadButton: "Vernieuwen",
+    },
+    InstallPrompt: {
+        title: "App installeren",
+        message: "Zet de app op je beginscherm voor snellere toegang, ook offline.",
+        installButton: "Installeren",
+        dismissButton: "Niet nu",
+        iosTitle: "Zet op beginscherm",
+        iosStep1: "Tik op de deelknop in de werkbalk",
+        iosStep2: "Kies \"Zet op beginscherm\"",
+        iosStep3: "Bevestig met \"Voeg toe\"",
+        gotItButton: "Begrepen",
+        stepsTitle: "Zo installeer je de app",
+        guides: {
+            "in-app": [
+                "Deze pagina is geopend in een andere app, die haar niet kan installeren",
+                "Open het menu van die app en kies \"Openen in browser\"",
+                "Volg daarna de instructies van je browser",
+            ],
+            android: [
+                "Open het browsermenu (drie puntjes, rechtsboven)",
+                "Kies \"App installeren\" of \"Toevoegen aan startscherm\"",
+                "Bevestig met \"Installeren\"",
+            ],
+            "android-firefox": [
+                "Open het browsermenu (drie puntjes)",
+                "Kies \"Installeren\" of \"Toevoegen aan startscherm\"",
+                "Bevestig met \"Toevoegen\"",
+            ],
+            "android-samsung": [
+                "Tik op het installatiepictogram in de adresbalk, of open het menu (drie streepjes)",
+                "Kies \"Pagina toevoegen aan\" en daarna \"Startscherm\"",
+                "Bevestig met \"Toevoegen\"",
+            ],
+            "desktop-chromium": [
+                "Klik op het installatiepictogram rechts in de adresbalk",
+                "Of open het browsermenu en kies \"Installeren\"",
+                "Bevestig met \"Installeren\": de app krijgt een eigen venster en pictogram",
+            ],
+            "macos-safari": [
+                "Open het menu Archief van Safari",
+                "Kies \"Voeg toe aan Dock\"",
+                "Bevestig met \"Voeg toe\"",
+            ],
+            "desktop-firefox": [
+                "Firefox kan op een computer geen webapps installeren",
+                "Open deze pagina in Chrome of Edge om de app te installeren",
+                "Of maak een bladwijzer (Ctrl+D) om de pagina snel terug te vinden",
+            ],
+            unknown: [
+                "Open het menu van je browser",
+                "Kies \"Installeren\" of \"Toevoegen aan startscherm\"",
+                "Bevestig de installatie",
+            ],
+        },
+    },
+    ConfirmProvider: {
+        cancel: "Annuleren",
+        confirm: "OK",
     },
     // TODO native review for nl
     ViewportProvider: {
@@ -375,6 +458,29 @@ export const nl = {
         networkNotSupported: "Netwerkprinten vereist een lokale print proxy. Gebruik USB of browserprinten.",
         webusbNotSupported: "WebUSB wordt niet ondersteund door deze browser",
     },
+    ConflictResolver: {
+        title: "Synchronisatieconflict",
+        fieldHeader: "Veld",
+        clientHeader: "Uw versie",
+        serverHeader: "Serverversie",
+        selectValue: "Te behouden waarde",
+        keepClient: "Mijn versie behouden",
+        keepServer: "Serverversie behouden",
+        merge: "Samenvoegen",
+        cancel: "Annuleren",
+        apply: "Toepassen",
+        next: "Volgende",
+        previous: "Vorige",
+        conflictCount: "Conflict {current} van {total}",
+        chooseClient: "Mijn",
+        chooseServer: "Server",
+        conflictingField: "in conflict",
+        serverDate: "Server:",
+        localDate: "Lokaal:",
+        yes: "Ja",
+        no: "Nee",
+        noValue: "-",
+    },
     ErrorBoundary: {
         title: "Er is een fout opgetreden",
         unknownError: "Onbekende fout",
@@ -383,6 +489,20 @@ export const nl = {
     Sidebar: {
         openMenu: "Menu openen",
         closeMenu: "Menu sluiten",
+    },
+    UserMenu: {
+        settings: "Instellingen",
+        logout: "Afmelden",
+        loggingOut: "Bezig met afmelden...",
+        account: "Account",
+    },
+    DesktopHeader: {
+        back: "Terug",
+    },
+    DesktopSidebar: {
+        navigation: "Hoofdnavigatie",
+        collapse: "Menu inklappen",
+        expand: "Menu uitklappen",
     },
     Feedback: {
         buttonLabel: "Een probleem melden",
@@ -414,6 +534,28 @@ export const nl = {
         errorMessage: "De melding kon niet worden verzonden. Probeer het later opnieuw.",
         offlineMessage: "Geen verbinding. De melding wordt automatisch verzonden wanneer het netwerk terug is.",
         closeLabel: "Sluiten",
+    },
+    Calculator: {
+        title: "Rekenmachine",
+        open: "Rekenmachine openen",
+        close: "Sluiten",
+        history: "Geschiedenis",
+        memory: "Geheugen",
+        clear: "Alles wissen",
+        clearEntry: "Invoer wissen",
+        percent: "Procent",
+        divide: "Delen",
+        multiply: "Vermenigvuldigen",
+        subtract: "Aftrekken",
+        add: "Optellen",
+        toggleSign: "Teken omkeren",
+        decimal: "Decimaalteken",
+        equals: "Is gelijk aan",
+        backspace: "Wissen",
+        memoryClear: "Geheugen wissen",
+        memoryRecall: "Geheugen oproepen",
+        memoryAdd: "Bij geheugen optellen",
+        memorySubtract: "Van geheugen aftrekken",
     },
 };
 

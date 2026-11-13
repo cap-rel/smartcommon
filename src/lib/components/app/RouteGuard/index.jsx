@@ -3,6 +3,9 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useApi } from "lib/hooks";
 
 import { defaultProps, propTypes } from "./props";
+import { createLogger } from "lib/utils";
+
+const logger = createLogger("RouteGuard");
 
 const LOGIN_PATH = "/login";
 const HOME_PATH = "/";
@@ -19,15 +22,15 @@ export const RouteGuard = (props) => {
     } = props;
 
     // Detect logically-conflicting prop combinations and pick the most
-    // restrictive one. We log a console.warn so the dev sees it during
-    // development; in production this is essentially silent.
+    // restrictive one. The warning goes through the library logger, so it
+    // also shows in production (default level "warn").
     if (requireAuth && requireGuest) {
-        console.warn(
+        logger.warning(
             "[RouteGuard] requireAuth and requireGuest were both set; falling back to requireAuth."
         );
     }
     if (requireDeviceIdentification && requireDeviceIdentified) {
-        console.warn(
+        logger.warning(
             "[RouteGuard] requireDeviceIdentification and requireDeviceIdentified were both set; falling back to requireDeviceIdentification."
         );
     }

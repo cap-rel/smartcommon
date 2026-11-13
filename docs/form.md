@@ -8,7 +8,8 @@ submit) et expose les flags `isFormSubmitted` / `isFormSubmitting`
 pendant tout le cycle.
 
 Le trio à connaître : **`useForm`** (state), **`<Form>`** (provider),
-**`useField`** (consommé par chaque champ).
+**`useField`** (interne, consommé par chaque champ ; le paquet ne l'exporte
+pas). Un composant maison lit le formulaire par `useContext(FormContext)`.
 
 ## Import
 
@@ -19,7 +20,8 @@ import { Form, useForm } from "@cap-rel/smartcommon";
 ## Exemple complet
 
 ```jsx
-import { Form, useForm, Input, Button, useFormContext } from "@cap-rel/smartcommon";
+import { useContext } from "react";
+import { Form, FormContext, useForm, Input, Button } from "@cap-rel/smartcommon";
 
 const InterventionFormPage = () => {
     const form = useForm({
@@ -54,7 +56,7 @@ const InterventionFormPage = () => {
 
 // Un bouton qui sait quand le formulaire est en cours de submit.
 const SubmitButton = () => {
-    const { submit, isFormSubmitting } = useFormContext();
+    const { submit, isFormSubmitting } = useContext(FormContext);
     return (
         <Button
             onClick={submit}
@@ -102,7 +104,7 @@ la saisie initiale).
 ```
 
 Cycle de submit (déclenché par `form.submit(e)` ou par un descendant qui
-appelle `useFormContext().submit`) :
+appelle `useContext(FormContext).submit`) :
 
 1. `e.preventDefault()` (le caller passe l'event s'il vient d'un
    `<form>` HTML).
@@ -176,6 +178,130 @@ Un champ contrôlé (`value` + `onChange`) hors `<Form>` accepte :
   ces booléens pour décider si le submit peut partir.
 - `error` (node) : message fourni par l'appelant (erreur serveur par
   exemple), affiché en rouge sous le champ, sans attendre de submit.
+
+### Erreurs et lecteurs d'écran
+
+Dès qu'un message d'erreur s'affiche sous un `Input`, un `Textarea` ou un
+`Select`, le contrôle reçoit `aria-invalid="true"` et un
+`aria-describedby` qui pointe sur chaque message affiché : le lecteur
+d'écran lit l'erreur en arrivant sur le champ. Les messages portent les
+ids `<id>-error` (prop `error`) et `<id>-error-0`, `<id>-error-1`... (règles
+en échec). Un `aria-describedby` passé par l'appelant est conservé, placé
+avant les ids d'erreur ; un `aria-invalid` explicite reste prioritaire.
+
+Sans prop `id`, `Input`, `Textarea` et `Select` génèrent un id stable
+(`useId`) : le `<label>` visible pointe toujours sur le champ.
+
+## Attributs `data-*` et `aria-*` (tests, accessibilité)
+
+Un attribut `data-*` ou `aria-*` posé directement sur le composant arrive
+sur son élément natif principal :
+
+```jsx
+<Button label="Envoyer" data-testid="send" />          // sur le <button> (ou le <a> avec href)
+<Input label="Nom" data-testid="name" aria-describedby="name-help" />  // sur le <input>
+```
+
+Composants concernés : `Button`, `FAB`, `Tag`, `Input`, `Select`,
+`SearchableSelect`, `Textarea`, `Range`, `ColorPicker` (l'élément de
+saisie), `Boolean` (le contrôle dessiné), `RadioBar` et `Checker` (le
+conteneur des options), `TabbarItem`, `LowerNavbarItem` et `ListItem`
+(leur conteneur), `Modal`, `Popup` et `Panel` (l'élément
+`role="dialog"`). Les autres props restent filtrées :
+seuls les noms en `data-` et `aria-` passent.
+
+Pour viser un autre élément, ou pour un composant absent de cette liste,
+utiliser le slot `<élément>Props` (`buttonProps`, `inputProps`,
+`containerProps`...). Il est prioritaire : avec `data-testid="a"` et
+`buttonProps={{ "data-testid": "b" }}`, le bouton porte `b`.
+
+Côté composant, l'élément qui reçoit ces attributs se déclare par
+`mergeProps("input", fn, { forwardAttributes: true })`, sur un seul
+élément par composant.
+
+## `<RadioBar>`
+
+Choix unique parmi quelques options affichées côte à côte. `options` :
+valeurs simples (chaînes ou nombres) ou objets `{ value, label }` ;
+`value` / `defaultValue` : la valeur de l'option cochée, `""` si aucune.
+
+```jsx
+<RadioBar
+    label="Priorité"
+    name="priority"
+    options={[{ value: "low", label: "Basse" }, { value: "high", label: "Haute" }]}
+/>
+```
+
+Accessibilité : le conteneur des options porte `role="radiogroup"`,
+nommé par le label visible (`aria-labelledby`) ; sans label, passer
+`aria-label`. Chaque option est un `role="radio"` avec `aria-checked`.
+Une seule option est dans l'ordre de tabulation : la cochée, sinon la
+première. Les flèches déplacent le focus et cochent l'option atteinte
+(en boucle), Espace et Entrée cochent l'option focalisée. `disabled`
+retire toutes les options de la tabulation. Un test cible donc
+`getByRole("radio", { name: "Haute" })`.
+
+Cliquer sur l'option déjà cochée la décoche (valeur `""`), sauf si le
+champ est `required` : un champ obligatoire rempli ne peut plus être
+vidé.
+
+## `<Boolean>`
+
+Case ou interrupteur unique. Le contrôle dessiné est l'élément
+focalisable : `role="switch"` pour l'apparence par défaut (`switch`),
+`role="checkbox"` pour `checkbox`, `radio` et `icon`, avec
+`aria-checked`. Il est nommé par le label visible (`aria-labelledby`),
+sinon par `aria-label`, et reçoit `id`, `aria-required` et
+`aria-disabled`. Espace coche et décoche ; `disabled` le retire de la
+tabulation. Un clic sur le libellé bascule aussi la valeur, comme un
+`<label>` natif, sauf avec `disabled` ou `readOnly` ; un `onClick` posé
+sur le libellé par les props est appelé avant. Un test cible donc `getByRole("switch", { name: "Notifications" })`.
+
+## `<Checker>`
+
+Liste d'options cochables, avec l'apparence `type` (`switch`,
+`checkbox`, `radio`, `icon`). `multiple` : `value` est le tableau des
+valeurs cochées ; sinon la valeur de l'option cochée, `""` si aucune.
+
+Accessibilité, quelle que soit l'apparence :
+
+- `multiple` : le conteneur est un `role="group"`, chaque option un
+  `role="checkbox"` avec `aria-checked`, toutes dans l'ordre de
+  tabulation ; Espace ou Entrée cochent et décochent.
+- choix unique : même comportement que `<RadioBar>` (`radiogroup`,
+  `radio`, une seule option tabulable, flèches, Espace et Entrée).
+  Cliquer sur l'option cochée la décoche, sauf si le champ est
+  `required`.
+
+Le groupe est nommé par le label visible (`aria-labelledby`), sinon par
+`aria-label`. `disabled` retire les options de la tabulation. Un
+`data-testid` passé par `optionProps` arrive sur chaque option.
+
+Une option écrite en objet porte aussi ses propres réglages :
+`{ value, label, disabled, "data-testid": "...", "aria-describedby": "..." }`.
+Une option `disabled` est annoncée (`aria-disabled`), grisée, hors de la
+tabulation et ne se coche ni au clic ni au clavier ; les flèches la
+sautent. Ses attributs `data-*` et `aria-*` arrivent sur son élément.
+
+## `<Input>` : boutons icônes
+
+Le bouton afficher / masquer du mot de passe (`type="password"`) et les
+boutons - / + (prop `step`) n'ont pas de texte visible : leur nom
+accessible vient de `labels`. Clés : `showPassword`, `hidePassword`,
+`decrease`, `increase`, en anglais par défaut et traduites dans chaque
+bundle (`labels={locales.fr.Input}`). Un `aria-label` passé par
+`PasswordButton`, `MinusButton` ou `PlusButton`
+(`MinusButton={{ buttonProps: { "aria-label": "Moins" } }}`) reste
+prioritaire.
+
+## `<Select>` : choix vide
+
+Le `<select>` commence par une option vide (`value=""`) qui affiche
+`placeholder` et permet de vider un champ facultatif. Sur un champ
+`required` qui a déjà une valeur, cette option n'est pas rendue : le
+champ obligatoire ne propose pas de choix qu'il refuserait. Elle
+réapparaît si la valeur redevient vide.
 
 ## Limites connues
 

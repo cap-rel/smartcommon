@@ -3,12 +3,17 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react";
 
 import { usePWAUpdate } from "./index";
 
+// The logger prefixes a styled badge and the namespace: match the message
+// anywhere in the arguments of any call.
+const loggedText = (spy) => spy.mock.calls.map((call) => call.map(String).join(" ")).join("\n");
+
 // Minimal Service Worker registration with a worker already waiting, i.e.
 // an update detected on mount.
 const installServiceWorker = () => {
     const registration = {
         waiting: { postMessage: vi.fn() },
         addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
         update: vi.fn().mockResolvedValue(undefined),
     };
     Object.defineProperty(navigator, "serviceWorker", {
@@ -91,7 +96,7 @@ describe("usePWAUpdate version info", () => {
 
         const { result } = renderHook(() => usePWAUpdate());
 
-        await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringContaining("HTTP 404")));
+        await waitFor(() => expect(loggedText(warn)).toContain("HTTP 404"));
         expect(result.current.updateAvailable).toBe(true);
         expect(result.current.newVersion).toBeNull();
     });
@@ -102,10 +107,9 @@ describe("usePWAUpdate version info", () => {
 
         const { result } = renderHook(() => usePWAUpdate());
 
-        await waitFor(() => expect(error).toHaveBeenCalledWith(
-            expect.stringContaining("Could not read version.json"),
-            expect.any(TypeError),
-        ));
+        await waitFor(() => expect(error.mock.calls.some((call) =>
+            call.some((arg) => arg instanceof TypeError) && call.map(String).join(" ").includes("Could not read version.json")
+        )).toBe(true));
         expect(result.current.updateAvailable).toBe(true);
         expect(result.current.newVersion).toBeNull();
     });
@@ -117,5 +121,61 @@ describe("usePWAUpdate version info", () => {
 
         await waitFor(() => expect(result.current.newVersion).toBe("1.0.1"));
         expect(result.current.releaseNotes).toBeNull();
+    });
+});
+
+describe("usePWAUpdate listeners", () => {
+    let registration;
+
+    beforeEach(() => {
+        registration = installServiceWorker();
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ version: "1.4.0" })));
+    });
+
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        delete navigator.serviceWorker;
+    });
+
+    const updateFoundListeners = () => registration.addEventListener.mock.calls.filter(([type]) => type === "updatefound");
+
+    it("does not add another updatefound listener when the callbacks change", async () => {
+        const { rerender } = renderHook(() => usePWAUpdate({ onUpdateAvailable: () => {} }));
+        await waitFor(() => expect(updateFoundListeners()).toHaveLength(1));
+
+        rerender();
+        rerender();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(updateFoundListeners()).toHaveLength(1);
+    });
+
+    it("removes its updatefound listener on unmount", async () => {
+        const { unmount } = renderHook(() => usePWAUpdate());
+        await waitFor(() => expect(updateFoundListeners()).toHaveLength(1));
+        const [, listener] = updateFoundListeners()[0];
+
+        unmount();
+
+        expect(registration.removeEventListener).toHaveBeenCalledWith("updatefound", listener);
+    });
+
+    it("calls the latest onUpdateAvailable", async () => {
+        const first = vi.fn();
+        const second = vi.fn();
+        const { rerender } = renderHook(({ cb }) => usePWAUpdate({ onUpdateAvailable: cb }), { initialProps: { cb: first } });
+        await waitFor(() => expect(first).toHaveBeenCalled());
+
+        rerender({ cb: second });
+        const [, listener] = updateFoundListeners()[0];
+        const installing = { state: "installed", addEventListener: vi.fn() };
+        registration.installing = installing;
+        listener();
+        const [, onStateChange] = installing.addEventListener.mock.calls[0];
+        onStateChange({ target: installing });
+
+        expect(second).toHaveBeenCalled();
     });
 });

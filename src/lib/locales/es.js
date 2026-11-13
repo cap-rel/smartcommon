@@ -141,6 +141,10 @@ export const es = {
         decimalSeparator: "Separador decimal",
         digit: (key) => `Cifra ${key}`,
     },
+    PinPad: {
+        backspace: "Borrar",
+        validate: "Validar",
+    },
     Map: {
         searchPlaceholder: "Buscar un lugar...",
         noResults: "Ningún resultado encontrado.",
@@ -215,6 +219,7 @@ export const es = {
         requiredField: "Este campo es obligatorio.",
         devicePickError: "No se ha podido registrar este dispositivo. Compruebe su conexión y vuelva a intentarlo.",
         devicePickMissingApiError: "Configuración ausente: la API user-devices no está disponible.",
+        qrErrorDismiss: "Aceptar",
     },
     DevicePicker: {
         title: "Qué dispositivo está utilizando?",
@@ -275,6 +280,7 @@ export const es = {
         enterManually: "Introducir manualmente",
         manualPlaceholder: "Código...",
         validate: "Validar",
+        close: "Cerrar",
     },
     AboutModal: {
         title: "Acerca de",
@@ -318,6 +324,10 @@ export const es = {
         lengthError: (n) => `Debe tener exactamente ${n} caracteres.`,
         maxLengthError: (n) => `Debe tener como máximo ${n} caracteres.`,
         patternError: "El valor no tiene el formato esperado.",
+        showPassword: "Mostrar la contraseña",
+        hidePassword: "Ocultar la contraseña",
+        decrease: "Disminuir",
+        increase: "Aumentar",
     },
     Textarea: {
         requiredError: "Este campo es obligatorio.",
@@ -343,6 +353,7 @@ export const es = {
     SearchableSelect: {
         requiredError: "Este campo es obligatorio.",
         searchPlaceholder: "Buscar...",
+        noResults: "Sin resultados",
     },
     ColorPicker: {
         requiredError: "Este campo es obligatorio.",
@@ -355,15 +366,87 @@ export const es = {
     },
     List: {
         searchPlaceholder: "Buscar...",
+        noItems: "No se encontraron elementos",
+    },
+    Editor: {
+        markdownButton: "Markdown",
+        previewButton: "Vista previa",
     },
     Page: {
         back: "Volver",
+    },
+    Popup: {
+        close: "Cerrar",
+    },
+    Modal: {
+        close: "Cerrar",
+    },
+    ContextMenu: {
+        menu: "Acciones",
     },
     UpdatePrompt: {
         title: "Actualización disponible",
         message: "Hay una nueva versión disponible.",
         messageWithVersion: (version) => `La versión ${version} está disponible.`,
         reloadButton: "Actualizar",
+    },
+    InstallPrompt: {
+        title: "Instalar la aplicación",
+        message: "Añádela a tu pantalla de inicio para acceder más rápido, incluso sin conexión.",
+        installButton: "Instalar",
+        dismissButton: "Ahora no",
+        iosTitle: "Añadir a la pantalla de inicio",
+        iosStep1: "Toca el botón Compartir en la barra de herramientas",
+        iosStep2: "Elige \"Añadir a pantalla de inicio\"",
+        iosStep3: "Confirma con \"Añadir\"",
+        gotItButton: "Entendido",
+        stepsTitle: "Cómo instalarla",
+        guides: {
+            "in-app": [
+                "Esta página está abierta dentro de otra aplicación, que no puede instalarla",
+                "Abre el menú de esa aplicación y elige \"Abrir en el navegador\"",
+                "Después sigue las instrucciones que muestre tu navegador",
+            ],
+            android: [
+                "Abre el menú del navegador (tres puntos, arriba a la derecha)",
+                "Elige \"Instalar aplicación\" o \"Añadir a pantalla de inicio\"",
+                "Confirma con \"Instalar\"",
+            ],
+            "android-firefox": [
+                "Abre el menú del navegador (tres puntos)",
+                "Elige \"Instalar\" o \"Añadir a pantalla de inicio\"",
+                "Confirma con \"Añadir\"",
+            ],
+            "android-samsung": [
+                "Toca el icono de instalación en la barra de direcciones, o abre el menú (tres líneas)",
+                "Elige \"Añadir página a\" y luego \"Pantalla de inicio\"",
+                "Confirma con \"Añadir\"",
+            ],
+            "desktop-chromium": [
+                "Haz clic en el icono de instalación a la derecha de la barra de direcciones",
+                "O abre el menú del navegador y elige \"Instalar\"",
+                "Confirma con \"Instalar\": la aplicación tendrá su propia ventana e icono",
+            ],
+            "macos-safari": [
+                "Abre el menú Archivo de Safari",
+                "Elige \"Añadir al Dock\"",
+                "Confirma con \"Añadir\"",
+            ],
+            "desktop-firefox": [
+                "Firefox no puede instalar aplicaciones web en un ordenador",
+                "Abre esta página en Chrome o Edge para instalarla",
+                "O guárdala en marcadores (Ctrl+D) para encontrarla rápido",
+            ],
+            unknown: [
+                "Abre el menú de tu navegador",
+                "Elige \"Instalar\" o \"Añadir a pantalla de inicio\"",
+                "Confirma la instalación",
+            ],
+        },
+    },
+    ConfirmProvider: {
+        cancel: "Cancelar",
+        confirm: "Aceptar",
     },
     // TODO native review for es
     ViewportProvider: {
@@ -376,6 +459,29 @@ export const es = {
         networkNotSupported: "La impresión en red requiere un proxy de impresión local. Utilice USB o la impresión del navegador.",
         webusbNotSupported: "WebUSB no es compatible con este navegador",
     },
+    ConflictResolver: {
+        title: "Conflicto de sincronización",
+        fieldHeader: "Campo",
+        clientHeader: "Su versión",
+        serverHeader: "Versión del servidor",
+        selectValue: "Valor que conservar",
+        keepClient: "Conservar mi versión",
+        keepServer: "Conservar la versión del servidor",
+        merge: "Combinar",
+        cancel: "Cancelar",
+        apply: "Aplicar",
+        next: "Siguiente",
+        previous: "Anterior",
+        conflictCount: "Conflicto {current} de {total}",
+        chooseClient: "La mía",
+        chooseServer: "Servidor",
+        conflictingField: "en conflicto",
+        serverDate: "Servidor:",
+        localDate: "Local:",
+        yes: "Sí",
+        no: "No",
+        noValue: "-",
+    },
     ErrorBoundary: {
         title: "Se ha producido un error",
         unknownError: "Error desconocido",
@@ -384,6 +490,20 @@ export const es = {
     Sidebar: {
         openMenu: "Abrir el menú",
         closeMenu: "Cerrar el menú",
+    },
+    UserMenu: {
+        settings: "Ajustes",
+        logout: "Cerrar sesión",
+        loggingOut: "Cerrando sesión...",
+        account: "Cuenta",
+    },
+    DesktopHeader: {
+        back: "Volver",
+    },
+    DesktopSidebar: {
+        navigation: "Navegación principal",
+        collapse: "Contraer el menú",
+        expand: "Expandir el menú",
     },
     Feedback: {
         buttonLabel: "Reportar un problema",
@@ -394,7 +514,7 @@ export const es = {
         titleLabel: "Título (opcional)",
         titlePlaceholder: "Resumen breve",
         bodyLabel: "Descripción",
-        bodyPlaceholder: "¿Qué pasó? ¿Qué intentaba hacer?",
+        bodyPlaceholder: "Describa lo que pasó y lo que intentaba hacer.",
         bodyRequiredError: "Por favor, describa el problema.",
         bodyTooLongError: (max) => `La descripción es demasiado larga (máximo ${max} caracteres).`,
         screenshotLabel: "Captura de pantalla",
@@ -415,6 +535,28 @@ export const es = {
         errorMessage: "No se pudo enviar el reporte. Inténtelo de nuevo más tarde.",
         offlineMessage: "Sin conexión. El reporte se enviará automáticamente cuando vuelva la red.",
         closeLabel: "Cerrar",
+    },
+    Calculator: {
+        title: "Calculadora",
+        open: "Abrir la calculadora",
+        close: "Cerrar",
+        history: "Historial",
+        memory: "Memoria",
+        clear: "Borrar todo",
+        clearEntry: "Borrar entrada",
+        percent: "Porcentaje",
+        divide: "Dividir",
+        multiply: "Multiplicar",
+        subtract: "Restar",
+        add: "Sumar",
+        toggleSign: "Cambiar de signo",
+        decimal: "Coma decimal",
+        equals: "Igual",
+        backspace: "Borrar",
+        memoryClear: "Borrar memoria",
+        memoryRecall: "Recuperar memoria",
+        memoryAdd: "Sumar a la memoria",
+        memorySubtract: "Restar de la memoria",
     },
 };
 

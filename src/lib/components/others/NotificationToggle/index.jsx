@@ -1,4 +1,5 @@
 import { usePushNotifications } from "lib/hooks";
+import { useComponentLabels } from "lib/hooks/local/useComponentLabels";
 import { twMerge } from "lib/utils";
 
 import { defaultProps, propTypes, DEFAULT_LABELS } from "./props";
@@ -16,7 +17,7 @@ import { defaultProps, propTypes, DEFAULT_LABELS } from "./props";
  */
 export const NotificationToggle = (props) => {
     const { label, labels: userLabels = {}, containerProps = {}, className } = props;
-    const labels = { ...DEFAULT_LABELS, ...userLabels };
+    const labels = { ...DEFAULT_LABELS, ...useComponentLabels("NotificationToggle", userLabels) };
 
     const { permission, isSubscribed, isLoading, error, subscribe, unsubscribe } =
         usePushNotifications();
@@ -27,7 +28,7 @@ export const NotificationToggle = (props) => {
     if (permission === "unsupported") {
         return (
             <div data-component="NotificationToggle" className={rootClassName} {...restContainerProps}>
-                <span className="text-gray-500">{labels.unsupported}</span>
+                <span className="text-medium-text">{labels.unsupported}</span>
             </div>
         );
     }
@@ -35,8 +36,8 @@ export const NotificationToggle = (props) => {
     if (permission === "denied") {
         return (
             <div data-component="NotificationToggle" className={rootClassName} {...restContainerProps}>
-                <span className="text-gray-600">{labels.denied}</span>
-                <small className="text-gray-400">{labels.deniedHint}</small>
+                <span className="text-medium-text">{labels.denied}</span>
+                <small className="text-soft-text">{labels.deniedHint}</small>
             </div>
         );
     }
@@ -59,11 +60,11 @@ export const NotificationToggle = (props) => {
                     disabled={isLoading}
                     className="h-4 w-4"
                 />
-                <span className={isLoading ? "text-gray-400" : "text-gray-700"}>
+                <span className={isLoading ? "text-soft-text" : "text-strong-text"}>
                     {labels.toggleLabel}
                 </span>
             </label>
-            {error && <small className="text-red-500">{error}</small>}
+            {error && <small className="text-error">{error}</small>}
         </div>
     );
 };
