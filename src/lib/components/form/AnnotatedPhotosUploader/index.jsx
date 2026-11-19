@@ -5,10 +5,13 @@ import { isNil } from "lodash";
 import { useField, useVariantMerger } from "lib/hooks";
 import { Modal, PhotoAnnotator, PhotosUploader } from "lib/components";
 import { applyFunctionIfNotNil, isEmptyValue } from "lib/utils";
+import { createLogger } from "lib/utils/functions/consoleLogs";
 
 import { DEFAULT_LABELS as UPLOADER_LABELS } from "lib/components/form/PhotosUploader/props";
 
 import { DEFAULT_LABELS, propTypes } from "./props";
+
+const logger = createLogger("AnnotatedPhotosUploader");
 
 // Identity of a photo inside the field. Positions shift when a photo is
 // deleted, so neither the index nor the uploadId (null while the upload is
@@ -148,7 +151,7 @@ export const AnnotatedPhotosUploader = (props) => {
         const photo = photos[index];
         if (hasLoadSrc && photo && !photo.previewUrl && !photo.src) {
             loadPhotoSrc(photo, index).catch((err) => {
-                console.error("AnnotatedPhotosUploader: loadSrc failed for photo", photo?.uid ?? index, err);
+                logger.error("loadSrc failed for photo", photo?.uid ?? index, err);
             });
         }
         setOpenIndex(index);

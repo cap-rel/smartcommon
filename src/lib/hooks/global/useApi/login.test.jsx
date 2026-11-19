@@ -241,3 +241,50 @@ describe("useApi.login - with onLoginPersist (Bug 2 fix)", () => {
         expect(payload).toMatchObject({ id: 42, accessToken: "AT" });
     });
 });
+
+describe("useApi - one device screen after login", () => {
+    it("drops the legacy deviceOptions once the device is linked, no device page after the picker", async () => {
+        gstState.values.user = {
+            id: 42,
+            accessToken: "AT",
+            rememberMe: true,
+            deviceOptions: [{ uuid: "known", label: "Old phone" }],
+            needsDevicePick: true,
+            existingUserDevices: [{ id: 12, label: "mon iPhone" }],
+        };
+        kyState.post.mockReturnValue(fakeJsonResponse({ id: 12, linked: true }));
+
+        const { result } = renderHook(() => useApiContext());
+        await act(async () => {
+            await result.current.linkUserDevice(12);
+        });
+
+        const [key, payload] = gstState.local.set.mock.calls.at(-1);
+        expect(key).toBe("user");
+        expect(payload.needsDevicePick).toBe(false);
+        expect(payload.deviceOptions).toBeUndefined();
+        expect(payload.accessToken).toBe("AT");
+    });
+
+    it("keeps the device pick of a QR pairing, as for a password login", async () => {
+        kyState.post.mockReturnValue(fakeJsonResponse({
+            status: "consumed",
+            access_token: "AT",
+            refresh_token: "RT",
+            expires_in: 3600,
+            devices_choice: null,
+            needs_device_pick: true,
+            existing_user_devices: [{ id: 12, label: "mon iPhone" }],
+        }));
+
+        const { result } = renderHook(() => useApiContext());
+        await act(async () => {
+            await result.current.pollQrPair("pairing-1", "claim-1");
+        });
+
+        const [key, payload] = gstState.local.set.mock.calls.at(-1);
+        expect(key).toBe("user");
+        expect(payload.needsDevicePick).toBe(true);
+        expect(payload.existingUserDevices).toEqual([{ id: 12, label: "mon iPhone" }]);
+    });
+});

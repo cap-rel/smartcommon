@@ -665,12 +665,17 @@ export const useApiContext = () => {
                     // gap must present this token, not a stale valuesRef one.
                     latestRefreshTokenRef.current = data.refresh_token ?? null;
 
+                    // Same device pick as /login: RouteGuard keeps the guest
+                    // route while needsDevicePick holds, so the picker of
+                    // LoginComponent shows instead of being unmounted.
                     currentGst.local.set("user", {
                         accessToken: data.access_token,
                         refreshToken: data.refresh_token,
                         expiresIn,
                         deviceUuid: data.device_uuid,
                         deviceOptions: data.devices_choice,
+                        needsDevicePick: data.needs_device_pick === true,
+                        existingUserDevices: Array.isArray(data.existing_user_devices) ? data.existing_user_devices : [],
                         rememberMe: true,
                         tokenExpiry: floor(Date.now() / 1000) + expiresIn,
                     });
@@ -897,12 +902,16 @@ export const useApiContext = () => {
     //
     // After a successful create/link, we clear the `needsDevicePick`
     // flag stashed by the login flow so subsequent reads of the user
-    // state from RouteGuard / consumers see a fully-resolved auth.
+    // state from RouteGuard / consumers see a fully-resolved auth. The
+    // legacy `deviceOptions` go too: linking names the technical device
+    // after its logical parent on the smartAuth side, so the legacy
+    // device identification page (RouteGuard requireDeviceIdentification)
+    // has nothing left to ask, and would be a second device screen.
 
     const clearNeedsDevicePick = () => {
         const { user: currentUser, rememberMe: currentRememberMe, gst: currentGst } = valuesRef.current;
         if (!currentUser) return;
-        const updated = { ...currentUser, needsDevicePick: false, existingUserDevices: [] };
+        const updated = { ...currentUser, needsDevicePick: false, existingUserDevices: [], deviceOptions: undefined };
         currentGst[currentRememberMe ? "local" : "session"].set("user", updated);
     };
 
