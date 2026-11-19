@@ -405,6 +405,12 @@ export const pl = {
         messageWithVersion: (version) => `Wersja ${version} jest dostępna.`,
         reloadButton: "Odśwież",
     },
+    DeviceNoticesPrompt: {
+        title: "Nowe urządzenie na Twoim koncie",
+        message: (device, pairedBy, date) => `Urządzenie "${device}" zostało dodane do Twojego konta przez ${pairedBy} dnia ${date}.`,
+        hint: "Jeśli się tego nie spodziewałeś, poinformuj przełożonego.",
+        acknowledgeButton: "Rozumiem",
+    },
     InstallPrompt: {
         title: "Zainstaluj aplikację",
         message: "Dodaj ją do ekranu głównego, aby mieć szybszy dostęp, także offline.",

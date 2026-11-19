@@ -61,6 +61,7 @@ l'extérieur vers l'intérieur :
           </Router>
           <Toaster />                 // monté en frère de Router
           {pwaUpdate && <UpdatePrompt {...pwaUpdate} />}
+          {deviceNotices && <DeviceNoticesPrompt {...deviceNotices} />}
           {debug && <DebugConsole />}
           {debug && <DebugWarnings />}
         </ApiProvider>
@@ -96,6 +97,7 @@ Points clés :
 | `ErrorFallbackComponent` | `elementType` | - | composant `({ error, resetError }) => JSX` (prioritaire sur `errorFallback`) |
 | `errorLabels` | `object` | anglais | textes de l'écran d'erreur par défaut, par exemple `locales.fr.ErrorBoundary` |
 | `pwaUpdate` | `object` | - | si fourni, monte `<UpdatePrompt {...pwaUpdate} />` (voir section dédiée) |
+| `deviceNotices` | `boolean \| object` | - | si fourni, monte `<DeviceNoticesPrompt />` (`true`, ou ses props) : avertit l'utilisateur des appareils ajoutés à son compte par quelqu'un d'autre (routes SmartAuth `account/device-notices`) |
 | `debug` | `boolean` | `false` | monte `<DebugConsole>` + `<DebugWarnings>` en frères |
 
 ## Forme du `config`

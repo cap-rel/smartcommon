@@ -33,6 +33,8 @@ export * from "./Toaster";
 
 export * from "./UpdatePrompt";
 
+export * from "./DeviceNoticesPrompt";
+
 export * from "./InstallPrompt";
 
 export * from "./ViewportProvider";

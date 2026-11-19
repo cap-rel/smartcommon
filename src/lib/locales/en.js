@@ -52,6 +52,7 @@ import { DEFAULT_LABELS as Popup } from "lib/components/main/Popup/props";
 import { DEFAULT_LABELS as Modal } from "lib/components/others/Modal/props";
 import { DEFAULT_LABELS as ContextMenu } from "lib/components/others/ContextMenu/props";
 import { DEFAULT_LABELS as UpdatePrompt } from "lib/components/app/UpdatePrompt/props";
+import { DEFAULT_LABELS as DeviceNoticesPrompt } from "lib/components/app/DeviceNoticesPrompt/props";
 import { DEFAULT_LABELS as InstallPrompt } from "lib/components/app/InstallPrompt/props";
 import { DEFAULT_LABELS as ConfirmProvider } from "lib/components/app/ConfirmProvider/props";
 import { DEFAULT_LABELS as ViewportProvider } from "lib/components/app/ViewportProvider/props";
@@ -108,6 +109,7 @@ export const en = {
     Modal,
     ContextMenu,
     UpdatePrompt,
+    DeviceNoticesPrompt,
     InstallPrompt,
     ConfirmProvider,
     ViewportProvider,

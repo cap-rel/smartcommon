@@ -399,6 +399,12 @@ export const pt = {
         messageWithVersion: (version) => `Está disponível a versão ${version}.`,
         reloadButton: "Atualizar",
     },
+    DeviceNoticesPrompt: {
+        title: "Novo dispositivo na sua conta",
+        message: (device, pairedBy, date) => `O dispositivo "${device}" foi adicionado à sua conta por ${pairedBy} em ${date}.`,
+        hint: "Se não estava à espera, avise o seu responsável.",
+        acknowledgeButton: "Compreendi",
+    },
     InstallPrompt: {
         title: "Instalar a aplicação",
         message: "Adicione-a ao ecrã principal para um acesso mais rápido, mesmo offline.",
