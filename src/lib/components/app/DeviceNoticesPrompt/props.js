@@ -17,6 +17,7 @@ export const propTypes = {
     onNotice: PropTypes.func,
 };
 
+// 15 minutes, in milliseconds.
 export const DEFAULT_CHECK_INTERVAL = 15 * 60 * 1000;
 
 export const DEFAULT_ENDPOINT = "account/device-notices";
