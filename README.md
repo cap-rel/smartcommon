@@ -49,6 +49,7 @@ Data, network and offline
 
 - [`network.md`](./docs/network.md) - HTTP requests via `useApi`
 - [`offline.md`](./docs/offline.md) - offline-first patterns
+- [`logout.md`](./docs/logout.md) - logout purge: what leaves the device, unsent work confirmation, `registerLogoutPurge`
 - [`upload.md`](./docs/upload.md) - photo uploads from a phone: image preparation under the server limits, timeout and retry, failure reading
 - [`upload-queue.md`](./docs/upload-queue.md) - `useUploadQueue`, offline-first upload queue persisted in IndexedDB
 - [`quality.md`](./docs/quality.md) - defensive programming guide and lint rules

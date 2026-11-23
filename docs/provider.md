@@ -60,6 +60,7 @@ l'extérieur vers l'intérieur :
             </NavigationProvider>
           </Router>
           <Toaster />                 // monté en frère de Router
+          <LogoutConfirmDialog />     // question avant d'effacer du non envoyé (logout.md)
           {pwaUpdate && <UpdatePrompt {...pwaUpdate} />}
           {debug && <DebugConsole />}
           {debug && <DebugWarnings />}
@@ -81,8 +82,8 @@ Points clés :
   l'utilisateur, le device, les tokens dans `gst.local` / `gst.session`).
 - `Router` doit englober `NavigationProvider` car ce dernier appelle
   `useLocation` / `useNavigate` de react-router.
-- `Toaster`, `UpdatePrompt`, `DebugConsole`, `DebugWarnings` sont en
-  frères du `Router`, pas dans `<AnimatePresence>` : ils ne doivent
+- `Toaster`, `LogoutConfirmDialog`, `UpdatePrompt`, `DebugConsole`,
+  `DebugWarnings` sont en frères du `Router`, pas dans `<AnimatePresence>` : ils ne doivent
   pas être démontés lors d'une transition de page.
 
 ## Props de `<Provider>`
@@ -107,6 +108,7 @@ réellement lues par smartcommon :
 |-----|---------|-------------|
 | `api.prefixUrl`, `api.timeout` | `ApiProvider` (`useApi`) | URL de base et délai du client API |
 | `api.onApiError`, `api.onSessionExpired`, `api.onLoginPersist` | `ApiProvider` | toast d'erreur, session expirée, enrichissement de l'utilisateur à la connexion |
+| `logout.language`, `logout.labels` | `LogoutConfirmDialog` | langue (chaîne ou fonction) et libellés de la question posée avant d'effacer du travail non envoyé, cf [logout.md](logout.md) |
 | `theme` | `ThemeApplier` | `"light"` (défaut), `"dark"` ou `"auto"` (suit le système) |
 | `router`, `basename` | `Router` | `"browser"` (défaut) ou `"hash"` ; chemin de base du routeur navigateur |
 | `components.theme`, `components.themes`, `components.variants` | `useVariantMerger`, `useComponentLabels` | thème et variantes par composant, libellés compris |
