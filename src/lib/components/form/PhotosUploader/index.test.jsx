@@ -537,6 +537,24 @@ describe("PhotosUploader - thumbnail, then full image on demand (multiple)", () 
         await waitFor(() => expect(error).toHaveBeenCalled());
         expect(getByTestId("popup").querySelector("img").getAttribute("src")).toBe("blob:thumb-a");
     });
+
+    it("does not show a removed photo's image on the photo that takes its place (no uid)", async () => {
+        const a = { ref: "r-a", thumbnailSrc: "blob:thumb-a", title: "a" };
+        const b = { ref: "r-b", thumbnailSrc: "blob:thumb-b", title: "b" };
+        const loadSrc = vi.fn((photo) => Promise.resolve(`blob:full-${photo.title}`));
+        const { container, getByTestId, rerender } = render(
+            <PhotosUploader name="photos" outputFormat="upload" multiple value={[a, b]} onChange={() => {}} loadSrc={loadSrc} />
+        );
+        fireEvent.click(container.querySelectorAll("img")[0].parentElement);
+        await waitFor(() => expect(getByTestId("popup").querySelector("img").getAttribute("src")).toBe("blob:full-a"));
+
+        rerender(<PhotosUploader name="photos" outputFormat="upload" multiple value={[b]} onChange={() => {}} loadSrc={loadSrc} />);
+        fireEvent.click(container.querySelectorAll("img")[0].parentElement);
+
+        await waitFor(() => expect(getByTestId("popup").querySelector("img").getAttribute("src")).toBe("blob:full-b"));
+        expect(loadSrc).toHaveBeenCalledTimes(2);
+        expect(loadSrc.mock.calls[1][0].ref).toBe("r-b");
+    });
 });
 
 describe("PhotosUploader - photo info edit (multiple)", () => {

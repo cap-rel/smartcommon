@@ -196,12 +196,14 @@ export const PhotosUploader = (props) => {
         }
     }
 
-    // Full-size images fetched by loadSrc, keyed by photo uid (index when the
-    // photo has none). Kept OUT of the value: showing a photo must never make
+    // Full-size images fetched by loadSrc, keyed by photo uid, else by its
+    // thumbnailSrc. The index is a last resort only: it shifts when a photo
+    // is removed or the value is replaced, and would then show another
+    // photo's image. Kept OUT of the value: showing a photo must never make
     // the form dirty. The URLs belong to the caller, who revokes them.
     const [loadedSrcs, setLoadedSrcs] = useState({});
     const loadingSrcKeysRef = useRef(new Set());
-    const photoSrcKey = (photo, index) => photo?.uid ?? index;
+    const photoSrcKey = (photo, index) => photo?.uid ?? photo?.thumbnailSrc ?? index;
 
     // A photo known by its thumbnail only (thumbnailSrc, no previewUrl nor
     // src: typically a server photo) gets its full-size image when the user
