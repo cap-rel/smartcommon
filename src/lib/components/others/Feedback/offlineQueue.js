@@ -8,6 +8,7 @@
 import Dexie from "dexie";
 
 import { createLogger } from "lib/utils";
+import { registerLogoutPurge } from "lib/logout/registry";
 
 const log = createLogger("FeedbackQueue");
 
@@ -156,6 +157,13 @@ export const installOnlineFlush = () => {
         flushQueue().catch(err => log.error("flush failed", err));
     });
 };
+
+// Logout: the reports are counted and their database erased by lib/logout;
+// "send them first" flushes them.
+registerLogoutPurge({
+    id: "smartcommon.feedbackQueue",
+    sync: () => flushQueue(),
+});
 
 // Count of pending reports (for UI badges if needed).
 export const countPending = async () => {

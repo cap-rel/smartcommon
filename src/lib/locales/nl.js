@@ -564,6 +564,39 @@ export const nl = {
         memoryAdd: "Bij geheugen optellen",
         memorySubtract: "Van geheugen aftrekken",
     },
+    LogoutConfirm: {
+        title: "Niet verzonden wijzigingen",
+        pendingMessage: (count) => (count === 1
+            ? "1 nog niet verzonden wijziging gaat verloren als u zich nu afmeldt."
+            : `${count} nog niet verzonden wijzigingen gaan verloren als u zich nu afmeldt.`),
+        unknownMessage: "De app kon niet controleren of al uw wijzigingen zijn verzonden. Niet verzonden wijzigingen gaan verloren als u zich nu afmeldt.",
+        offlineHint: "U bent offline: maak verbinding met het netwerk om ze eerst te verzenden.",
+        syncFirst: "Eerst verzenden",
+        syncing: "Bezig met verzenden...",
+        syncIncomplete: "Sommige wijzigingen konden niet worden verzonden.",
+        logoutAnyway: "Toch afmelden",
+        cancel: "Annuleren",
+        otherAccountTitle: "Gegevens van een ander account",
+        otherAccountMessage: (count, username) => {
+            const owner = username ? `van het account ${username}` : "van een ander account";
+            return count === 1
+                ? `Dit apparaat bevat 1 niet verzonden wijziging ${owner}. Deze wordt gewist als u doorgaat.`
+                : `Dit apparaat bevat ${count} niet verzonden wijzigingen ${owner}. Deze worden gewist als u doorgaat.`;
+        },
+        otherAccountUnknownMessage: (username) => `Dit apparaat bevat mogelijk niet verzonden wijzigingen ${username ? `van het account ${username}` : "van een ander account"}. Deze worden gewist als u doorgaat.`,
+        eraseAndContinue: "Wissen en doorgaan",
+        keptTitle: "Sessie beëindigd",
+        keptMessage: (count) => (count === 1
+            ? "1 niet verzonden wijziging blijft op dit apparaat. Meld u opnieuw aan met hetzelfde account om deze te verzenden."
+            : `${count} niet verzonden wijzigingen blijven op dit apparaat. Meld u opnieuw aan met hetzelfde account om ze te verzenden.`),
+        keptUnknownMessage: "Mogelijk niet verzonden wijzigingen blijven op dit apparaat. Meld u opnieuw aan met hetzelfde account om ze te verzenden.",
+        ok: "OK",
+        categories: {
+            uploads: "Bestanden die wachten op uploaden",
+            sync: "Wijzigingen die wachten op synchronisatie",
+            feedback: "Meldingen die wachten op verzending",
+        },
+    },
 };
 
 export default nl;

@@ -5,6 +5,7 @@ import { useOnlineStatus } from '../hooks/local/useOnlineStatus';
 import { SyncStorage } from './SyncStorage';
 import { SyncApi } from './SyncApi';
 import { SyncEngine } from './SyncEngine';
+import { registerLogoutPurge, registerSyncDatabaseName } from '../logout/registry';
 
 const logger = createLogger('useSyncClient');
 
@@ -103,6 +104,21 @@ export const useSyncClient = ({
     const syncIntervalRef = useRef(null);
     const wasOfflineRef = useRef(!isOnline);
     const autoSyncTimeoutRef = useRef(null);
+
+    // Logout: the pending changes of this database are counted and the
+    // database erased (lib/logout), and "send them first" pushes them while
+    // the engine is mounted.
+    useEffect(() => {
+        registerSyncDatabaseName(dbName);
+        return registerLogoutPurge({
+            id: `smartcommon.syncClient.${dbName}`,
+            sync: async () => {
+                if (engineRef.current) {
+                    await engineRef.current.push();
+                }
+            },
+        });
+    }, [dbName]);
 
     // Initialize storage and engine
     useEffect(() => {

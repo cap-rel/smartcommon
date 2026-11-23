@@ -567,6 +567,39 @@ export const pt = {
         memoryAdd: "Somar à memória",
         memorySubtract: "Subtrair da memória",
     },
+    LogoutConfirm: {
+        title: "Alterações não enviadas",
+        pendingMessage: (count) => (count === 1
+            ? "1 alteração ainda não enviada será perdida se terminar a sessão agora."
+            : `${count} alterações ainda não enviadas serão perdidas se terminar a sessão agora.`),
+        unknownMessage: "A aplicação não conseguiu verificar se todas as alterações foram enviadas. As não enviadas serão perdidas se terminar a sessão agora.",
+        offlineHint: "Está sem ligação: ligue-se à rede para as enviar primeiro.",
+        syncFirst: "Enviá-las primeiro",
+        syncing: "A enviar...",
+        syncIncomplete: "Algumas alterações não puderam ser enviadas.",
+        logoutAnyway: "Terminar sessão mesmo assim",
+        cancel: "Cancelar",
+        otherAccountTitle: "Dados de outra conta",
+        otherAccountMessage: (count, username) => {
+            const owner = username ? `da conta ${username}` : "de outra conta";
+            return count === 1
+                ? `Este dispositivo contém 1 alteração não enviada ${owner}. Será apagada se continuar.`
+                : `Este dispositivo contém ${count} alterações não enviadas ${owner}. Serão apagadas se continuar.`;
+        },
+        otherAccountUnknownMessage: (username) => `Este dispositivo pode conter alterações não enviadas ${username ? `da conta ${username}` : "de outra conta"}. Serão apagadas se continuar.`,
+        eraseAndContinue: "Apagar e continuar",
+        keptTitle: "Sessão terminada",
+        keptMessage: (count) => (count === 1
+            ? "1 alteração não enviada fica guardada neste dispositivo. Inicie sessão de novo com a mesma conta para a enviar."
+            : `${count} alterações não enviadas ficam guardadas neste dispositivo. Inicie sessão de novo com a mesma conta para as enviar.`),
+        keptUnknownMessage: "Alterações talvez não enviadas ficam guardadas neste dispositivo. Inicie sessão de novo com a mesma conta para as enviar.",
+        ok: "OK",
+        categories: {
+            uploads: "Ficheiros a aguardar envio",
+            sync: "Alterações a aguardar sincronização",
+            feedback: "Relatórios a aguardar envio",
+        },
+    },
 };
 
 export default pt;

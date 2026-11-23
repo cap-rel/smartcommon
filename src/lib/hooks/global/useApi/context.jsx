@@ -8,8 +8,16 @@ import { useGlobalStates, useLibConfig } from "lib/hooks";
 import { loginMap } from "lib/hooks/useApiTest2/useLogin";
 import { refreshAccessTokenMap } from "lib/hooks/useApiTest2/useRefreshAccessToken";
 import { createLogger } from "lib/utils";
+import { canSyncPendingWork, getPendingWork, hasPendingWork, syncPendingWork } from "lib/logout/pendingWork";
+import { purgeLocalData } from "lib/logout/purge";
+import { notifyWorkKept, requestLogoutConfirmation } from "lib/logout/confirm";
+import { getSessionOwner, setSessionOwner } from "lib/logout/owner";
 
 const logger = createLogger("useApi");
+
+// Server logout request once the user confirmed: the caller's own abort timer
+// may have run out while the confirmation was open.
+const LOGOUT_REQUEST_TIMEOUT_MS = 15000;
 
 /**
  * Circuit breaker helpers, kept at module scope: they read the clock, which is
@@ -206,12 +214,78 @@ export const useApiContext = () => {
     // error toast. Reset on the next successful response and on a fresh login.
     const sessionDeadRef = useRef(false);
 
+    // ---------------------- local data purge ----------------------
+
+    // Purge in progress (logout, forced end, another account logging in). A
+    // login waits for it so the new session never meets half-erased data.
+    const purgePromiseRef = useRef(null);
+    const forcedPurgeRunningRef = useRef(false);
+
+    // A session the server ended (refused token, revoked account) cannot ask
+    // the user anything. Tokens, sessionStorage and runtime caches always go.
+    // The account data goes too only when nothing is unsent AND the end is
+    // proven (a 401/403 answer, not a page we could not parse, which may be a
+    // captive portal). Unsent work otherwise stays for the same account (its
+    // owner marker stays with it) and the user is told so.
+    const purgeAfterForcedEnd = (reason, proven) => {
+        if (forcedPurgeRunningRef.current) {
+            return purgePromiseRef.current;
+        }
+        forcedPurgeRunningRef.current = true;
+        const { gst: currentGst } = valuesRef.current;
+        const run = (async () => {
+            const pending = await getPendingWork();
+            const unsent = hasPendingWork(pending);
+            await purgeLocalData({ gst: currentGst, keepPending: unsent || !proven, reason });
+            if (unsent) {
+                notifyWorkKept(pending);
+            }
+        })()
+            .catch((err) => logger.error(`purge after ${reason} failed`, err))
+            .finally(() => {
+                forcedPurgeRunningRef.current = false;
+            });
+        purgePromiseRef.current = run;
+        return run;
+    };
+
+    // Before a new session is committed: when the data on the device belongs
+    // to another account, it is erased, after asking when part of it was not
+    // sent. Throws (loginCancelled) when the user keeps it.
+    const reconcileSessionOwner = async (userId) => {
+        if (purgePromiseRef.current) {
+            await purgePromiseRef.current;
+        }
+        const owner = getSessionOwner();
+        if (!owner || userId === undefined || userId === null || owner.userId === String(userId)) {
+            return;
+        }
+        const pending = await getPendingWork();
+        let keepPending = false;
+        if (hasPendingWork(pending)) {
+            const answer = await requestLogoutConfirmation({ kind: "otherAccount", pending, owner });
+            if (answer === "cancel") {
+                logger.info("login cancelled: the unsent work of another account stays on the device");
+                const error = new Error("Login cancelled: unsent work of another account is on this device");
+                error.apiCode = "local_work_other_account";
+                error.loginCancelled = true;
+                throw error;
+            }
+            keepPending = answer === "keep";
+        }
+        const { gst: currentGst } = valuesRef.current;
+        const run = purgeLocalData({ gst: currentGst, keepPending, reason: "another account logs in" });
+        purgePromiseRef.current = run;
+        await run;
+    };
+
     // Single-shot eject to /login for a PROVEN-dead session. Latched by
     // sessionDeadRef so the flood of parallel in-flight 401s ejects exactly
     // once: one circuit open, one user unset, one onSessionExpired
     // notification. Both the afterResponse 401 path and createApiMethod's
     // catch funnel through here so the eject can never double-fire.
-    const ejectDeadSession = () => {
+    // `proven` is false for the non-JSON page heuristic (see createApiMethod).
+    const ejectDeadSession = (proven = true) => {
         if (sessionDeadRef.current) {
             return;
         }
@@ -220,6 +294,7 @@ export const useApiContext = () => {
         const { gst: currentGst, onSessionExpired: sessionExpiredCallback } = valuesRef.current;
         openCircuit(circuitRef.current, 30000);
         currentGst.unset("user"); // RouteGuard redirects to /login
+        purgeAfterForcedEnd("session expired", proven);
         if (sessionExpiredCallback) {
             sessionExpiredCallback();
         }
@@ -460,6 +535,7 @@ export const useApiContext = () => {
                     if (status === 401 || status === 403) {
                         latestRefreshTokenRef.current = null;
                         currentGst.unset("user");
+                        purgeAfterForcedEnd("refresh refused", true);
                     } else {
                         logger.error("refresh failed without ending the session", status ?? error?.message);
                     }
@@ -524,6 +600,11 @@ export const useApiContext = () => {
             })
             .then(async (data) => {
                 const mappedData = loginMap(data);
+
+                // Data left by another account goes before this one sees it
+                // (onLoginPersist reads the app's local stores).
+                await reconcileSessionOwner(mappedData.id);
+
                 const {
                     gst: currentGst,
                     onLoginPersist: currentOnLoginPersist,
@@ -602,6 +683,7 @@ export const useApiContext = () => {
                     "user",
                     enrichedUser
                 );
+                setSessionOwner({ userId: mappedData.id, username: mappedData.username });
 
                 return {
                     ...mappedData,
@@ -644,8 +726,10 @@ export const useApiContext = () => {
                 json: { claim_token: claimToken },
                 ...options,
             })
-            .then((data) => {
+            .then(async (data) => {
                 if (data?.status === "consumed" && data?.access_token) {
+                    await reconcileSessionOwner(data.userid);
+
                     const { gst: currentGst } = valuesRef.current;
                     const expiresIn = data.expires_in ?? 0;
 
@@ -679,6 +763,7 @@ export const useApiContext = () => {
                         rememberMe: true,
                         tokenExpiry: floor(Date.now() / 1000) + expiresIn,
                     });
+                    setSessionOwner({ userId: data.userid, username: data.user });
 
                     // Echo the camelCase aliases on the resolved value too,
                     // so consumer onSuccess({ ...data }) handlers that
@@ -799,30 +884,71 @@ export const useApiContext = () => {
 
     // ---------------------- logout ----------------------
 
-    const logout = useMemo(() => (options = {}) => {
+    // Options: everything ky accepts (signal, url...) plus `discardPending`:
+    // true when the caller already had the user confirm that unsent work may
+    // be lost (no second question). Resolves to the server answer (undefined
+    // when it could not be reached), or to { cancelled: true, pending } when
+    // the user chose to keep their unsent work: nothing is erased then and
+    // the session goes on.
+    const logout = useMemo(() => async (options = {}) => {
         throwTypeError({ value: options, name: "options (param)", type: ["plain object"] });
+
+        const { discardPending, ...requestOptions } = options;
+
+        // Unsent work is never erased without the user saying so. With
+        // nothing unsent (the case of every app that keeps no offline
+        // queue), this resolves at once and nothing is asked.
+        let keepPending = false;
+        if (discardPending !== true) {
+            const pending = await getPendingWork();
+            if (hasPendingWork(pending)) {
+                const answer = await requestLogoutConfirmation({
+                    kind: "logout",
+                    pending,
+                    canSync: canSyncPendingWork(),
+                    sync: syncPendingWork,
+                });
+                if (answer === "cancel") {
+                    logger.info("logout cancelled by the user: unsent work kept, session goes on");
+                    return { cancelled: true, pending };
+                }
+                keepPending = answer === "keep";
+            }
+        }
+
+        if (requestOptions.signal?.aborted) {
+            requestOptions.signal = AbortSignal.timeout(LOGOUT_REQUEST_TIMEOUT_MS);
+        }
 
         // The client-side logout must ALWAYS succeed: clearing the local user
         // is what actually logs the user out of the PWA. A server that is
         // unreachable (offline) or that errors must not leave the user
-        // authenticated locally. We therefore unset in finally and swallow the
-        // network/parse error (logged), so the caller can always navigate to
-        // /login.
-        return getPrivateApi()
-            .post(options.url ?? "logout", options)
-            .json()
-            .catch((error) => {
-                log.apiError(
-                    "POST logout - network/parse error (logging out locally anyway)",
-                    options.url ?? "logout",
-                    error?.message
-                );
-            })
-            .finally(() => {
-                const { gst: currentGst } = valuesRef.current;
-                latestRefreshTokenRef.current = null;
-                currentGst.unset("user");
-            });
+        // authenticated locally. We therefore swallow the network/parse error
+        // (logged) and sign out locally whatever happened, so the caller can
+        // always navigate to /login.
+        let result;
+        try {
+            result = await getPrivateApi()
+                .post(requestOptions.url ?? "logout", requestOptions)
+                .json();
+        } catch (error) {
+            log.apiError(
+                "POST logout - network/parse error (logging out locally anyway)",
+                requestOptions.url ?? "logout",
+                error?.message
+            );
+        }
+
+        const { gst: currentGst } = valuesRef.current;
+        latestRefreshTokenRef.current = null;
+        currentGst.unset("user");
+
+        // Shared device: nothing of this account may stay behind.
+        const run = purgeLocalData({ gst: currentGst, keepPending, reason: "logout" });
+        purgePromiseRef.current = run;
+        await run;
+
+        return result;
     }, []);
 
     // ---------------------- device ----------------------
@@ -1111,7 +1237,10 @@ export const useApiContext = () => {
             }
 
             if (isConfirmedDeadSession) {
-                ejectDeadSession(); // latched: fires once for the whole 401 flood
+                // latched: fires once for the whole 401 flood. Only a 401 is
+                // a proven refusal for the purge; an unparsable page may come
+                // from a captive portal rather than from our server.
+                ejectDeadSession(status === 401);
             }
 
             // Call error callback for API errors unless silenced. A dead

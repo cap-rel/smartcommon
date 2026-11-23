@@ -573,6 +573,39 @@ export const pl = {
         memoryAdd: "Dodaj do pamięci",
         memorySubtract: "Odejmij od pamięci",
     },
+    LogoutConfirm: {
+        title: "Niewysłane zmiany",
+        pendingMessage: (count) => (count === 1
+            ? "1 jeszcze niewysłana zmiana zostanie utracona, jeśli wylogujesz się teraz."
+            : `Niewysłane zmiany (${count}) zostaną utracone, jeśli wylogujesz się teraz.`),
+        unknownMessage: "Aplikacja nie mogła sprawdzić, czy wszystkie zmiany zostały wysłane. Niewysłane zmiany zostaną utracone, jeśli wylogujesz się teraz.",
+        offlineHint: "Jesteś offline: połącz się z siecią, aby najpierw je wysłać.",
+        syncFirst: "Najpierw wyślij",
+        syncing: "Wysyłanie...",
+        syncIncomplete: "Nie udało się wysłać niektórych zmian.",
+        logoutAnyway: "Wyloguj mimo to",
+        cancel: "Anuluj",
+        otherAccountTitle: "Dane innego konta",
+        otherAccountMessage: (count, username) => {
+            const owner = username ? `konta ${username}` : "innego konta";
+            return count === 1
+                ? `To urządzenie zawiera 1 niewysłaną zmianę ${owner}. Zostanie usunięta, jeśli kontynuujesz.`
+                : `To urządzenie zawiera niewysłane zmiany ${owner} (${count}). Zostaną usunięte, jeśli kontynuujesz.`;
+        },
+        otherAccountUnknownMessage: (username) => `To urządzenie może zawierać niewysłane zmiany ${username ? `konta ${username}` : "innego konta"}. Zostaną usunięte, jeśli kontynuujesz.`,
+        eraseAndContinue: "Usuń i kontynuuj",
+        keptTitle: "Sesja zakończona",
+        keptMessage: (count) => (count === 1
+            ? "1 niewysłana zmiana pozostaje na tym urządzeniu. Zaloguj się ponownie na to samo konto, aby ją wysłać."
+            : `Niewysłane zmiany (${count}) pozostają na tym urządzeniu. Zaloguj się ponownie na to samo konto, aby je wysłać.`),
+        keptUnknownMessage: "Na tym urządzeniu pozostają zmiany, które mogły nie zostać wysłane. Zaloguj się ponownie na to samo konto, aby je wysłać.",
+        ok: "OK",
+        categories: {
+            uploads: "Pliki oczekujące na przesłanie",
+            sync: "Zmiany oczekujące na synchronizację",
+            feedback: "Zgłoszenia oczekujące na wysłanie",
+        },
+    },
 };
 
 export default pl;

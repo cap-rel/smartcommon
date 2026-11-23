@@ -560,6 +560,39 @@ export const fr = {
         memoryAdd: "Ajouter à la mémoire",
         memorySubtract: "Soustraire de la mémoire",
     },
+    LogoutConfirm: {
+        title: "Modifications non envoyées",
+        pendingMessage: (count) => (count === 1
+            ? "1 modification pas encore envoyée sera perdue si vous vous déconnectez maintenant."
+            : `${count} modifications pas encore envoyées seront perdues si vous vous déconnectez maintenant.`),
+        unknownMessage: "L'application n'a pas pu vérifier que toutes vos modifications ont été envoyées. Celles qui ne l'ont pas été seront perdues si vous vous déconnectez maintenant.",
+        offlineHint: "Vous êtes hors connexion : connectez-vous au réseau pour les envoyer d'abord.",
+        syncFirst: "Les envoyer d'abord",
+        syncing: "Envoi en cours...",
+        syncIncomplete: "Certaines modifications n'ont pas pu être envoyées.",
+        logoutAnyway: "Se déconnecter quand même",
+        cancel: "Annuler",
+        otherAccountTitle: "Données d'un autre compte",
+        otherAccountMessage: (count, username) => {
+            const owner = username ? `du compte ${username}` : "d'un autre compte";
+            return count === 1
+                ? `Cet appareil contient 1 modification non envoyée ${owner}. Elle sera effacée si vous continuez.`
+                : `Cet appareil contient ${count} modifications non envoyées ${owner}. Elles seront effacées si vous continuez.`;
+        },
+        otherAccountUnknownMessage: (username) => `Cet appareil contient peut-être des modifications non envoyées ${username ? `du compte ${username}` : "d'un autre compte"}. Elles seront effacées si vous continuez.`,
+        eraseAndContinue: "Effacer et continuer",
+        keptTitle: "Session terminée",
+        keptMessage: (count) => (count === 1
+            ? "1 modification non envoyée est conservée sur cet appareil. Reconnectez-vous avec le même compte pour l'envoyer."
+            : `${count} modifications non envoyées sont conservées sur cet appareil. Reconnectez-vous avec le même compte pour les envoyer.`),
+        keptUnknownMessage: "Des modifications peut-être non envoyées sont conservées sur cet appareil. Reconnectez-vous avec le même compte pour les envoyer.",
+        ok: "OK",
+        categories: {
+            uploads: "Fichiers en attente d'envoi",
+            sync: "Modifications en attente de synchronisation",
+            feedback: "Signalements en attente d'envoi",
+        },
+    },
 };
 
 export default fr;

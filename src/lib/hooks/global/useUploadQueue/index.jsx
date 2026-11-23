@@ -3,6 +3,7 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { useApi } from "lib/hooks";
 import { log, getStorageEstimate } from "lib/utils";
+import { registerLogoutPurge } from "lib/logout/registry";
 
 const DB_NAME = "smartcommon-uploads-queue";
 const STORE = "uploads_pending";
@@ -33,6 +34,9 @@ const state = {
     hydrated: false,
     hydratePromise: null,
     onlineHandlerInstalled: false,
+    // Bumped by the logout purge: an upload that was in flight must not
+    // write its row back into the emptied queue when it settles.
+    generation: 0,
 };
 
 const nowSec = () => Math.floor(Date.now() / 1000);
@@ -139,6 +143,7 @@ const attemptUpload = async (pendingId) => {
     }
     if (!isOnlineNow()) return;
 
+    const generation = state.generation;
     state.inFlight.add(pendingId);
     row.status = "uploading";
     row.updatedAt = nowSec();
@@ -155,6 +160,10 @@ const attemptUpload = async (pendingId) => {
             silent: true,
         });
 
+        if (generation !== state.generation) {
+            log.info(`useUploadQueue: ${pendingId} settled after the queue was purged, dropped`);
+            return;
+        }
         state.inFlight.delete(pendingId);
         row.status = "resolved";
         row.upload_id = result?.upload_id ?? null;
@@ -179,6 +188,10 @@ const attemptUpload = async (pendingId) => {
         emitChange();
         return;
     } catch (err) {
+        if (generation !== state.generation) {
+            log.info(`useUploadQueue: ${pendingId} failed after the queue was purged, dropped`);
+            return;
+        }
         state.inFlight.delete(pendingId);
         const status = err?.response?.status ?? null;
         const apiMsg = err?.apiMessage || err?.message || "upload failed";
@@ -408,6 +421,27 @@ const subscribe = (cb) => {
 
 const getSnapshot = () => state.snapshot;
 
+// Logout: the database itself is counted and deleted by lib/logout (it knows
+// it by name, whether this module was loaded or not). What lives only here
+// goes too: the rows in memory and their retry timers, otherwise the next
+// account would upload the previous one's files.
+const purgeMemory = () => {
+    state.generation += 1;
+    for (const t of state.pendingTimeouts.values()) clearTimeout(t);
+    state.pendingTimeouts.clear();
+    state.inFlight.clear();
+    state.rows.clear();
+    state.hydrated = true;
+    state.hydratePromise = null;
+    emitChange();
+};
+
+registerLogoutPurge({
+    id: "smartcommon.uploadQueue",
+    sync: () => flush(),
+    purge: purgeMemory,
+});
+
 /**
  * Internal: reset the singleton state. Exported for tests only. Do NOT call
  * from application code; the queue is a process-wide singleton by design.
@@ -430,6 +464,7 @@ export const __resetUploadQueueForTests = async () => {
     state.config = { maxRetries: 10, backoffBaseMs: 1000, backoffCapMs: 60000 };
     state.hydrated = false;
     state.hydratePromise = null;
+    state.generation = 0;
     if (state.db) {
         try { await state.db[STORE].clear(); } catch { /* ignore */ }
     }

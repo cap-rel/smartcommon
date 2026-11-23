@@ -565,6 +565,39 @@ export const es = {
         memoryAdd: "Sumar a la memoria",
         memorySubtract: "Restar de la memoria",
     },
+    LogoutConfirm: {
+        title: "Cambios no enviados",
+        pendingMessage: (count) => (count === 1
+            ? "1 cambio aún no enviado se perderá si cierra la sesión ahora."
+            : `${count} cambios aún no enviados se perderán si cierra la sesión ahora.`),
+        unknownMessage: "La aplicación no pudo comprobar que todos sus cambios se enviaron. Los no enviados se perderán si cierra la sesión ahora.",
+        offlineHint: "Está sin conexión: conéctese a la red para enviarlos primero.",
+        syncFirst: "Enviarlos primero",
+        syncing: "Enviando...",
+        syncIncomplete: "Algunos cambios no se pudieron enviar.",
+        logoutAnyway: "Cerrar sesión de todos modos",
+        cancel: "Cancelar",
+        otherAccountTitle: "Datos de otra cuenta",
+        otherAccountMessage: (count, username) => {
+            const owner = username ? `de la cuenta ${username}` : "de otra cuenta";
+            return count === 1
+                ? `Este dispositivo contiene 1 cambio no enviado ${owner}. Se borrará si continúa.`
+                : `Este dispositivo contiene ${count} cambios no enviados ${owner}. Se borrarán si continúa.`;
+        },
+        otherAccountUnknownMessage: (username) => `Este dispositivo puede contener cambios no enviados ${username ? `de la cuenta ${username}` : "de otra cuenta"}. Se borrarán si continúa.`,
+        eraseAndContinue: "Borrar y continuar",
+        keptTitle: "Sesión terminada",
+        keptMessage: (count) => (count === 1
+            ? "1 cambio no enviado se conserva en este dispositivo. Vuelva a iniciar sesión con la misma cuenta para enviarlo."
+            : `${count} cambios no enviados se conservan en este dispositivo. Vuelva a iniciar sesión con la misma cuenta para enviarlos.`),
+        keptUnknownMessage: "Se conservan en este dispositivo cambios que quizá no se enviaron. Vuelva a iniciar sesión con la misma cuenta para enviarlos.",
+        ok: "Aceptar",
+        categories: {
+            uploads: "Archivos pendientes de subir",
+            sync: "Cambios pendientes de sincronizar",
+            feedback: "Informes pendientes de enviar",
+        },
+    },
 };
 
 export default es;

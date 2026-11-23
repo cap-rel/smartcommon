@@ -1,6 +1,6 @@
 import { AnimatePresence } from "framer-motion";
 
-import { ApiProvider, GlobalStatesProvider, LibConfigProvider, ReduxProvider, NavigationProvider, Router, Toaster, ErrorBoundary, UpdatePrompt, DebugConsole, DebugWarnings, ThemeApplier } from "lib/components";
+import { ApiProvider, GlobalStatesProvider, LibConfigProvider, ReduxProvider, NavigationProvider, Router, Toaster, ErrorBoundary, UpdatePrompt, DebugConsole, DebugWarnings, ThemeApplier, LogoutConfirmDialog } from "lib/components";
 
 import { propTypes } from "./props";
 
@@ -29,6 +29,8 @@ export const Provider = (props) => {
               </NavigationProvider>
             </Router>
             <Toaster />
+            {/* Asks before unsent work is erased on logout (lib/logout). */}
+            <LogoutConfirmDialog />
             {pwaUpdate && <UpdatePrompt {...pwaUpdate} />}
             {debug && <DebugConsole />}
             {debug && <DebugWarnings />}

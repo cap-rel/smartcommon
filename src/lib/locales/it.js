@@ -565,6 +565,39 @@ export const it = {
         memoryAdd: "Aggiungi alla memoria",
         memorySubtract: "Sottrai dalla memoria",
     },
+    LogoutConfirm: {
+        title: "Modifiche non inviate",
+        pendingMessage: (count) => (count === 1
+            ? "1 modifica non ancora inviata andrà persa se esci ora."
+            : `${count} modifiche non ancora inviate andranno perse se esci ora.`),
+        unknownMessage: "L'app non ha potuto verificare che tutte le modifiche siano state inviate. Quelle non inviate andranno perse se esci ora.",
+        offlineHint: "Sei offline: collegati alla rete per inviarle prima.",
+        syncFirst: "Inviale prima",
+        syncing: "Invio in corso...",
+        syncIncomplete: "Alcune modifiche non sono state inviate.",
+        logoutAnyway: "Esci comunque",
+        cancel: "Annulla",
+        otherAccountTitle: "Dati di un altro account",
+        otherAccountMessage: (count, username) => {
+            const owner = username ? `dell'account ${username}` : "di un altro account";
+            return count === 1
+                ? `Questo dispositivo contiene 1 modifica non inviata ${owner}. Sarà cancellata se continui.`
+                : `Questo dispositivo contiene ${count} modifiche non inviate ${owner}. Saranno cancellate se continui.`;
+        },
+        otherAccountUnknownMessage: (username) => `Questo dispositivo potrebbe contenere modifiche non inviate ${username ? `dell'account ${username}` : "di un altro account"}. Saranno cancellate se continui.`,
+        eraseAndContinue: "Cancella e continua",
+        keptTitle: "Sessione terminata",
+        keptMessage: (count) => (count === 1
+            ? "1 modifica non inviata è conservata su questo dispositivo. Accedi di nuovo con lo stesso account per inviarla."
+            : `${count} modifiche non inviate sono conservate su questo dispositivo. Accedi di nuovo con lo stesso account per inviarle.`),
+        keptUnknownMessage: "Su questo dispositivo sono conservate modifiche forse non inviate. Accedi di nuovo con lo stesso account per inviarle.",
+        ok: "OK",
+        categories: {
+            uploads: "File in attesa di caricamento",
+            sync: "Modifiche in attesa di sincronizzazione",
+            feedback: "Segnalazioni in attesa di invio",
+        },
+    },
 };
 
 export default it;

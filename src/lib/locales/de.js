@@ -565,6 +565,39 @@ export const de = {
         memoryAdd: "Zum Speicher addieren",
         memorySubtract: "Vom Speicher abziehen",
     },
+    LogoutConfirm: {
+        title: "Nicht gesendete Änderungen",
+        pendingMessage: (count) => (count === 1
+            ? "1 noch nicht gesendete Änderung geht verloren, wenn Sie sich jetzt abmelden."
+            : `${count} noch nicht gesendete Änderungen gehen verloren, wenn Sie sich jetzt abmelden.`),
+        unknownMessage: "Die App konnte nicht prüfen, ob alle Ihre Änderungen gesendet wurden. Nicht gesendete Änderungen gehen verloren, wenn Sie sich jetzt abmelden.",
+        offlineHint: "Sie sind offline: Verbinden Sie sich mit dem Netzwerk, um sie zuerst zu senden.",
+        syncFirst: "Zuerst senden",
+        syncing: "Wird gesendet...",
+        syncIncomplete: "Einige Änderungen konnten nicht gesendet werden.",
+        logoutAnyway: "Trotzdem abmelden",
+        cancel: "Abbrechen",
+        otherAccountTitle: "Daten eines anderen Kontos",
+        otherAccountMessage: (count, username) => {
+            const owner = username ? `des Kontos ${username}` : "eines anderen Kontos";
+            return count === 1
+                ? `Dieses Gerät enthält 1 nicht gesendete Änderung ${owner}. Sie wird gelöscht, wenn Sie fortfahren.`
+                : `Dieses Gerät enthält ${count} nicht gesendete Änderungen ${owner}. Sie werden gelöscht, wenn Sie fortfahren.`;
+        },
+        otherAccountUnknownMessage: (username) => `Dieses Gerät enthält möglicherweise nicht gesendete Änderungen ${username ? `des Kontos ${username}` : "eines anderen Kontos"}. Sie werden gelöscht, wenn Sie fortfahren.`,
+        eraseAndContinue: "Löschen und fortfahren",
+        keptTitle: "Sitzung beendet",
+        keptMessage: (count) => (count === 1
+            ? "1 nicht gesendete Änderung bleibt auf diesem Gerät. Melden Sie sich mit demselben Konto erneut an, um sie zu senden."
+            : `${count} nicht gesendete Änderungen bleiben auf diesem Gerät. Melden Sie sich mit demselben Konto erneut an, um sie zu senden.`),
+        keptUnknownMessage: "Möglicherweise nicht gesendete Änderungen bleiben auf diesem Gerät. Melden Sie sich mit demselben Konto erneut an, um sie zu senden.",
+        ok: "OK",
+        categories: {
+            uploads: "Dateien, die auf das Hochladen warten",
+            sync: "Änderungen, die auf die Synchronisierung warten",
+            feedback: "Meldungen, die auf das Senden warten",
+        },
+    },
 };
 
 export default de;

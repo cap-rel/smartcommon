@@ -182,6 +182,11 @@ export const LoginComponent = (props) => {
             }
             onSuccessRef.current?.(data);
         } catch (err) {
+            // The user chose to keep another account's unsent work on the
+            // device (useApi asked): not an error to display.
+            if (err?.loginCancelled === true) {
+                return;
+            }
             const message = getErrorLabel?.(err) ?? labels.loginError;
             setSubmitError(message);
             onErrorRef.current?.(err);
@@ -208,7 +213,14 @@ export const LoginComponent = (props) => {
     const startPolling = useCallback((pairingId, claimToken) => {
         cleanupPolling();
 
+        // One poll at a time: a consumed pairing may wait on a question to
+        // the user (another account's unsent work, see useApi), and the next
+        // tick must not poll a pairing that is already used meanwhile.
+        let pollInFlight = false;
+
         const tick = async () => {
+            if (pollInFlight) return;
+            pollInFlight = true;
             try {
                 const data = await api.pollQrPair(pairingId, claimToken);
                 if (data?.status === "consumed") {
@@ -242,9 +254,16 @@ export const LoginComponent = (props) => {
                 }
             } catch (err) {
                 cleanupPolling();
+                if (err?.loginCancelled === true) {
+                    pairingIdRef.current = null;
+                    setMode("password");
+                    return;
+                }
                 setQrError(resolveQrErrorLabelRef.current(err));
                 setMode("qr-error");
                 onErrorRef.current?.(err);
+            } finally {
+                pollInFlight = false;
             }
         };
 
