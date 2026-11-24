@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render } from "@testing-library/react";
 
 import { Popup } from "./index";
 
@@ -29,5 +29,40 @@ describe("Popup - keepMounted", () => {
             </Popup>
         );
         expect(queryByText("popup-body")).not.toBeNull();
+    });
+});
+
+describe("Popup - overlay click", () => {
+    const overlayOf = (container) => container.ownerDocument.querySelector('[data-component="Overlay"]');
+
+    it("closes on overlay click by default", () => {
+        const close = vi.fn();
+        const { container } = render(<Popup isOpen close={close}>body</Popup>);
+
+        fireEvent.click(overlayOf(container));
+
+        expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it("ignores the overlay click without throwing when closeOnClickOverlay is false", () => {
+        const close = vi.fn();
+        const onError = vi.fn((e) => e.preventDefault());
+        window.addEventListener("error", onError);
+        const { container } = render(<Popup isOpen close={close} closeOnClickOverlay={false}>body</Popup>);
+
+        fireEvent.click(overlayOf(container));
+        window.removeEventListener("error", onError);
+
+        expect(onError).not.toHaveBeenCalled();
+        expect(close).not.toHaveBeenCalled();
+    });
+
+    it("forwards Overlay onClick to the consumer", () => {
+        const onClick = vi.fn();
+        const { container } = render(<Popup isOpen Overlay={{ onClick }}>body</Popup>);
+
+        fireEvent.click(overlayOf(container));
+
+        expect(onClick).toHaveBeenCalledTimes(1);
     });
 });

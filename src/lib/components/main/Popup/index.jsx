@@ -7,10 +7,6 @@ import { applyFunctionIfNotNil } from "lib/utils";
 
 import { DEFAULT_LABELS, defaultProps, propTypes } from "./props";
 
-// TODO z-index prop
-
-// TODO error when click on overlay (surely relative to the close function)
-
 export const Popup = (props) => {
     const { variantProps, mergeProps } = useVariantMerger("Popup", props);
 
@@ -56,7 +52,7 @@ export const Popup = (props) => {
                     zIndex: zIndex,
                     ...props,
                     isOpen,
-                    close: closeOnClickOverlay && close
+                    close: closeOnClickOverlay ? close : undefined
                 }))} />
             }
             <div { ...mergeProps("popupBackdrop", props => ({
