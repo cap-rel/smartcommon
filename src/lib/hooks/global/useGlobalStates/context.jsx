@@ -156,7 +156,6 @@ export const useGlobalStatesContext = (props = {}) => {
 
   // ---------------------- set ----------------------
 
-  // TODO faire le cas où on veut set tout le globalState => path = "" ou value = undefined ?
   const setByStorage = useCallback((storage, path, rawValue) => {
     // An updater function receives the current value (the last item for a
     // "path[]" push) and its RESULT is what gets stored: a function cannot
