@@ -28,6 +28,7 @@ Aucun paramètre.
 | `to` | `(path?) => void` | Va vers `path`. Sans argument, navigue vers la route courante (utile après `state()`). |
 | `replace` | `() => builder` | Renvoie un constructeur qui remplace l'entrée d'historique au lieu d'en ajouter une. |
 | `state` | `(state) => builder` | Renvoie un constructeur qui transmet `state` à la page suivante. `state` peut être une fonction qui reçoit l'état courant. |
+| `query` | `(params) => builder` | Renvoie un constructeur qui remplace la query string de la cible. `params` : objet (valeurs `null`/`undefined` ignorées, tableau = clé répétée), `URLSearchParams` ou chaîne `"a=1&b=2"` ; `{}` vide la query. |
 | `params` | object | Paramètres de la route active (`useParams()` de react-router). |
 | `location` | object | Position courante ; `location.state` vaut toujours un objet (`{}` à défaut). |
 | `searchParams` | array | Retour de `useSearchParams()` : `[searchParams, setSearchParams]`. |
@@ -35,7 +36,7 @@ Aucun paramètre.
 | `history` | `location[]` | Emplacements visités dans l'onglet, du plus ancien au plus récent (50 au plus), le courant en dernier. |
 
 Les constructeurs se chaînent et chaque étape en renvoie un nouveau :
-`nav.replace().state({ from: "list" }).to("/detail")`.
+`nav.replace().state({ from: "list" }).query({ page: 2 }).to("/detail")`.
 
 ## Exemple
 
@@ -64,6 +65,10 @@ export const InterventionPage = () => {
 
 - `nav.to(path)` reprend par défaut le `state` de la page courante. Pour partir
   sans état, passer `nav.state({}).to(path)`.
+- Sans `query()`, la cible garde sa propre query (`to("/x?a=1")`) ; avec
+  `query()`, celle de la cible est remplacée, son `#hash` est conservé.
+- Le défilement n'est pas remis à zéro par la navigation : `<Router>` monte
+  un `BrowserRouter` ou un `HashRouter`, qui laissent le scroll en place.
 - `params` n'est rempli que dans un composant rendu par une `<Route>` : le
   hook lit `useParams()` à l'endroit où il est appelé.
 - `searchParams` est le tableau de react-router, pas un `URLSearchParams` :

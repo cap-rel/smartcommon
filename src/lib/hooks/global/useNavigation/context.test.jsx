@@ -40,3 +40,53 @@ describe("useNavigationContext history", () => {
         expect(result.current.history.at(-1).pathname).toBe("/page/59");
     });
 });
+
+describe("useNavigationContext query()", () => {
+    it("navigates with the query string built from an object, nil values dropped", () => {
+        const { result } = renderHook(() => useNavigationContext(), { wrapper });
+
+        act(() => result.current.query({ page: 2, tag: ["a", "b"], empty: null }).to("/clients"));
+
+        expect(result.current.location.pathname).toBe("/clients");
+        expect(result.current.location.search).toBe("?page=2&tag=a&tag=b");
+    });
+
+    it("replaces the query of the target and keeps its hash", () => {
+        const { result } = renderHook(() => useNavigationContext(), { wrapper });
+
+        act(() => result.current.query("q=ada").to("/clients?old=1#top"));
+
+        expect(result.current.location.search).toBe("?q=ada");
+        expect(result.current.location.hash).toBe("#top");
+    });
+
+    it("clears the query with an empty object", () => {
+        const { result } = renderHook(() => useNavigationContext(), { wrapper });
+
+        act(() => result.current.to("/clients?page=3"));
+        act(() => result.current.query({}).to());
+
+        expect(result.current.location.pathname).toBe("/clients");
+        expect(result.current.location.search).toBe("");
+    });
+
+    it("chains with state() and replace()", () => {
+        const { result } = renderHook(() => useNavigationContext(), { wrapper });
+
+        act(() => result.current.to("/list"));
+        act(() => result.current.query({ id: 7 }).state({ from: "list" }).replace().to("/detail"));
+
+        expect(result.current.location.search).toBe("?id=7");
+        expect(result.current.location.state).toEqual({ from: "list" });
+        expect(result.current.history.map((l) => l.pathname)).toEqual(["/home", "/list", "/detail"]);
+    });
+
+    it("does not leak the query into a later to() of the base builder", () => {
+        const { result } = renderHook(() => useNavigationContext(), { wrapper });
+
+        act(() => result.current.query({ id: 7 }));
+        act(() => result.current.to("/clients"));
+
+        expect(result.current.location.search).toBe("");
+    });
+});

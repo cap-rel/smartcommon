@@ -1,26 +1,51 @@
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { isFunction, isPlainObject, isUndefined, last } from "lodash";
+import { createSearchParams, parsePath, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { isFunction, isNil, isPlainObject, isString, isUndefined, last, omitBy } from "lodash";
 import { useEffect, useState } from "react";
 
-import { log, throwTypeError } from "lib/utils";
+import { log } from "lib/utils";
 import { useLibConfig } from "lib/hooks";
 
-// TODO .query(params) .scroll(false) .preserveState()
+// Query string ("?a=1&b=2", or "" to clear it) built from a plain object
+// (nil values dropped, arrays repeated), a URLSearchParams or a "a=1" string.
+const toSearch = (params) => {
+    const query = createSearchParams(isPlainObject(params) ? omitBy(params, isNil) : params ?? "").toString();
+    return query ? `?${query}` : "";
+};
 
 // Chainable navigation builder. Each step returns a NEW builder instead of
 // mutating a shared `options` object: the previous version created one builder
 // per render, so a `nav.replace()` left `replace: true` set for every later
-// `nav.to()` of that same render.
-const createNavBuilder = (navigate, pathname, options) => ({
-    replace: () => createNavBuilder(navigate, pathname, { ...options, replace: true }),
+// `nav.to()` of that same render. `search` is kept apart from the react-router
+// options: it belongs to the target location.
+const createNavBuilder = (navigate, pathname, options, search) => ({
+    replace: () => createNavBuilder(navigate, pathname, { ...options, replace: true }, search),
     state: (state) => createNavBuilder(navigate, pathname, {
         ...options,
         state: isUndefined(state)
             ? options.state
             : isFunction(state) ? state(options.state) : state,
-    }),
+    }, search),
+    query: (params) => createNavBuilder(navigate, pathname, options, toSearch(params)),
     to: (to) => {
-        navigate(isUndefined(to) ? pathname : to, options);
+        const target = isUndefined(to) ? pathname : to;
+
+        if (isUndefined(search)) {
+            navigate(target, options);
+            return;
+        }
+
+        if (isString(target)) {
+            navigate({ ...parsePath(target), search }, options);
+            return;
+        }
+
+        if (isPlainObject(target)) {
+            navigate({ ...target, search }, options);
+            return;
+        }
+
+        log.warning(`useNavigation: query() ignored, ${typeof target} target`);
+        navigate(target, options);
     },
 });
 
