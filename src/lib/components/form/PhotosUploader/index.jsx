@@ -1,5 +1,5 @@
 import { FaCamera, FaFileImport, FaTrashCan, FaImage } from "react-icons/fa6";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { GiSaveArrow } from "react-icons/gi";
 import { isNil, isEmpty } from "lodash";
@@ -70,6 +70,8 @@ export const PhotosUploader = (props) => {
         // re-implementing the grid. A click inside it does NOT open the
         // photo popup.
         renderPhotoExtra,
+
+        loadSrc,
 
         labels: userLabels = {},
     } = variantProps;
@@ -194,8 +196,46 @@ export const PhotosUploader = (props) => {
         }
     }
 
+    // Full-size images fetched by loadSrc, keyed by photo uid, else by its
+    // thumbnailSrc. The index is a last resort only: it shifts when a photo
+    // is removed or the value is replaced, and would then show another
+    // photo's image. Kept OUT of the value: showing a photo must never make
+    // the form dirty. The URLs belong to the caller, who revokes them.
+    const [loadedSrcs, setLoadedSrcs] = useState({});
+    const loadingSrcKeysRef = useRef(new Set());
+    const photoSrcKey = (photo, index) => photo?.uid ?? photo?.thumbnailSrc ?? index;
+
+    // A photo known by its thumbnail only (thumbnailSrc, no previewUrl nor
+    // src: typically a server photo) gets its full-size image when the user
+    // opens it, never before: a list of 20 photos must not cost 20
+    // full-size downloads just to be displayed.
+    const loadFullSrc = (photo, index) => {
+        if (typeof loadSrc !== "function" || !photo || photo.previewUrl || photo.src) {
+            return;
+        }
+        const key = photoSrcKey(photo, index);
+        if (!isNil(loadedSrcs[key]) || loadingSrcKeysRef.current.has(key)) {
+            return;
+        }
+        loadingSrcKeysRef.current.add(key);
+        Promise.resolve()
+            .then(() => loadSrc(photo, index))
+            .then(url => {
+                if (url) {
+                    setLoadedSrcs(prev => ({ ...prev, [key]: url }));
+                }
+            })
+            .catch(err => {
+                logger.error("loadSrc failed for photo", key, err);
+            })
+            .finally(() => {
+                loadingSrcKeysRef.current.delete(key);
+            });
+    };
+
     const selectPhoto = index => {
         if (!disabled && !readOnly && !isFormSubmitting) {
+            loadFullSrc(multiple ? currentValue?.[index] : currentValue, index);
             if (multiple) {
                 set("selectedPhotoIndex", index);
             } else {
@@ -453,10 +493,10 @@ export const PhotosUploader = (props) => {
                     className: `self-start max-w-30 flex flex-col gap-app-xs ${!disabled ? "active:brightness-soft" : ""}
                     rounded-app-md bg-strong-bg p-app-sm duration-(--quick)`
                 }))}>
-                    {(photo?.previewUrl || photo?.src)
+                    {(photo?.previewUrl || photo?.src || photo?.thumbnailSrc)
                         ? <img { ...mergeProps("img", props => ({
                             ...props,
-                            src: photo?.previewUrl || photo?.src,
+                            src: photo?.previewUrl || photo?.src || photo?.thumbnailSrc,
                             className: "border border-border"
                         }))} />
                         : (
@@ -504,6 +544,8 @@ export const PhotosUploader = (props) => {
     };
 
     const PhotoPopup = (photo, index) => {
+        // The thumbnail stands in until loadSrc has fetched the full image.
+        const popupSrc = photo?.previewUrl || photo?.src || loadedSrcs[photoSrcKey(photo, index)] || photo?.thumbnailSrc;
         return (
             <Popup { ...mergeProps("Popup", props => ({
                 closeButton: true,
@@ -531,12 +573,14 @@ export const PhotosUploader = (props) => {
             }))}>
                 {/* The photo is the part of the popup that shrinks, down to
                     80px: it takes the room the title, description and action
-                    buttons leave, and is shown whole (object-contain). */}
+                    buttons leave, and is shown whole (object-contain). The
+                    thumbnail stands in until loadSrc has fetched the full
+                    image (popupSrc). */}
                 <div className="w-full flex min-h-20">
-                    {(photo?.previewUrl || photo?.src)
+                    {popupSrc
                     ? <img { ...mergeProps("popupImg", props => ({
                         ...props,
-                        src: photo?.previewUrl || photo?.src,
+                        src: popupSrc,
                         className: `w-full max-h-full object-contain border border-border`
                     }))} />
                     : <FaImage className="w-full text-soft-text text-[80px]" />

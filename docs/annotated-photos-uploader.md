@@ -77,12 +77,30 @@ complétée de deux clés :
   (renvoyé par son serveur) et un `src` affichable (URL, ou URL `blob:` d'un
   fichier téléchargé avec le JWT). Une photo sans `uid` est acceptée, et en
   reçoit un dès que le champ écrit sa valeur (ajout, suppression, annotation).
+- **Vignette, puis image complète à l'ouverture** : pour ne pas télécharger
+  chaque photo en pleine résolution dès l'affichage, le consommateur peut
+  fournir à la place de `src` une **`thumbnailSrc`** (petite image, affichée
+  dans la grille) et la prop **`loadSrc(photo, index)`**, qui renvoie une
+  promesse de l'URL de l'image complète. Elle n'est appelée qu'à l'ouverture de
+  la photo (popup ou annotateur), une seule fois par photo ; la vignette reste
+  affichée en attendant. L'URL n'est jamais écrite dans la valeur ; le
+  consommateur en reste propriétaire (et révoque ses URL `blob:`).
+
+```jsx
+<AnnotatedPhotosUploader
+  annotationTypes={{ note: noteType }}
+  value={photos.map((photo) => ({ ...photo, thumbnailSrc: thumbnails[photo.uid] }))}
+  loadSrc={(photo) => downloadFullImage(photo)}   // Promise<URL>
+  onChange={setPhotos}
+/>
+```
 
 ## Props
 
 | Prop | Rôle |
 |---|---|
 | `annotationTypes` | registre des types d'annotation (obligatoire), voir `photo-annotator.md` |
+| `loadSrc` | `(photo, index) => Promise<URL>` de l'image complète d'une photo connue par sa seule `thumbnailSrc`, appelée à l'ouverture (popup ou annotateur) |
 | `max`, `min`, `exact`, `required` | règles du nombre de photos ; `max` bloque aussi la prise de vue |
 | `readOnly`, `disabled` | consultation : pas de prise de vue ; le bouton n'apparaît que sur les photos annotées, et l'annotateur s'ouvre en lecture seule |
 | `outputFormat`, `queue`, `uploadEndpoint`, `onUploadError`, `compressOptions`, `accept`, `label`, `help` | transmis à `PhotosUploader` |

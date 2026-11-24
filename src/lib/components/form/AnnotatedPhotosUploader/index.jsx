@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FaCommentDots } from "react-icons/fa6";
 import { isNil } from "lodash";
 
 import { useField, useVariantMerger } from "lib/hooks";
 import { Modal, PhotoAnnotator, PhotosUploader } from "lib/components";
 import { applyFunctionIfNotNil, isEmptyValue } from "lib/utils";
+import { createLogger } from "lib/utils/functions/consoleLogs";
 
 import { DEFAULT_LABELS as UPLOADER_LABELS } from "lib/components/form/PhotosUploader/props";
 
 import { DEFAULT_LABELS, propTypes } from "./props";
+
+const logger = createLogger("AnnotatedPhotosUploader");
 
 // Identity of a photo inside the field. Positions shift when a photo is
 // deleted, so neither the index nor the uploadId (null while the upload is
@@ -48,6 +51,8 @@ export const AnnotatedPhotosUploader = (props) => {
         max,
 
         annotationTypes = {},
+
+        loadSrc,
 
         formSubmitted,
         onError,
@@ -115,6 +120,43 @@ export const AnnotatedPhotosUploader = (props) => {
         setValue(normalizePhotos(nextPhotos));
     };
 
+    // Full-size images fetched by loadSrc (photos known by their thumbnail
+    // only), keyed by uid. One promise per photo, shared by the photo popup
+    // of PhotosUploader and by the annotator, so each image is downloaded
+    // once. Kept out of the value; the caller owns the URLs.
+    const [loadedSrcs, setLoadedSrcs] = useState({});
+    const srcPromisesRef = useRef({});
+    const loadPhotoSrc = (photo, index) => {
+        const key = photo?.uid ?? index;
+        if (!srcPromisesRef.current[key]) {
+            srcPromisesRef.current[key] = Promise.resolve()
+                .then(() => loadSrc(photo, index))
+                .then((url) => {
+                    if (url) {
+                        setLoadedSrcs((prev) => ({ ...prev, [key]: url }));
+                    }
+                    return url;
+                })
+                .catch((err) => {
+                    // Allow a retry on the next opening (e.g. back online).
+                    delete srcPromisesRef.current[key];
+                    throw err;
+                });
+        }
+        return srcPromisesRef.current[key];
+    };
+    const hasLoadSrc = typeof loadSrc === "function";
+
+    const openAnnotator = (index) => {
+        const photo = photos[index];
+        if (hasLoadSrc && photo && !photo.previewUrl && !photo.src) {
+            loadPhotoSrc(photo, index).catch((err) => {
+                logger.error("loadSrc failed for photo", photo?.uid ?? index, err);
+            });
+        }
+        setOpenIndex(index);
+    };
+
     const setAnnotations = (index, nextAnnotations) => {
         setValue(normalizePhotos(photos.map((photo, i) => (
             i === index ? { ...photo, annotations: Array.isArray(nextAnnotations) ? nextAnnotations : [] } : photo
@@ -142,7 +184,7 @@ export const AnnotatedPhotosUploader = (props) => {
                     ...props,
                     onClick: e => {
                         e.preventDefault();
-                        setOpenIndex(index);
+                        openAnnotator(index);
                         applyFunctionIfNotNil(props.onClick, e);
                     },
                     className: "flex items-center gap-app-xxs px-app-xs py-app-xxs rounded-app-md bg-soft-bg text-app-sm text-medium-text active:brightness-soft"
@@ -178,6 +220,7 @@ export const AnnotatedPhotosUploader = (props) => {
                 value: photos,
                 onChange: onPhotosChange,
                 renderPhotoExtra: renderAnnotateButton,
+                loadSrc: hasLoadSrc ? loadPhotoSrc : undefined,
             }))} />
 
             <Modal { ...mergeProps("Modal", props => ({
@@ -193,7 +236,8 @@ export const AnnotatedPhotosUploader = (props) => {
                 {openPhoto && (
                     <PhotoAnnotator { ...mergeProps("PhotoAnnotator", props => ({
                         ...props,
-                        src: openPhoto.previewUrl || openPhoto.src || null,
+                        // The thumbnail stands in until loadSrc has fetched the full image.
+                        src: openPhoto.previewUrl || openPhoto.src || loadedSrcs[openPhoto.uid ?? openIndex] || openPhoto.thumbnailSrc || null,
                         annotations: Array.isArray(openPhoto.annotations) ? openPhoto.annotations : [],
                         onChange: nextAnnotations => setAnnotations(openIndex, nextAnnotations),
                         annotationTypes,

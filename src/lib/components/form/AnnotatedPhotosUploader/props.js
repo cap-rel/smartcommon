@@ -14,6 +14,7 @@ export const propTypes = {
     //   - annotations: PhotoAnnotator entries [{ id, type, x, y, payload }].
     // Photos coming from a server without `uid` are accepted, and get one
     // the first time the field writes its value (add, delete, annotate).
+    // A photo may also carry a `thumbnailSrc` (see loadSrc).
     name: PropTypes.string,
     value: PropTypes.array,
     defaultValue: PropTypes.array,
@@ -21,6 +22,13 @@ export const propTypes = {
 
     // PhotoAnnotator type registry (required to annotate anything).
     annotationTypes: PropTypes.object.isRequired,
+
+    // (photo, index) => Promise<url> of the full-size image of a photo known
+    // by its `thumbnailSrc` only (no previewUrl nor src, typically a server
+    // photo): the grid paints the thumbnail, the full image is downloaded
+    // when the photo popup or the annotator opens, once per photo. The URL
+    // is never written in the value; the caller owns it.
+    loadSrc: PropTypes.func,
 
     required: PropTypes.bool,
     disabled: PropTypes.bool,

@@ -41,6 +41,13 @@ export const propTypes = {
     // photo popup.
     renderPhotoExtra: PropTypes.func,
 
+    // (photo, index) => Promise<url> of the full-size image, called when the
+    // user opens a photo that only has a `thumbnailSrc` (no previewUrl nor
+    // src): the thumbnail is painted in the grid, the full image is only
+    // downloaded on demand. The URL is never written in the value; the
+    // caller owns it (and revokes it when it is a blob URL).
+    loadSrc: PropTypes.func,
+
     required: PropTypes.bool,
     disabled: PropTypes.bool,
     readOnly: PropTypes.bool,

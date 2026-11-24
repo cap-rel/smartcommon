@@ -263,6 +263,53 @@ describe("AnnotatedPhotosUploader - annotations", () => {
     });
 });
 
+describe("AnnotatedPhotosUploader - thumbnail, then full image on demand", () => {
+    const serverPhotos = () => [
+        { uid: "a", thumbnailSrc: "blob:thumb-a", title: "a", annotations: [] },
+        { uid: "b", thumbnailSrc: "blob:thumb-b", title: "b", annotations: [{ id: "n1", type: "note", x: 10, y: 20 }] },
+    ];
+
+    it("loads nothing to display the grid", () => {
+        const loadSrc = vi.fn(() => Promise.resolve("blob:full"));
+        const { container } = render(
+            <AnnotatedPhotosUploader name="photos" annotationTypes={NOTE} value={serverPhotos()} onChange={() => {}} loadSrc={loadSrc} />
+        );
+        expect([...container.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual(["blob:thumb-a", "blob:thumb-b"]);
+        expect(loadSrc).not.toHaveBeenCalled();
+    });
+
+    it("gives the annotator the thumbnail, then the full image, loaded once", async () => {
+        const loadSrc = vi.fn(() => Promise.resolve("blob:full-b"));
+        const onChange = vi.fn();
+        const { getByTestId } = render(
+            <AnnotatedPhotosUploader name="photos" annotationTypes={NOTE} value={serverPhotos()} onChange={onChange} loadSrc={loadSrc} />
+        );
+        fireEvent.click(getByTestId("annotated-photos-annotate-1"));
+
+        expect(getByTestId("annotator").getAttribute("data-src")).toBe("blob:thumb-b");
+        await waitFor(() => expect(getByTestId("annotator").getAttribute("data-src")).toBe("blob:full-b"));
+
+        fireEvent.click(getByTestId("modal-close"));
+        fireEvent.click(getByTestId("annotated-photos-annotate-1"));
+        expect(getByTestId("annotator").getAttribute("data-src")).toBe("blob:full-b");
+        expect(loadSrc).toHaveBeenCalledTimes(1);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("shares the full image between the photo popup and the annotator", async () => {
+        const loadSrc = vi.fn(() => Promise.resolve("blob:full-a"));
+        const { container, getByTestId } = render(
+            <AnnotatedPhotosUploader name="photos" annotationTypes={NOTE} value={serverPhotos()} onChange={() => {}} loadSrc={loadSrc} />
+        );
+        fireEvent.click(container.querySelector("img").parentElement);
+        await waitFor(() => expect(getByTestId("popup").querySelector("img").getAttribute("src")).toBe("blob:full-a"));
+
+        fireEvent.click(getByTestId("annotated-photos-annotate-0"));
+        await waitFor(() => expect(getByTestId("annotator").getAttribute("data-src")).toBe("blob:full-a"));
+        expect(loadSrc).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe("AnnotatedPhotosUploader - null safety", () => {
     it("renders without value, with null and with a non-array", () => {
         expect(() => render(<AnnotatedPhotosUploader annotationTypes={NOTE} />)).not.toThrow();
