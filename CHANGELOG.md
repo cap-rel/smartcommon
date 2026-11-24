@@ -8,6 +8,13 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.405] - 2026-11-24
+
+Logging out erases the account data left on the device, after asking when work is still unsent (registerLogoutPurge, docs/logout.md)
+Show photos from their thumbnail and download the full image only when opened (loadSrc)
+Keep the app settings after a QR code login, as after a password login (onLoginPersist)
+Warn users when someone else adds a device to their account (Provider deviceNotices)
+
 ## [1.0.404] - 2026-11-20
 
 Log in by opening the QR code address with the phone camera, through LoginComponent initialQrCode
