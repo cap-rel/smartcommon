@@ -1,37 +1,20 @@
-// import { extendTailwindMerge } from 'tailwind-merge'
-// import { mergedFontSizeClass, mergedRadiusClass, mergedSpacingClass } from './groups';
-// import { useComponents } from 'lib/hooks';
-
-// export const twMerge = () => {
-//     const { tailwindMerge } = useComponents() ?? {};
-
-//     // const classGroups = Object.entries(tailwindMerge).reduce((acc, [key, { prefixes, variables }]) => {
-//     //     acc = { ...acc, [key]: format(prefixes, variables) };
-//     //     return acc;
-//     // }, {});
-    
-//     return extendTailwindMerge({
-//         extend: {
-//             classGroups: {
-//                 ...mergedSpacingClass,
-//                 ...mergedRadiusClass,
-//                 "font-size": mergedFontSizeClass,
-//                 // ...classGroups
-//             }
-//         }
-//     });
-// };
-
-// // TODO if we want to complete a group => { ...classGroups, font-size: [...prevFontSize, fontSize]}
-
 import { extendTailwindMerge } from 'tailwind-merge'
+
+// The theme (assets/styles/theme.css) adds `app-*` tokens on top of the
+// Tailwind scales. tailwind-merge does not read the theme: each token must be
+// declared in the group it belongs to, otherwise it is misfiled (font-app-*
+// was taken for a font family, so `font-app-semibold font-mono` lost the
+// weight) or never conflicts (`size-app-md size-4` kept both). A new token in
+// theme.css needs its line here.
 
 const spacing = [
     "p", "pb", "pe", "pl", "pr", "ps", "pt", "px", "py",
     "m", "mb", "me", "ml", "mr", "ms", "mt", "mx", "my",
     "gap", "gap-x", "gap-y",
+    "space-x", "space-y",
     "bottom", "left", "top", "right",
     "inset", "inset-x", "inset-y",
+    "size",
     "w", "min-w", "max-w",
     "h", "min-h", "max-h"
 ];
@@ -72,6 +55,12 @@ export const twMerge = extendTailwindMerge({
                 "text-app-4xl",
                 "text-app-5xl",
                 "text-app-6xl",
+            ],
+            "font-weight": [
+                "font-app-base",
+                "font-app-medium",
+                "font-app-semibold",
+                "font-app-bold",
             ],
         }
     }

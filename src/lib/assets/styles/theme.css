@@ -82,6 +82,7 @@
 
   /* font-weight */
   --font-weight-app-base    : var(--font-weight-normal);
+  --font-weight-app-medium  : var(--font-weight-medium);
   --font-weight-app-semibold: var(--font-weight-semibold);
   --font-weight-app-bold    : var(--font-weight-extrabold);
 
