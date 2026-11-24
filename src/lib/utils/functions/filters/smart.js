@@ -1,58 +1,53 @@
-import { isArray } from "lodash";
+import { castArray, isArray, isNil, isString } from "lodash";
 
 import { cleanForComparison } from "lib/utils";
+
+// Types kept out of the search bar (no meaningful text, or secret).
+const NOT_SEARCHED = ["boolean", "checkbox", "password", "signature", "drawing"];
+
+// Types whose value holds several searchable parts.
+const MULTI_VALUED = ["multiCheckbox", "multiSelect", "array", "double", "gps"];
+
+// Types searched by their value as is. Dolibarr spells "real" and
+// "pricecy": the former "reel" / "pricey" spellings are still accepted.
+const SINGLE_VALUED = [
+  "radio", "select", "varchar", "mail", "phone", "ip", "link",
+  "int", "real", "reel", "price", "timestamp", "date", "datetime", "time", "duration",
+  "text", "html", "address", "file", "audio", "video", "photo",
+  "color", "stepper", "note",
+];
+
+// Searchable parts of one field value, by its attribute type. A type outside
+// these lists is not searched: whether unknown types should be is an open
+// product question, the historical behaviour (ignored) is kept.
+const searchValuesOf = (type, value) => {
+  if (NOT_SEARCHED.includes(type)) return [];
+  if (MULTI_VALUED.includes(type)) return isNil(value) ? [] : castArray(value);
+  if (type === "pricecy" || type === "pricey") {
+    // Dolibarr stores "amount:currency": searchable by amount and by both.
+    if (isNil(value)) return [];
+    const [amount, currency] = isString(value) ? value.split(":") : castArray(value);
+    return [amount, `${amount}${currency ?? ""}`];
+  }
+  if (SINGLE_VALUED.includes(type)) return [value];
+  return [];
+};
+
+// searchall follows Dolibarr: 0 / false / "0" leave the field out of the
+// global search, absent means searchable.
+const isSearchable = (attribute) => isNil(attribute.searchall) || Boolean(globalThis.Number(attribute.searchall));
 
 export const useFilter = (attributes) => {
 
   const setFiltersForSearchBar = (listItem) => {
     const values = [];
-    Object.entries(listItem).forEach(([key, value]) => {
+    Object.entries(listItem ?? {}).forEach(([key, value]) => {
       const attribute = attributes?.[key];
-      if (!attribute) return;
-      const searchable = attribute.searchall || true;
-      switch (attribute.type) {
-        case "boolean"         : return ;// Non // formulaire
-        case "checkbox"        : return ;// Non // formulaire
-        case "multiCheckbox": return searchable && values.push(...value); // Inclure les réponses // formulaire
-        case "radio"           : return searchable && values.push(value); // Inclure la réponse // formulaire
-        case "select"          : return searchable && values.push(value); // Inclure la réponse // formulaire
-        case "multiSelect"  : return searchable && values.push(...value); // Inclure les réponses // formulaire
-        case "array"           : return searchable && values.push(...value); // Inclure les réponses // formulaire
-        case "varchar"         : return searchable && values.push(value); // Inclure la réponse // formulaire
-        case "mail"            : return searchable && values.push(value); // Inclure la réponse // formulaire
-        case "password"        : return // non // non
-        case "phone"           : return searchable && values.push(value); // Inclure la réponse // formulaire
-        case "ip"              : return searchable && values.push(value); // Inclure la réponse // formulaire
-        case "link"            : return searchable && values.push(value); // Inclure la réponse // formulaire
-        case "int"             : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "reel"            : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "double"          : return searchable && values.push(...value); // Inclure la réponse // réponse exacte pour les deux nombres ou interval fusion des deux
-        case "price"           : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "pricey"          : return searchable && values.push(value[0]), `${value[0]}${value[1]}`; // Inclure la réponse // réponse exacte ou interval
-        case "timestamp"       : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "date"            : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "datetime"        : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "time"            : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "duration"        : return searchable && values.push(value); // Inclure la réponse // réponse exacte ou interval
-        case "text"            : return searchable && values.push(value); // Inclure la réponse // réponse exacte
-        case "html"            : return searchable && values.push(value); // Inclure la réponse // réponse exacte
-        case "address"         : return searchable && values.push(value); // Inclure la réponse // réponse exacte
-        case "gps"             : return searchable && values.push(...value); // Inclure les coordonnées // réponse exact pour les deux coordonnées ou pour l'adresse
-        case "file"            : return searchable && values.push(value); // Inclure le nom du fichier // réponse exacte
-        case "audio"           : return searchable && values.push(value); // Inclure le nom du fichier uniquement sur desktop // réponse exacte uniquement sur desktop
-        case "video"           : return searchable && values.push(value); // Inclure le nom du fichier uniquement sur desktop // réponse exacte uniquement sur desktop
-        case "photo"           : return searchable && values.push(value); // Inclure le nom du fichier uniquement sur desktop // réponse exacte uniquement sur desktop
-        case "signature"       : return ;// non // non
-        case "drawing"         : return ;// non // non
-        case "color"           : return searchable && values.push(value);
-        case "stepper"         : return searchable && values.push(value);
-        case "note"            : return searchable && values.push(value);
-        // case "fk": return "";
-
-        // default: return "" TODO à voir avec ERIC
-      }
+      if (!attribute || !isSearchable(attribute)) return;
+      values.push(...searchValuesOf(attribute.type, value));
     });
-    return values.map(value => cleanForComparison(value));
+    // A null field (or a null part of one) has nothing to match.
+    return values.filter((value) => !isNil(value)).map((value) => cleanForComparison(value));
   }
 
   const searchBarFilter = (list, searchBarValue, filteredValue) => {
