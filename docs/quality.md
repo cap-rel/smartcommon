@@ -236,7 +236,6 @@ const newArray = [...safeArray.slice(0, index), ...safeArray.slice(index + 1)];
 | `Calendar/index.jsx` | `months[month-1]` access |
 | `AddressInput/index.jsx` | `json.map()` |
 | `Sidebar/index.jsx` | `links.map()` |
-| `useFormBuilder/index.jsx` | `children.map()`, `tabs.map()`, `form.map()` |
 | `filters/smart.js` | `attributes[key]` access |
 
 ### Function Call Safety
