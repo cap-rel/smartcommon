@@ -4,11 +4,9 @@ import { castArray, isNil, isObject, isEmpty } from "lodash";
 import { Label } from "lib/components";
 import { getFieldErrorAria } from "lib/components/form/tools/Label/fieldErrors";
 import { useField, useVariantMerger } from "lib/hooks";
-import { applyFunctionIfNotNil, isEmptyValue } from "lib/utils";
+import { applyFunctionIfNotNil, isEmptyValue, twMerge } from "lib/utils";
 
 import { DEFAULT_LABELS, propTypes } from "./props";
-
-// TODO Add attributes to options like disabled, maybe props
 
 export const Select = (props) => {
   const { variantProps, mergeProps, mergeQuickProps } = useVariantMerger("Select", props);
@@ -120,15 +118,24 @@ export const Select = (props) => {
           {/* Use optionValue as key since it should be unique within options list.
               Avoids React reconciliation issues with index-based keys. */}
           {!isEmpty(options) &&
-            options.map((option, OI) => {
-              const optionValue = isObject(option) ? option.value : option;
-              const optionLabel = isObject(option) ? option.label : option;
+            options.map((option) => {
+              // An option is a plain value or { value, label, disabled, props }:
+              // `props` lands on this <option> only (title, data-*...), over
+              // the optionProps slot shared by every option.
+              const {
+                value: optionValue,
+                label: optionLabel,
+                disabled: optionDisabled,
+                props: ownProps = {},
+              } = isObject(option) ? option : { value: option, label: option };
 
               return (
                 <option key={optionValue} { ...mergeProps("option", props => ({
                   ...props,
+                  ...ownProps,
                   value: optionValue,
-                  className: `truncate`
+                  disabled: optionDisabled ?? ownProps.disabled ?? props.disabled,
+                  className: twMerge(`truncate`, ownProps.className)
                 }))}>
                   {optionLabel}
                 </option>

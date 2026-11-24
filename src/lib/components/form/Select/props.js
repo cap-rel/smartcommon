@@ -16,7 +16,18 @@ export const propTypes = {
     exact: PropTypes.number,
     max: PropTypes.number,
     multiple: PropTypes.bool,
-    options: PropTypes.array,
+    /** Plain values, or { value, label, disabled, props } objects: a disabled
+     * option shows but cannot be picked, `props` goes on its <option>. */
+    options: PropTypes.arrayOf(PropTypes.oneOfType([
+        PropTypes.string,
+        PropTypes.number,
+        PropTypes.shape({
+            value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+            label: PropTypes.node,
+            disabled: PropTypes.bool,
+            props: PropTypes.object,
+        }),
+    ])),
     placeholder: PropTypes.string,
 
     name: PropTypes.string,
