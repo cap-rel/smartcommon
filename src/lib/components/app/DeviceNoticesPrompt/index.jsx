@@ -34,7 +34,8 @@ const formatDate = (seconds) => {
  * Checked at start-up once logged in, when the app comes back to the
  * foreground, and every `checkInterval` ms. One notice at a time, in a
  * dialog the user must acknowledge (no close button, no Escape). A backend
- * without these routes (older SmartAuth) answers 404: logged, nothing shown.
+ * without these routes (older SmartAuth) answers 403 or 404: logged, nothing
+ * shown, and the session goes on (useApi only ends it on a 401).
  *
  * Mount it through `<Provider deviceNotices>` rather than by hand.
  */
@@ -51,10 +52,12 @@ export const DeviceNoticesPrompt = (props) => {
     const api = useApi();
     const gst = useGlobalStates();
     const user = gst?.values?.user;
-    // Logged in AND done with the device identification: while the device
-    // picker is on screen, the stored user still carries the devices to
-    // choose from (deviceOptions, removed once a device is picked).
-    const isLoggedIn = !!user?.accessToken && user?.deviceOptions === undefined;
+    // Logged in AND done with the device identification, judged like
+    // RouteGuard: while a device is to be picked, the stored user carries the
+    // devices to choose from (deviceOptions, removed once one is picked) or,
+    // with a recent SmartAuth, needsDevicePick. A device SmartAuth already
+    // knows logs in with deviceOptions null: identified.
+    const isLoggedIn = !!user?.accessToken && !user?.deviceOptions && user?.needsDevicePick !== true;
     // The notices are those of one user: they are shown only while that user
     // is logged in, never to the next one before his own are read.
     const owner = isLoggedIn ? `${user?.id ?? ""}@${user?.entity ?? ""}` : null;

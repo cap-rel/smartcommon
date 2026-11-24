@@ -41,7 +41,9 @@ on this page. Mount it through `<Provider deviceNotices>` rather than by hand:
   only way out is the acknowledge button (`POST account/device-notices/{id}/ack`).
 - A failed acknowledgement is logged; the notice comes back at the next check.
 - A backend without these routes (SmartAuth before the "pairforothers"
-  permission) answers 404: logged, nothing shown.
+  permission) answers 403 or 404: logged, nothing shown, the session goes on.
+- Checked only once the device is identified, judged like `RouteGuard`: no
+  `deviceOptions` to pick from and no `needsDevicePick`.
 
 ## Server answer
 

@@ -65,6 +65,22 @@ describe("DeviceNoticesPrompt", () => {
         expect(container.innerHTML).toBe("");
     });
 
+    it("waits while the device picker of a recent SmartAuth is open (needsDevicePick)", async () => {
+        gstMock.values = { user: { id: 12, entity: 1, accessToken: "token", deviceOptions: null, needsDevicePick: true } };
+        const { container } = render(<DeviceNoticesPrompt />);
+        await act(async () => {});
+        expect(apiMock.get).not.toHaveBeenCalled();
+        expect(container.innerHTML).toBe("");
+    });
+
+    it("checks on a device SmartAuth already knows (deviceOptions null after a password login)", async () => {
+        gstMock.values = { user: { id: 12, entity: 1, accessToken: "token", deviceOptions: null, needsDevicePick: false } };
+        render(<DeviceNoticesPrompt />);
+
+        expect(await screen.findByTestId("device-notice-message")).toBeTruthy();
+        expect(apiMock.get).toHaveBeenCalledWith(DEFAULT_ENDPOINT, { silent: true });
+    });
+
     it("shows the first notice, with the device, who paired it and when", async () => {
         render(<DeviceNoticesPrompt />);
 
