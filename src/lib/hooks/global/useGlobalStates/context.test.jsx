@@ -45,4 +45,57 @@ describe("useGlobalStatesContext", () => {
         expect(session.get("global")).toEqual({ firstname: "Ada" });
         expect(result.current.get("firstname")).toBe("Ada");
     });
+
+    it("skips the storage write when the same value is set in the same storage", () => {
+        const { result } = renderHook(() => useGlobalStatesContext());
+
+        act(() => result.current.local.set("user", { name: "Ada" }));
+
+        const setItem = vi.spyOn(Storage.prototype, "setItem");
+        const valuesBefore = result.current.values;
+        act(() => result.current.local.set("user", { name: "Ada" }));
+
+        expect(setItem).not.toHaveBeenCalled();
+        expect(result.current.values).toBe(valuesBefore);
+        setItem.mockRestore();
+    });
+
+    it("still writes a changed value", () => {
+        const { result } = renderHook(() => useGlobalStatesContext());
+
+        act(() => result.current.local.set("count", 1));
+        act(() => result.current.local.set("count", 2));
+
+        expect(local.get("global")).toEqual({ count: 2 });
+    });
+
+    it("moves an unchanged value to another storage", () => {
+        const { result } = renderHook(() => useGlobalStatesContext());
+
+        act(() => result.current.session.set("theme", "dark"));
+        act(() => result.current.local.set("theme", "dark"));
+
+        expect(local.get("global")).toEqual({ theme: "dark" });
+        expect(session.get("global")).toEqual({});
+    });
+
+    it("drops a stored value set again in memory", () => {
+        const { result } = renderHook(() => useGlobalStatesContext());
+
+        act(() => result.current.local.set("theme", "dark"));
+        act(() => result.current.set("theme", "dark"));
+
+        expect(local.get("global")).toEqual({});
+        expect(result.current.get("theme")).toBe("dark");
+    });
+
+    it("writes again when the stored copy differs from the state", () => {
+        const { result } = renderHook(() => useGlobalStatesContext());
+
+        act(() => result.current.local.set("theme", "dark"));
+        local.set("global", { theme: "light" });
+        act(() => result.current.local.set("theme", "dark"));
+
+        expect(local.get("global")).toEqual({ theme: "dark" });
+    });
 });

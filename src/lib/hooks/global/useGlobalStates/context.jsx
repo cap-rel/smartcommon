@@ -1,4 +1,4 @@
-import { flatMap, forEach, includes, isEmpty, isNil, isUndefined, keys, last, merge, reduce, isArray, unset as lUnset, get as lGet } from "lodash";
+import { flatMap, forEach, has, includes, isEmpty, isEqual, isNil, isUndefined, keys, last, merge, reduce, isArray, unset as lUnset, get as lGet } from "lodash";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 
 import { useLibConfig, useStates } from "lib/hooks";
@@ -157,7 +157,6 @@ export const useGlobalStatesContext = (props = {}) => {
   // ---------------------- set ----------------------
 
   // TODO faire le cas où on veut set tout le globalState => path = "" ou value = undefined ?
-  // TODO peut-être faire le cas ou le state ne change pas (on est dans le même storage et la valeur est la même)
   const setByStorage = useCallback((storage, path, rawValue) => {
     // An updater function receives the current value (the last item for a
     // "path[]" push) and its RESULT is what gets stored: a function cannot
@@ -167,10 +166,31 @@ export const useGlobalStatesContext = (props = {}) => {
       ? rawValue(isPush ? last(stGet(path.slice(0, -2)) ?? []) : stGet(path))
       : rawValue;
 
-    stSet(path, value);
-
     const localStorage = local.get("global") ?? {};
     const sessionStorage = session.get("global") ?? {};
+
+    // Same value kept in the same storage: nothing to write. Skipping it
+    // spares the storage churn (each session write is broadcast to the
+    // other tabs) and a re-render of every global state subscriber.
+    if (!isPush && isEqual(stGet(path), value)) {
+      const target = storage === "local" || storage === "session" ? storage : "memory";
+      const inLocal = has(localStorage, [path]);
+      const inSession = has(sessionStorage, [path]);
+      const unchanged = target === "local"
+        ? inLocal && !inSession && isEqual(localStorage[path], value)
+        : target === "session"
+          ? inSession && !inLocal && isEqual(sessionStorage[path], value)
+          : !inLocal && !inSession;
+
+      if (unchanged) {
+        if (debugRef.current) {
+          log.globalState(`SET ${path} unchanged, skipped`);
+        }
+        return;
+      }
+    }
+
+    stSet(path, value);
 
     const newLocalStorage = { ...localStorage };
     const newSessionStorage = { ...sessionStorage };
