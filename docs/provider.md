@@ -399,10 +399,14 @@ createRoot(document.getElementById("root")).render(
   aucun rendu propre isolable (c'est un assemblage de contextes). Sa
   page y documente le montage et les props ; le test fumée se trouve
   dans `Provider/index.test.jsx`.
-- L'`<AnimatePresence mode="wait">` enveloppe `{children}` pour
-  permettre les transitions entre pages via framer-motion. Un TODO du
-  source se demande s'il faut le garder par défaut, puisque l'app
-  fonctionne sans ; pour l'instant on le laisse.
+- L'`<AnimatePresence mode="wait">` enveloppe `{children}`. Il n'agit
+  que si l'enfant direct change de `key`, par exemple
+  `<Routes location={location} key={location.pathname}>` : la page qui
+  part joue alors sa variante `exit` (définie par `<Page>`) avant d'être
+  démontée. Avec un enfant stable (`<App />`), il ne fait rien, d'où
+  l'impression que l'app fonctionne sans. Il reste pour les apps montées
+  de cette façon ; `<RoutingAnimationLayout>` porte le sien pour les
+  routes imbriquées.
 - Si on retire `<Provider>` au profit d'un montage manuel des
   sous-providers (cas exceptionnel : tests d'intégration), il faut
   respecter exactement l'ordre du schéma ci-dessus.

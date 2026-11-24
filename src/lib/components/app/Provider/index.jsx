@@ -13,7 +13,12 @@ export const Provider = (props) => {
   // <Provider> instead of hand-rolling its own router stack.
   const routerType = config?.router ?? "browser";
   const routerBasename = config?.basename;
-  // TODO voir à quoi sert réellement AnimatePresence car ça fonctionne sans
+  // AnimatePresence only acts when the direct child changes key, e.g.
+  // <Routes location={location} key={location.pathname}>: the leaving page
+  // then plays its `exit` variant (Page defines them) before unmounting. With
+  // a stable child (<App />) it does nothing, hence "it works without". It
+  // stays for the apps mounted the keyed way; RoutingAnimationLayout carries
+  // its own for nested routes.
   return (
   <ErrorBoundary onError={onError} fallback={errorFallback} FallbackComponent={ErrorFallbackComponent} labels={errorLabels}>
     <LibConfigProvider value={config}>
