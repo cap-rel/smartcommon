@@ -64,6 +64,8 @@ vi.mock('lib/utils', async () => ({
   // Minimal stand-in for the real accent/case-insensitive normalizer, enough
   // to exercise useFilter's filtering branches in the hooks tests below.
   cleanForComparison: (v) => String(v ?? '').toLowerCase(),
+  // Components create their module logger at import time.
+  createLogger: () => ({ debug: vi.fn(), info: vi.fn(), warning: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
 
 vi.mock('react-hot-toast', () => ({
