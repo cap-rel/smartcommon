@@ -42,6 +42,8 @@ export const propTypes = {
   Input: PropTypes.object,
   suggestionsContainerProps: PropTypes.object,
   suggestionProps: PropTypes.object,
+  // The button inside each suggestion row (click, Enter or Space picks it).
+  suggestionButtonProps: PropTypes.object,
 };
 
 export const DEFAULT_LABELS = {

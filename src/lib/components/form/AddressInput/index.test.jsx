@@ -60,6 +60,40 @@ describe("AddressInput - disabled and readOnly", () => {
         rerender(<AddressInput label="Address" readOnly />);
         expect(screen.queryByRole("list")).toBeNull();
     });
+
+    const openList = async () => {
+        const onChange = vi.fn();
+        render(<><AddressInput label="Address" onChange={onChange} /><button>outside</button></>);
+        type(screen.getByLabelText("Address"), "1 rue de la paix");
+        await act(async () => {});
+        expect(screen.getByRole("list")).toBeTruthy();
+        return onChange;
+    };
+
+    it("picks a suggestion with its button", async () => {
+        const onChange = await openList();
+        fireEvent.click(screen.getByRole("button", { name: /Rue de la Paix/ }));
+        expect(onChange.mock.lastCall[0]).toBe("1 Rue de la Paix 75002 Paris France");
+        expect(screen.queryByRole("list")).toBeNull();
+    });
+
+    it("closes the list on a press outside the field", async () => {
+        await openList();
+        fireEvent.pointerDown(screen.getByRole("button", { name: "outside" }));
+        expect(screen.queryByRole("list")).toBeNull();
+    });
+
+    it("keeps the list open on a press inside it", async () => {
+        await openList();
+        fireEvent.pointerDown(screen.getByRole("button", { name: /Rue de la Paix/ }));
+        expect(screen.getByRole("list")).toBeTruthy();
+    });
+
+    it("closes the list on Escape", async () => {
+        await openList();
+        fireEvent.keyDown(screen.getByLabelText("Address"), { key: "Escape" });
+        expect(screen.queryByRole("list")).toBeNull();
+    });
 });
 
 describe("AddressInput - accessibility", () => {

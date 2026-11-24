@@ -11,8 +11,6 @@ import { createLogger } from "lib/utils";
 
 const log = createLogger("AddressInput");
 
-// TODO Find a way to replace input focus condition
-
 export const AddressInput = (props) => {
   const { variantProps, mergeProps } = useVariantMerger("AddressInput", props);
 
@@ -97,6 +95,25 @@ export const AddressInput = (props) => {
 
   const searchTimeoutRef = useRef(null);
   const abortControllerRef = useRef(null);
+  const containerRef = useRef(null);
+
+  const hasSuggestions = !isEmpty(suggestions);
+
+  // The open list closes on a press outside the field or on Escape. Not on
+  // the input blur: it fires before the click on a suggestion lands, so the
+  // list would vanish under the finger.
+  useEffect(() => {
+    if (!hasSuggestions) {
+      return undefined;
+    }
+    const closeOnOutsidePress = (e) => {
+      if (!containerRef.current?.contains(e.target)) {
+        set("suggestions", []);
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [hasSuggestions, set]);
 
   // Cleanup timeout and abort pending fetch on unmount
   useEffect(() => {
@@ -164,6 +181,14 @@ export const AddressInput = (props) => {
     >
       <div { ...mergeProps("relativeContainer", props => ({
         ...props,
+        ref: containerRef,
+        onKeyDown: e => {
+          if (e.key === "Escape" && hasSuggestions) {
+            e.stopPropagation();
+            set("suggestions", []);
+          }
+          props.onKeyDown?.(e);
+        },
         className: `relative`
       }))}>
         <Input { ...mergeProps("Input", props => ({
@@ -192,24 +217,31 @@ export const AddressInput = (props) => {
         }))}
          
         />
-        {(!isLocked && !isEmpty(suggestions)) && (
+        {(!isLocked && hasSuggestions) && (
           <ul { ...mergeProps("suggestionsContainer", props => ({
             ...props,
             className: `absolute z-10 top-[calc(100%+4px)] max-h-80 left-0 right-0 bg-strong col border border-strong-border rounded-md overflow-y-auto shadow-2xl`
           }))}>
-            {suggestions.map((suggestion, SI) => {
-              // if (cleanForComparison(suggestion).includes(cleanForComparison(states.searchBarValue))) {
-                return (
-                  <li key={`suggestion${SI}`} { ...mergeProps("suggestion", props => ({
-                    ...props,
-                    onClick: () => handleSelectionOnClick(suggestion),
-                    className: `p-2 duration-100 bg-strong active:brightness-soft`
-                  }))}>
-                    {suggestion}
-                  </li>
-                );
-              // }
-            })}
+            {suggestions.map((suggestion, SI) => (
+              // A button per suggestion: reachable with Tab, picked with
+              // Enter or Space like a click.
+              <li key={`suggestion${SI}`} { ...mergeProps("suggestion", props => ({
+                ...props,
+                className: `bg-strong`
+              }))}>
+                <button { ...mergeProps("suggestionButton", props => ({
+                  ...props,
+                  type: "button",
+                  onClick: e => {
+                    handleSelectionOnClick(suggestion);
+                    props.onClick?.(e);
+                  },
+                  className: `w-full text-left p-2 duration-100 active:brightness-soft outline-none focus-visible:ring-2 focus-visible:ring-primary`
+                }))}>
+                  {suggestion}
+                </button>
+              </li>
+            ))}
           </ul>
         )}
       </div>
