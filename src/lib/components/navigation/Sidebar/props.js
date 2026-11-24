@@ -11,6 +11,8 @@ export const propTypes = {
      * badge }. With `to` a link navigates through the router, without it is
      * a button. `badge` is a counter: hidden for 0, "99+" above 99. */
     links: PropTypes.arrayOf(PropTypes.object),
+    /** Slide duration in ms of the panel and the toggle button. Unset: the
+     * Panel keeps its 0.18 s, the button its 300 ms. */
     duration: PropTypes.number,
     children: PropTypes.node,
 

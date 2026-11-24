@@ -8,11 +8,6 @@ import { applyFunctionIfNotNil, formatBadgeCount, BADGE_CLASS_NAME } from "lib/u
 
 import { propTypes, DEFAULT_LABELS } from "./props";
 
-// TODO duration
-// TODO button position with app variables
-// TODO global variables
-// TODO id automatique dans le useVariantMerger
-
 // Scroll distance (px) a gesture must cover before the toggle button hides
 // or comes back: small jitters keep the current state.
 const SCROLL_THRESHOLD = 8;
@@ -34,7 +29,7 @@ const SidebarLink = ({ to, children, ...elementProps }) => (
 export const Sidebar = (props) => {
   const { variantProps, mergeProps } = useVariantMerger("Sidebar", props);
 
-  const { id, toggleButton, hideButtonOnScroll = false, links = [], open, duration = 300, children, Panel: PanelProps = {}, labels: userLabels = {} } = variantProps;
+  const { id, toggleButton, hideButtonOnScroll = false, links = [], open, duration, children, Panel: PanelProps = {}, labels: userLabels = {} } = variantProps;
 
   const labels = { ...DEFAULT_LABELS, ...userLabels };
 
@@ -74,12 +69,18 @@ export const Sidebar = (props) => {
   }, [isScrollHidingActive]);
 
   const PanelId = !isNil(panelId) ? panelId : `${id}-Panel`;
-  const ButtonId = !isNil(panelId) ? panelId : `${id}-Button`;
+  const ButtonId = `${id}-Button`;
+
+  // duration (ms) drives both the panel slide and the toggle button
+  // transition. Unset, each keeps its own default (Panel 0.18 s, button
+  // 300 ms). An explicit Panel.duration (seconds) still wins.
+  const hasDuration = !isNil(duration);
 
   return (
     <>
       <Panel { ...mergeProps("Panel", props => ({
         id: PanelId,
+        ...(hasDuration ? { duration: duration / 1000 } : {}),
         ...props,
         panelProps: {
           ...props.panelProps,
@@ -184,6 +185,9 @@ export const Sidebar = (props) => {
               // Panel (z-50) and its overlay so it also closes it.
               "aria-label": isOpen ? labels.closeMenu : labels.openMenu,
               "aria-expanded": isOpen ? "true" : "false",
+              style: hasDuration
+                ? { transitionDuration: `${duration}ms`, ...props.buttonProps?.style }
+                : props.buttonProps?.style,
               className: `fixed z-60 bottom-app-base left-app-base px-app-base py-app-base text-app-lg shadow-md rounded-app-xl transition-all duration-300 ${isButtonHidden ? "opacity-0 translate-y-4 pointer-events-none" : ""}`
             },
           }))} />

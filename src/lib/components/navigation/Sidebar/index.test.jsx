@@ -169,3 +169,24 @@ describe("Sidebar - toggle button", () => {
         expect(screen.getByRole("button", { name: "Ouvrir le menu" })).toBeTruthy();
     });
 });
+
+describe("Sidebar - duration", () => {
+    const toggle = () => document.querySelector("[data-sidebar-toggle='true']");
+
+    it("applies duration (ms) to the toggle button transition", () => {
+        renderSidebar({ toggleButton: true, duration: 450 });
+        expect(toggle().style.transitionDuration).toBe("450ms");
+    });
+
+    it("keeps the button default transition when duration is unset", () => {
+        renderSidebar({ toggleButton: true });
+        expect(toggle().style.transitionDuration).toBe("");
+        expect(toggle().className).toContain("duration-300");
+    });
+
+    it("keeps a consumer button style next to the duration", () => {
+        renderSidebar({ toggleButton: true, duration: 450, Button: { buttonProps: { style: { color: "red" } } } });
+        expect(toggle().style.transitionDuration).toBe("450ms");
+        expect(toggle().style.color).toBe("red");
+    });
+});
