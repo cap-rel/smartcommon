@@ -92,6 +92,38 @@ const circuitBlockedError = (circuit) => {
 const isValidDeviceId = (value) => typeof value === "string"
     && /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32,64})$/i.test(value.trim());
 
+/**
+ * Run the optional consumer-provided enrichment hook (api.onLoginPersist) on
+ * a freshly logged-in user, BEFORE it is committed to gst. Every way of
+ * logging in goes through it (password, QR pairing): it lets the app merge
+ * settings/config (from IndexedDB or any async source) into the user, so
+ * RouteGuard cannot redirect to a protected route that destructures
+ * `user.settings.X` before the consumer has had the chance to populate it.
+ *
+ * @param {Object}   baseUser       User built from the login response
+ * @param {Function} onLoginPersist api.onLoginPersist of the lib config
+ * @param {string}   caller         Name of the caller, for the log
+ * @returns {Promise<Object>} The user to commit to gst
+ */
+const enrichLoggedInUser = async (baseUser, onLoginPersist, caller) => {
+    if (typeof onLoginPersist !== "function") {
+        return baseUser;
+    }
+    try {
+        const result = await onLoginPersist(baseUser);
+        // Spread result over baseUser so the consumer can override fields,
+        // but auth fields (tokenExpiry, rememberMe) are preserved if the
+        // callback returns a partial object.
+        return (result && typeof result === "object") ? { ...baseUser, ...result } : baseUser;
+    } catch (err) {
+        log.error(
+            `[${caller}] onLoginPersist threw, falling back to the minimal user`,
+            err
+        );
+        return baseUser;
+    }
+};
+
 export const useApiContext = () => {
     const libConfig = useLibConfig();
 
@@ -647,32 +679,7 @@ export const useApiContext = () => {
                     existingUserDevices,
                 };
 
-                // Optional consumer-provided enrichment hook. Lets the
-                // app merge settings/config (from IndexedDB or any
-                // async source) into the user BEFORE it is committed
-                // to gst, so RouteGuard cannot redirect to a protected
-                // route that destructures `user.settings.X` before the
-                // consumer has had the chance to populate it.
-                let enrichedUser = baseUser;
-                if (typeof currentOnLoginPersist === "function") {
-                    try {
-                        const result = await currentOnLoginPersist(baseUser);
-                        if (result && typeof result === "object") {
-                            // Spread result over baseUser so the
-                            // consumer can override fields, but auth
-                            // fields (tokenExpiry, rememberMe) are
-                            // preserved if the callback returns a
-                            // partial object.
-                            enrichedUser = { ...baseUser, ...result };
-                        }
-                    } catch (err) {
-                        log.error(
-                            "[useApi.login] onLoginPersist threw, falling " +
-                            "back to the minimal user",
-                            err
-                        );
-                    }
-                }
+                const enrichedUser = await enrichLoggedInUser(baseUser, currentOnLoginPersist, "useApi.login");
 
                 // Seed the synchronous refresh-token mirror with this fresh
                 // session's token (and drop any leftover from a previous session)
@@ -728,9 +735,14 @@ export const useApiContext = () => {
             })
             .then(async (data) => {
                 if (data?.status === "consumed" && data?.access_token) {
+                    // Data left by another account goes before this one sees it
+                    // (onLoginPersist reads the app's local stores).
                     await reconcileSessionOwner(data.userid);
 
-                    const { gst: currentGst } = valuesRef.current;
+                    const {
+                        gst: currentGst,
+                        onLoginPersist: currentOnLoginPersist,
+                    } = valuesRef.current;
                     const expiresIn = data.expires_in ?? 0;
 
                     // Mirror loginMap: surface devices_choice as deviceOptions
@@ -743,16 +755,16 @@ export const useApiContext = () => {
                     // storage. QR pairing = trusted device by design
                     // (see comment block at the top of this section).
 
-                    // Seed the synchronous refresh-token mirror (same rationale
-                    // as login/refresh/device): QR pairing issues a fresh token
-                    // pair directly here, so a follow-up refresh in the render
-                    // gap must present this token, not a stale valuesRef one.
-                    latestRefreshTokenRef.current = data.refresh_token ?? null;
-
-                    // Same device pick as /login: RouteGuard keeps the guest
-                    // route while needsDevicePick holds, so the picker of
-                    // LoginComponent shows instead of being unmounted.
-                    currentGst.local.set("user", {
+                    // Same user as /login: id, username and entity (the app
+                    // keys its own data on them), then onLoginPersist, or the
+                    // app gets a user without the settings it reads on every
+                    // page. Same device pick as /login: RouteGuard keeps the
+                    // guest route while needsDevicePick holds, so the picker
+                    // of LoginComponent shows instead of being unmounted.
+                    const baseUser = {
+                        id: Number(data.userid),
+                        username: data.user,
+                        entity: data.entity,
                         accessToken: data.access_token,
                         refreshToken: data.refresh_token,
                         expiresIn,
@@ -762,7 +774,16 @@ export const useApiContext = () => {
                         existingUserDevices: Array.isArray(data.existing_user_devices) ? data.existing_user_devices : [],
                         rememberMe: true,
                         tokenExpiry: floor(Date.now() / 1000) + expiresIn,
-                    });
+                    };
+                    const enrichedUser = await enrichLoggedInUser(baseUser, currentOnLoginPersist, "useApi.pollQrPair");
+
+                    // Seed the synchronous refresh-token mirror (same rationale
+                    // as login/refresh/device): QR pairing issues a fresh token
+                    // pair directly here, so a follow-up refresh in the render
+                    // gap must present this token, not a stale valuesRef one.
+                    latestRefreshTokenRef.current = data.refresh_token ?? null;
+
+                    currentGst.local.set("user", enrichedUser);
                     setSessionOwner({ userId: data.userid, username: data.user });
 
                     // Echo the camelCase aliases on the resolved value too,

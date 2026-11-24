@@ -55,6 +55,8 @@ describe("useApiContext - QR pair endpoints", () => {
         gstState.local.set.mockReset();
         gstState.session.set.mockReset();
         gstState.values.user = undefined;
+        // Reset libConfig.api between tests so onLoginPersist doesn't leak.
+        libConfigState.api = { prefixUrl: "https://example.com/", timeout: 5000 };
     });
 
     const fakeJsonResponse = (data) => ({
@@ -140,6 +142,77 @@ describe("useApiContext - QR pair endpoints", () => {
         });
         expect(typeof payload.tokenExpiry).toBe("number");
         expect(payload.tokenExpiry).toBeGreaterThan(0);
+    });
+
+    // The QR pairing logs the user in like /login: the app (onLoginPersist)
+    // reads its own data with the user id and adds the settings its pages
+    // destructure. Without it, a page reading user.settings.lang crashed
+    // right after a QR login.
+    const consumedResponse = () => fakeJsonResponse({
+        status: "consumed",
+        access_token: "AT",
+        refresh_token: "RT",
+        expires_in: 3600,
+        device_uuid: "DUUID",
+        userid: 12,
+        user: "jean@example.com",
+        entity: 1,
+    });
+
+    it("pollQrPair stores the id, username and entity of the user, like /login", async () => {
+        kyState.post.mockReturnValue(consumedResponse());
+
+        const { result } = renderHook(() => useApiContext());
+
+        await act(async () => {
+            await result.current.pollQrPair("p1", "ct1");
+        });
+
+        const [, payload] = gstState.local.set.mock.calls[0];
+        expect(payload).toMatchObject({ id: 12, username: "jean@example.com", entity: 1 });
+    });
+
+    it("pollQrPair runs onLoginPersist and stores the enriched user", async () => {
+        kyState.post.mockReturnValue(consumedResponse());
+        const onLoginPersist = vi.fn(async () => ({ settings: { lang: "fr" } }));
+        libConfigState.api = { ...libConfigState.api, onLoginPersist };
+
+        const { result } = renderHook(() => useApiContext());
+
+        await act(async () => {
+            await result.current.pollQrPair("p1", "ct1");
+        });
+
+        expect(onLoginPersist).toHaveBeenCalledTimes(1);
+        expect(onLoginPersist).toHaveBeenCalledWith(expect.objectContaining({ id: 12, accessToken: "AT" }));
+        expect(gstState.local.set).toHaveBeenCalledTimes(1);
+        const [key, payload] = gstState.local.set.mock.calls[0];
+        expect(key).toBe("user");
+        expect(payload).toMatchObject({
+            id: 12,
+            accessToken: "AT",
+            rememberMe: true,
+            settings: { lang: "fr" },
+        });
+    });
+
+    it("pollQrPair stores the minimal user if onLoginPersist throws", async () => {
+        kyState.post.mockReturnValue(consumedResponse());
+        const onLoginPersist = vi.fn(async () => {
+            throw new Error("IndexedDB unavailable");
+        });
+        libConfigState.api = { ...libConfigState.api, onLoginPersist };
+
+        const { result } = renderHook(() => useApiContext());
+
+        await act(async () => {
+            await result.current.pollQrPair("p1", "ct1");
+        });
+
+        expect(gstState.local.set).toHaveBeenCalledTimes(1);
+        const [, payload] = gstState.local.set.mock.calls[0];
+        expect(payload).toMatchObject({ id: 12, accessToken: "AT" });
+        expect(payload.settings).toBeUndefined();
     });
 
     it("pollQrPair does NOT persist a user when status is not consumed", async () => {
