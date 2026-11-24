@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 import { FaEye, FaMarkdown } from "react-icons/fa6";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
@@ -20,8 +20,18 @@ const withStarProps = (props) => (
     : props
 );
 
-// TODO Style view (h1, h2, ...)
-// TODO Create a random id for textarea
+// The preflight reset strips headings, lists, quotes and code of their
+// look: the rendered markdown gets it back here, scoped to the preview.
+const PREVIEW_CLASS_NAME = `
+  [&_h1]:text-app-2xl [&_h1]:font-app-semibold [&_h1]:mb-app-xs
+  [&_h2]:text-app-xl [&_h2]:font-app-semibold [&_h2]:mb-app-xs
+  [&_h3]:text-app-lg [&_h3]:font-app-semibold [&_h3]:mb-app-xs
+  [&_h4]:font-app-semibold [&_h5]:font-app-semibold [&_h6]:font-app-semibold
+  [&_p]:mb-app-xs [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-app-lg [&_ol]:pl-app-lg [&_ul]:mb-app-xs [&_ol]:mb-app-xs
+  [&_a]:underline [&_a]:text-primary [&_strong]:font-app-semibold [&_em]:italic
+  [&_blockquote]:border-l-4 [&_blockquote]:border-soft-border [&_blockquote]:pl-app-xs [&_blockquote]:italic
+  [&_code]:font-mono [&_code]:text-app-sm [&_pre]:overflow-x-auto [&_pre]:mb-app-xs [&_hr]:my-app-xs [&_hr]:border-soft-border
+`;
 
 export const Editor = ({
   label,
@@ -68,7 +78,11 @@ export const Editor = ({
   const textareaPs = { ...props, ...textareaProps };
   const { required, readOnly, disabled, id, value, defaultValue } = textareaPs;
 
-  const textareaPsForLabel = { disabled, required, readOnly, id };
+  // One id per editor, shared by the textarea and the label pointing at it.
+  const generatedId = useId();
+  const textareaId = id ?? generatedId;
+
+  const textareaPsForLabel = { disabled, required, readOnly, id: textareaId };
 
   // Label slots (container, label, star, help...) are read through mergeProps.
   const allLabelPs = { label, labelRow, help, ...textareaPsForLabel };
@@ -121,16 +135,17 @@ export const Editor = ({
         <Textarea
           placeholder={label ? `${label}...` : ""}
           { ...textareaPs}
-          id={`textarea`}
+          id={textareaId}
           onChange={handleTextareaOnChange}
           value={realValue}
           className={twMerge(`rounded-b-none border-b-0 focus:ring-0 ${isViewMode ? "hidden" : ""}`, textareaPs?.className)}
         />
         <div
           { ...htmlProps}
+          data-editor-preview="true"
           dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked(realValue)) }}
           style={{ "--height": `${textareaHeight}px`, ...htmlProps?.style }}
-          className={twMerge(`p-2 rounded-t-md border border-b-0 bg-strong border-soft-border overflow-y-auto h-(--height) ${!isViewMode ? "hidden" : ""}`, htmlProps?.className)}
+          className={twMerge(`p-2 rounded-t-md border border-b-0 bg-strong border-soft-border overflow-y-auto h-(--height) ${PREVIEW_CLASS_NAME} ${!isViewMode ? "hidden" : ""}`, htmlProps?.className)}
         />
         <div
           { ...buttonContainerProps}
@@ -174,66 +189,6 @@ export const Editor = ({
       </div>
     </Label>
   );
-
-
-
-
-// REACT MD EDITOR FOR DESKTOP
-
-// const toolbarCommands = [
-//   commands.bold,
-//   commands.italic,
-//   commands.strikethrough,
-//   commands.code,
-//   commands.hr,
-//   commands.link,
-//   commands.quote,
-//   commands.unorderedListCommand,
-//   commands.orderedListCommand,
-// ];
-
-// return (
-//   <Label { ...labelProps}>
-//       <div className={`w-full col`}>
-//         <MDEditor
-//           className={`w-full`}
-//           value={value}
-//           onChange={setEditorValue}
-//           textareaProps={{
-//             placeholder: placeholder,
-//             // maxLength: maxLength
-//           }}
-//           preview={`edit`}
-//           { ...editorProps}
-//           // commandsFilter={(cmd) => {
-//           //   if (/(live|preview|edit)/.test(cmd.name)) {
-//           //     return false;
-//           //   }
-//           //   return cmd;
-//           // }}
-
-//           // excludeCommands={[
-//           //   commands.codeLive,
-//           //   commands.codePreview,
-//           //   commands.image,
-//           // ]}
-
-//           // TODO Il faut probablement sécuriser l'éditeur un peu comme tous les autres champs
-//           // previewOptions={{
-//           //   rehypePlugins: [[rehypeSanitize]],
-//           // }}
-//         />
-//         {/* <MDEditor.Markdown 
-//           className="p-2 w-full text-xs"
-//           source={
-//             value 
-//             ? `**Rendu :**  
-//             ${value}` 
-//             : "**Aucun rendu ...**"} 
-//         /> */}
-//       </div>
-//     </Label>
-//   )
 };
 
 Editor.propTypes = propTypes;

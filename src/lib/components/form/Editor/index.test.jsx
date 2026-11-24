@@ -41,3 +41,32 @@ describe("Editor - Label slots", () => {
         expect(screen.getByTestId("label").textContent).toBe("Notes");
     });
 });
+
+describe("Editor - textarea id", () => {
+    it("wires its label to the textarea", () => {
+        render(<Editor label="Notes" />);
+        expect(screen.getByLabelText("Notes").tagName).toBe("TEXTAREA");
+    });
+
+    it("gives each editor its own textarea id", () => {
+        render(<><Editor label="Notes" /><Editor label="Résumé" /></>);
+        const ids = screen.getAllByRole("textbox").map((t) => t.id);
+        expect(ids[0]).not.toBe(ids[1]);
+        expect(ids.every((id) => id && id !== "textarea")).toBe(true);
+    });
+
+    it("uses the consumer id for the textarea and its label", () => {
+        render(<Editor label="Notes" id="notes" />);
+        expect(screen.getByLabelText("Notes").id).toBe("notes");
+    });
+});
+
+describe("Editor - preview", () => {
+    it("styles headings, lists and links of the rendered markdown", () => {
+        const { container } = render(<Editor label="Notes" defaultValue={"# Titre\n\n- un"} />);
+        const preview = container.querySelector("[data-editor-preview='true']");
+        expect(preview.querySelector("h1").textContent).toBe("Titre");
+        expect(preview.className).toContain("[&_h1]:text-app-2xl");
+        expect(preview.className).toContain("[&_ul]:list-disc");
+    });
+});
