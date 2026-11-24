@@ -83,6 +83,12 @@ export const pt = {
         deleteButton: "Apagar o vídeo",
         emptyState: "Nenhum vídeo guardado",
     },
+    FilesUploader: {
+        emptyTitle: "Sem título",
+        importButton: "Importar ficheiros",
+        replaceFile: (title) => `Substituir ${title}`,
+        deleteFile: (title) => `Eliminar ${title}`,
+    },
     AudiosUploader: {
         requiredError: "Deve gravar pelo menos 1 áudio.",
         minError: (min) => `Deve gravar no mínimo ${min} áudios.`,

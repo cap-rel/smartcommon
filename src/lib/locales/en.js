@@ -14,6 +14,7 @@ import { DEFAULT_LABELS as PhotosUploader } from "lib/components/form/PhotosUplo
 import { DEFAULT_LABELS as AnnotatedPhotosUploader } from "lib/components/form/AnnotatedPhotosUploader/props";
 import { DEFAULT_LABELS as VideosUploader } from "lib/components/form/VideosUploader/props";
 import { DEFAULT_LABELS as AudiosUploader } from "lib/components/form/AudiosUploader/props";
+import { DEFAULT_LABELS as FilesUploader } from "lib/components/form/FilesUploader/props";
 import { DEFAULT_LABELS as SignaturePad } from "lib/components/form/SignaturePad/props";
 import { DEFAULT_LABELS as BooleanLabels } from "lib/components/form/Boolean/props";
 import { DEFAULT_LABELS as Checker } from "lib/components/form/Checker/props";
@@ -72,6 +73,7 @@ export const en = {
     AnnotatedPhotosUploader,
     VideosUploader,
     AudiosUploader,
+    FilesUploader,
     SignaturePad,
     Boolean: BooleanLabels,
     Checker,

@@ -80,6 +80,12 @@ export const nl = {
         deleteButton: "Video verwijderen",
         emptyState: "Geen video opgeslagen",
     },
+    FilesUploader: {
+        emptyTitle: "Zonder titel",
+        importButton: "Bestanden importeren",
+        replaceFile: (title) => `${title} vervangen`,
+        deleteFile: (title) => `${title} verwijderen`,
+    },
     AudiosUploader: {
         requiredError: "U moet ten minste 1 audio opnemen.",
         minError: (min) => `U moet minimaal ${min} audio's opnemen.`,

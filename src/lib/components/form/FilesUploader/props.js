@@ -5,8 +5,9 @@ export const propTypes = {
     help: PropTypes.string,
     multiple: PropTypes.bool,
     name: PropTypes.string,
-    value: PropTypes.array,
-    defaultValue: PropTypes.array,
+    // multiple: a list of { url, type, title, description }, else one of them.
+    value: PropTypes.oneOfType([PropTypes.array, PropTypes.object]),
+    defaultValue: PropTypes.oneOfType([PropTypes.array, PropTypes.object]),
     required: PropTypes.bool,
     disabled: PropTypes.bool,
     readOnly: PropTypes.bool,
@@ -38,4 +39,16 @@ export const propTypes = {
     buttonSpinnerProps: PropTypes.object,
     buttonIconProps: PropTypes.object,
     buttonLabelProps: PropTypes.object,
+    // i18n: merged shallowly over DEFAULT_LABELS (see the locale bundles).
+    labels: PropTypes.object,
+};
+
+export const DEFAULT_LABELS = {
+    // Shown for a file without a title.
+    emptyTitle: "Untitled",
+    importButton: "Import files",
+    // Accessible names of the row button (picks a file in its place) and
+    // of the delete button, from the file title.
+    replaceFile: (title) => `Replace ${title}`,
+    deleteFile: (title) => `Delete ${title}`,
 };

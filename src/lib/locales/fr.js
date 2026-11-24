@@ -77,6 +77,12 @@ export const fr = {
         deleteButton: "Supprimer la vidéo",
         emptyState: "Aucune vidéo enregistrée",
     },
+    FilesUploader: {
+        emptyTitle: "Sans titre",
+        importButton: "Importer des fichiers",
+        replaceFile: (title) => `Remplacer ${title}`,
+        deleteFile: (title) => `Supprimer ${title}`,
+    },
     AudiosUploader: {
         requiredError: "Vous devez enregistrer au moins 1 audio.",
         minError: (min) => `Vous devez enregistrer ${min} audios minimum.`,

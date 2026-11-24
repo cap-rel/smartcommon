@@ -88,6 +88,12 @@ export const pl = {
         deleteButton: "Usuń film",
         emptyState: "Brak zapisanych filmów",
     },
+    FilesUploader: {
+        emptyTitle: "Bez tytułu",
+        importButton: "Importuj pliki",
+        replaceFile: (title) => `Zastąp ${title}`,
+        deleteFile: (title) => `Usuń ${title}`,
+    },
     AudiosUploader: {
         requiredError: "Musisz nagrać co najmniej 1 nagranie audio.",
         minError: (min) => `Musisz nagrać minimum ${min} nagrań audio.`,
