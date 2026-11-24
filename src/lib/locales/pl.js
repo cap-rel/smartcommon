@@ -139,6 +139,12 @@ export const pl = {
         locateButton: "Geolokalizuj",
         savedState: "Zapisana",
         emptyState: "Brak zapisanej lokalizacji",
+        savedCount: (n) => {
+            if (n === 1) return `${n} zapisana lokalizacja`;
+            const few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+            return few ? `${n} zapisane lokalizacje` : `${n} zapisanych lokalizacji`;
+        },
+        deletePoint: (n) => `Usuń lokalizację ${n}`,
     },
     PlainCalendar: {
         weekdays: ["pon.", "wt.", "śr.", "czw.", "pt.", "sob.", "niedz."],

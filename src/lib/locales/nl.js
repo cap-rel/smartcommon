@@ -131,6 +131,8 @@ export const nl = {
         locateButton: "Locatie bepalen",
         savedState: "Opgeslagen",
         emptyState: "Geen locatie opgeslagen",
+        savedCount: (n) => (n > 1 ? `${n} locaties opgeslagen` : `${n} locatie opgeslagen`),
+        deletePoint: (n) => `Locatie ${n} verwijderen`,
     },
     PlainCalendar: {
         weekdays: ["ma.", "di.", "wo.", "do.", "vr.", "za.", "zo."],

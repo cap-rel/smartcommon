@@ -125,3 +125,77 @@ describe("Gps - styling slots", () => {
         expect(screen.getByTestId("star").textContent).toBe("*");
     });
 });
+
+describe("Gps - locate button", () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it("locates at once, without waiting", () => {
+        vi.spyOn(globalThis.navigator, "geolocation", "get").mockReturnValue({ getCurrentPosition: vi.fn((success) => success(position)) });
+        const onChange = vi.fn();
+        render(<Gps value={null} onChange={onChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Locate" }));
+
+        expect(onChange.mock.lastCall[0]).toEqual([45.75, 4.85]);
+    });
+
+    it("leaves the loading state when the Geolocation API is missing", () => {
+        vi.spyOn(globalThis.navigator, "geolocation", "get").mockReturnValue(undefined);
+        const onChange = vi.fn();
+        render(<Gps value={null} onChange={onChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Locate" }));
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Locate" }).disabled).toBe(false);
+    });
+
+    it("cannot locate a read-only field", () => {
+        render(<Gps readOnly value={null} onChange={vi.fn()} />);
+        expect(screen.getByRole("button", { name: "Locate" }).disabled).toBe(true);
+    });
+});
+
+describe("Gps - multiple", () => {
+    beforeEach(() => {
+        vi.spyOn(globalThis.navigator, "geolocation", "get").mockReturnValue({ getCurrentPosition: vi.fn((success) => success(position)) });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it("adds each location to the list of points", () => {
+        const onChange = vi.fn();
+        render(<Gps multiple value={[[1, 2]]} onChange={onChange} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Locate" }));
+
+        expect(onChange.mock.lastCall[0]).toEqual([[1, 2], [45.75, 4.85]]);
+    });
+
+    it("lists the points, counts them and deletes one", () => {
+        const onChange = vi.fn();
+        render(<Gps multiple value={[[1, 2], [3, 4]]} onChange={onChange} />);
+
+        expect(screen.getByText("1, 2")).toBeTruthy();
+        expect(screen.getByText("2 locations saved")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Delete location 1" }));
+
+        expect(onChange.mock.lastCall[0]).toEqual([[3, 4]]);
+    });
+
+    it("is empty without a real point", () => {
+        const onError = vi.fn();
+        render(<Gps multiple required value={[["", ""]]} onChange={vi.fn()} onError={onError} />);
+
+        expect(Object.fromEntries(onError.mock.calls)).toEqual({ required: true });
+        expect(screen.getByText("No location saved")).toBeTruthy();
+    });
+
+    it("keeps the points of an uncontrolled field", () => {
+        render(<Gps multiple defaultValue={[[1, 2]]} />);
+
+        fireEvent.click(screen.getByRole("button", { name: "Locate" }));
+
+        expect(screen.getByText("2 locations saved")).toBeTruthy();
+        expect(screen.getByText("45.75, 4.85")).toBeTruthy();
+    });
+});

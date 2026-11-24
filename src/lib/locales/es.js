@@ -132,6 +132,8 @@ export const es = {
         locateButton: "Geolocalizar",
         savedState: "Guardada",
         emptyState: "Ninguna localización guardada",
+        savedCount: (n) => (n > 1 ? `${n} localizaciones guardadas` : `${n} localización guardada`),
+        deletePoint: (n) => `Eliminar la localización ${n}`,
     },
     PlainCalendar: {
         weekdays: ["lun.", "mar.", "mié.", "jue.", "vie.", "sáb.", "dom."],

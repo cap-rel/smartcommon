@@ -7,6 +7,8 @@ export const propTypes = {
     icon: PropTypes.node,
     prefix: PropTypes.node,
     suffix: PropTypes.node,
+    /** The value becomes a list of [lat, lng] points: each location adds
+     * one, listed with a delete button. */
     multiple: PropTypes.bool,
     name: PropTypes.string,
     value: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
@@ -47,6 +49,10 @@ export const propTypes = {
     LocateButton: PropTypes.object,
     // Saved / empty state text next to the button.
     locationProps: PropTypes.object,
+    // multiple: list of the points, one row per point, and its delete Button.
+    pointListProps: PropTypes.object,
+    pointProps: PropTypes.object,
+    DeleteButton: PropTypes.object,
 
     // i18n: merged shallowly over DEFAULT_LABELS.
     labels: PropTypes.object,
@@ -59,4 +65,7 @@ export const DEFAULT_LABELS = {
     locateButton: "Locate",
     savedState: "Saved",
     emptyState: "No location saved",
+    // multiple: state text and delete button name, n starts at 1.
+    savedCount: (n) => `${n} location${n > 1 ? "s" : ""} saved`,
+    deletePoint: (n) => `Delete location ${n}`,
 };

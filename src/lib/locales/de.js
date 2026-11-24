@@ -132,6 +132,8 @@ export const de = {
         locateButton: "Position bestimmen",
         savedState: "Gespeichert",
         emptyState: "Keine Position gespeichert",
+        savedCount: (n) => (n > 1 ? `${n} Positionen gespeichert` : `${n} Position gespeichert`),
+        deletePoint: (n) => `Position ${n} löschen`,
     },
     PlainCalendar: {
         weekdays: ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."],
