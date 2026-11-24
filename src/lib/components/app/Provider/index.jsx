@@ -1,11 +1,11 @@
 import { AnimatePresence } from "framer-motion";
 
-import { ApiProvider, GlobalStatesProvider, LibConfigProvider, ReduxProvider, NavigationProvider, Router, Toaster, ErrorBoundary, UpdatePrompt, DebugConsole, DebugWarnings, ThemeApplier, LogoutConfirmDialog } from "lib/components";
+import { ApiProvider, GlobalStatesProvider, LibConfigProvider, ReduxProvider, NavigationProvider, Router, Toaster, ErrorBoundary, UpdatePrompt, DeviceNoticesPrompt, DebugConsole, DebugWarnings, ThemeApplier, LogoutConfirmDialog } from "lib/components";
 
 import { propTypes } from "./props";
 
 export const Provider = (props) => {
-  const { children, config, onError, errorFallback, ErrorFallbackComponent, errorLabels, pwaUpdate, debug } = props;
+  const { children, config, onError, errorFallback, ErrorFallbackComponent, errorLabels, pwaUpdate, deviceNotices, debug } = props;
   // theme: "light" (default) | "dark" | "auto" (follows the OS).
   const themeMode = config?.theme;
   // router: "browser" (default) | "hash". basename for the browser router.
@@ -32,6 +32,7 @@ export const Provider = (props) => {
             {/* Asks before unsent work is erased on logout (lib/logout). */}
             <LogoutConfirmDialog />
             {pwaUpdate && <UpdatePrompt {...pwaUpdate} />}
+            {deviceNotices && <DeviceNoticesPrompt {...(deviceNotices === true ? {} : deviceNotices)} />}
             {debug && <DebugConsole />}
             {debug && <DebugWarnings />}
           </ApiProvider>

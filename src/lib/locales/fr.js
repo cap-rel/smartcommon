@@ -393,6 +393,12 @@ export const fr = {
         messageWithVersion: (version) => `La version ${version} est disponible.`,
         reloadButton: "Rafraîchir",
     },
+    DeviceNoticesPrompt: {
+        title: "Nouvel appareil sur votre compte",
+        message: (device, pairedBy, date) => `L'appareil "${device}" a été ajouté à votre compte par ${pairedBy} le ${date}.`,
+        hint: "Si vous ne vous y attendiez pas, prévenez votre responsable.",
+        acknowledgeButton: "J'ai compris",
+    },
     InstallPrompt: {
         title: "Installer l'application",
         message: "Ajoutez-la à votre écran d'accueil pour y accéder plus vite, même hors connexion.",

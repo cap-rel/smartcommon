@@ -34,6 +34,7 @@ export * from "./Toaster";
 export * from "./UpdatePrompt";
 
 export * from "./LogoutConfirmDialog";
+export * from "./DeviceNoticesPrompt";
 
 export * from "./InstallPrompt";
 

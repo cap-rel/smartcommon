@@ -396,6 +396,12 @@ export const nl = {
         messageWithVersion: (version) => `Versie ${version} is beschikbaar.`,
         reloadButton: "Vernieuwen",
     },
+    DeviceNoticesPrompt: {
+        title: "Nieuw apparaat op uw account",
+        message: (device, pairedBy, date) => `Het apparaat "${device}" is op ${date} door ${pairedBy} aan uw account toegevoegd.`,
+        hint: "Als u dit niet verwachtte, laat het uw leidinggevende weten.",
+        acknowledgeButton: "Begrepen",
+    },
     InstallPrompt: {
         title: "App installeren",
         message: "Zet de app op je beginscherm voor snellere toegang, ook offline.",

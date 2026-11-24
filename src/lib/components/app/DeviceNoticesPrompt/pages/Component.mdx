@@ -1,0 +1,58 @@
+import { Meta, ArgTypes } from "@storybook/addon-docs/blocks";
+
+import { UsedIn } from "../../../../../storybook";
+
+import { DeviceNoticesPrompt } from "../";
+
+<Meta title="Components/App/DeviceNoticesPrompt" />
+
+# DeviceNoticesPrompt
+
+Tells the user that a device was added to his account by someone else, and
+asks him to acknowledge it.
+
+SmartAuth lets a user with the `pairforothers` permission pair a device for
+another user, from the QR code of his user card: an admin equipping
+technicians who have neither password nor e-mail, for instance. A password
+change is noticed (the old one stops working), a device silently added is
+not. So every OTHER device of the user lists these pairings until he
+acknowledges them; the device just paired never sees its own notice.
+
+It needs a backend answering these SmartAuth routes, so there is no live demo
+on this page. Mount it through `<Provider deviceNotices>` rather than by hand:
+
+```jsx
+<Provider
+  config={config}
+  deviceNotices={{
+    checkInterval: 15 * 60 * 1000,         // default; 0: start-up and foreground only
+    labels: locales.fr.DeviceNoticesPrompt,
+  }}
+>
+```
+
+`deviceNotices={true}` uses the defaults.
+
+## Behaviour
+
+- Checked once the user is logged in, when the app comes back to the
+  foreground, and every `checkInterval` ms (`GET account/device-notices`).
+- One notice at a time, in a dialog with no close button and no Escape: the
+  only way out is the acknowledge button (`POST account/device-notices/{id}/ack`).
+- A failed acknowledgement is logged; the notice comes back at the next check.
+- A backend without these routes (SmartAuth before the "pairforothers"
+  permission) answers 404: logged, nothing shown.
+
+## Server answer
+
+```json
+{ "notices": [{ "id": 12, "device_label": "Tablette atelier", "paired_by": "Alice Admin", "paired_at": 1763560800 }] }
+```
+
+`paired_at` is in unix seconds, shown in the user's locale.
+
+## Props
+
+<ArgTypes of={DeviceNoticesPrompt} />
+
+<UsedIn title="Components/App/DeviceNoticesPrompt" />
