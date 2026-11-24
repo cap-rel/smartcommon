@@ -7,8 +7,6 @@ import { setGlobalVariables, navigatorInfo } from "lib/utils";
 
 import { defaultProps, propTypes } from "./props";
 
-// TODO when there is not left or right, adjust the justify-between
-
 export const Navbar = (props) => {
     const { variantProps, mergeProps, setParams } = useVariantMerger("Navbar", props);
 
@@ -203,7 +201,9 @@ export const Navbar = (props) => {
                 {!isRightEmpty &&
                     <div { ...mergeProps("rightContainer", props => ({
                         ...props,
-                        className: `flex gap-app-xs -mr-app-xs`
+                        // ml-auto: alone in the bar (no left, no title),
+                        // justify-between would put it at the start.
+                        className: `flex gap-app-xs -mr-app-xs ml-auto`
                         // min-w-9
                     }))}>
                         {right}
