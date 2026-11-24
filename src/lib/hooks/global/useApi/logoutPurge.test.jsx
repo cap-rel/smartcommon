@@ -357,4 +357,25 @@ describe("login over data left by an account", () => {
         expect(await appDb.interventions.count()).toBe(1);
         expect(getSessionOwner()).toEqual({ userId: "7", username: "alice" });
     });
+
+    it("erases another account's data before onLoginPersist reads it, on a QR code login too", async () => {
+        const seenByApp = [];
+        libConfigState.api.onLoginPersist = vi.fn(async (baseUser) => {
+            seenByApp.push(await appDb.interventions.count());
+            return { ...baseUser, settings: { lang: "fr" } };
+        });
+        kyCtrl.responder = () => ({
+            ok: true,
+            status: 200,
+            json: async () => ({ status: "consumed", access_token: "access-bob", refresh_token: "refresh-bob", expires_in: 3600, userid: 8, user: "bob", entity: 1 }),
+        });
+        const { result } = renderHook(() => useApiContext());
+
+        await result.current.pollQrPair("pairing-1", "claim-1");
+
+        expect(libConfigState.api.onLoginPersist).toHaveBeenCalledTimes(1);
+        expect(seenByApp).toEqual([0]);
+        expect(blob(localStorage).user).toMatchObject({ id: 8, username: "bob", accessToken: "access-bob", settings: { lang: "fr" } });
+        expect(getSessionOwner()).toEqual({ userId: "8", username: "bob" });
+    });
 });
