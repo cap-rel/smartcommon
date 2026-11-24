@@ -30,6 +30,10 @@ Entier secondes. Pas d'objet `{ d, h, m, s }` cote API. Conversion :
   débordement vers l'unité supérieure.
 - **`showSeconds={false}`** masque la colonne Secondes et annule le
   résidu de secondes pré-existant lors d'une édition >= minute.
+- **`showDays={false}`** masque la colonne Jours : la cellule des heures
+  compte alors toutes les heures de la valeur.
+- **`minuteStep`** ne propose qu'une minute sur `minuteStep` (15 : 0, 15,
+  30, 45). Une valeur entre deux pas est affichée telle quelle.
 
 ## Validation
 
