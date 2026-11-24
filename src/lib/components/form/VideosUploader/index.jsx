@@ -5,11 +5,11 @@ import { isNil, isEmpty } from "lodash";
 
 import { useStates, useField, useVariantMerger } from "lib/hooks";
 import { Popup, Textarea, Button, Input, Label } from "lib/components";
-import { applyFunctionIfNotNil, locate, splitFileExtension, isEmptyValue } from "lib/utils";
+import { applyFunctionIfNotNil, locate, splitFileExtension, isEmptyValue, createLogger } from "lib/utils";
 
 import { DEFAULT_LABELS, propTypes } from "./props";
 
-// TODO GPS points
+const logger = createLogger("VideosUploader");
 
 export const VideosUploader = (props) => {
     const { variantProps, mergeProps } = useVariantMerger("VideosUploader", props);
@@ -57,6 +57,11 @@ export const VideosUploader = (props) => {
     });
 
     const { currentValue, setValue, isFormSubmitted, isFormSubmitting, filteredErrors } = useField({ name, defaultValue, value, onChange, errors, formSubmitted: variantProps.formSubmitted, onError: variantProps.onError });
+
+    // addVideo awaits the geolocation: by then the value of its closure may
+    // be stale (another file added meanwhile), the ref holds the latest one.
+    const currentValueRef = useRef(currentValue);
+    useEffect(() => { currentValueRef.current = currentValue; }, [currentValue]);
 
     const initialStates = {
         // isPanelOpen: false,
@@ -154,10 +159,21 @@ export const VideosUploader = (props) => {
             let gpsPoints = [null, null];
 
             if (isInputInCaptureMode) {
-                locate(
-                    coords => { gpsPoints = coords },
-                    error => toast.error(labels.geolocationError)
-                );
+                // Await the coordinates: locate() answers asynchronously, and
+                // the video used to be built before they arrived, so its
+                // gpsPoints stayed [null, null]. A failure keeps them empty.
+                gpsPoints = await new Promise((resolve) => {
+                    try {
+                        locate(
+                            (coords) => resolve(coords),
+                            () => { toast.error(labels.geolocationError); resolve([null, null]); }
+                        );
+                    } catch (err) {
+                        logger.error("VideosUploader could not start the geolocation", err);
+                        toast.error(labels.geolocationError);
+                        resolve([null, null]);
+                    }
+                });
             }
 
             // Keep the binary as a Blob and render the player from an object
@@ -174,7 +190,7 @@ export const VideosUploader = (props) => {
                 description: "",
                 capture: isInputInCaptureMode,
             };
-            const newValue = multiple ? [...(currentValue ?? []), newVideo] : newVideo;
+            const newValue = multiple ? [...(currentValueRef.current ?? []), newVideo] : newVideo;
             setValue(newValue);
             set("isVideoLoading", false);
         }
@@ -185,10 +201,12 @@ export const VideosUploader = (props) => {
             let newValue;
 
             if (multiple) {
-                newValue = [...(currentValue ?? [])];
-                if (newValue[selectedVideoIndex]) {
-                    newValue[selectedVideoIndex][prop] = value;
-                }
+                // Copy the video instead of assigning in place: mutating the
+                // object also changed currentValue, so useField saw two equal
+                // values and dropped the edit in controlled mode.
+                newValue = (currentValue ?? []).map((video, index) => (
+                    index === selectedVideoIndex && video ? { ...video, [prop]: value } : video
+                ));
             } else {
                 newValue = { ...currentValue, [prop]: value };
             }
