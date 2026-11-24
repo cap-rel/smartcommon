@@ -12,7 +12,6 @@ import { defaultProps, propTypes } from "./props";
 const flattenChildren = (children) => Children.toArray(children).flatMap((child) => (
   isValidElement(child) && child.type === Fragment ? flattenChildren(child.props.children) : [child]
 ));
-// TODO Fix label truncate not working
 
 export const Tabbar = (props) => {
   const { variantProps, mergeProps, setParams } = useVariantMerger("Tabbar", props);

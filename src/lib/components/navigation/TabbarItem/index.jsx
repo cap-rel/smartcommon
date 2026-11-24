@@ -48,6 +48,10 @@ export const TabbarItem = (props) => {
         onClick(e);
     };
 
+    // A long label is cut with an ellipsis. Every flex level between the bar
+    // and the text needs min-w-0 (a flex item defaults to min-width: auto, so
+    // it widens to its content instead of shrinking), and the label needs
+    // max-w-full: in the centred column it is otherwise as wide as its text.
     return (
         <div { ...mergeProps("container", props => ({
             role: "link",
@@ -56,7 +60,7 @@ export const TabbarItem = (props) => {
             "aria-disabled": disabled ? "true" : undefined,
             ...props,
             className: `
-                group flex-1 py-app-xs cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:rounded-app-md
+                group flex-1 min-w-0 py-app-xs cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:rounded-app-md
                 ${disabled ? "pointer-events-none" : ""}
                 ${responsive ? `lg:flex-0 lg:p-app-xs lg:active:brightness-soft lg:rounded-app-md lg:duration-(--really-quick) lg:w-full ${active ? "lg:bg-primary" : "lg:bg-soft-bg"}` : ""}
             `,
@@ -73,7 +77,7 @@ export const TabbarItem = (props) => {
             <div { ...mergeProps("iconAndLabelContainer", props => ({
                 ...props,
                 className: `
-                    relative flex flex-col items-center gap-app-xxs
+                    relative flex flex-col items-center gap-app-xxs min-w-0
                     ${responsive ? "lg:flex-row lg:gap-app-xs" : ""}
                 `
             }))}>
@@ -102,7 +106,7 @@ export const TabbarItem = (props) => {
                     <div { ...mergeProps("label", props => ({
                         ...props,
                         className: `
-                            truncate text-app-xs ${active ? "text-primary lg:text-white" : "text-soft-text"}
+                            truncate max-w-full min-w-0 text-app-xs ${active ? "text-primary lg:text-white" : "text-soft-text"}
                             ${responsive ? "lg:grow" : ""}
                         `
                     }))}>
