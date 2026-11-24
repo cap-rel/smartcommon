@@ -368,6 +368,7 @@ export const pt = {
     },
     ColorPicker: {
         requiredError: "Este campo é obrigatório.",
+        swatch: (name) => `Escolher a cor ${name}`,
     },
     AddressInput: {
         searchPlaceholder: "Pesquisar um endereço...",

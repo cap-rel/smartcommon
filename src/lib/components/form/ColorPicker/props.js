@@ -16,11 +16,18 @@ export const propTypes = {
     readOnly: PropTypes.bool,
 
     name: PropTypes.string,
-    value: PropTypes.bool,
+    // A #rrggbb color (the only format <input type="color"> reads).
+    value: PropTypes.string,
     onChange: PropTypes.func,
     onFocus: PropTypes.func,
     onBlur: PropTypes.func,
-    defaultValue: PropTypes.bool,
+    defaultValue: PropTypes.string,
+    /** Preset colors picked in one tap, as #rrggbb strings or
+     * { value, label } objects (label names the swatch button). */
+    swatches: PropTypes.arrayOf(PropTypes.oneOfType([
+        PropTypes.string,
+        PropTypes.shape({ value: PropTypes.string.isRequired, label: PropTypes.string }),
+    ])),
 
     // Consumer-provided message, rendered by Label below the field (unlike
     // `errors`, which useField computes from the validation rules).
@@ -42,9 +49,15 @@ export const propTypes = {
     helpProps: PropTypes.object,
     errorProps: PropTypes.object,
     
+    // Row holding the native picker and the swatches.
+    pickerContainerProps: PropTypes.object,
     inputProps: PropTypes.object,
+    // Each swatch button.
+    swatchProps: PropTypes.object,
 };
 
 export const DEFAULT_LABELS = {
     requiredError: "This field is required.",
+    // Accessible name of a swatch button.
+    swatch: (name) => `Pick color ${name}`,
 };

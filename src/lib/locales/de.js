@@ -366,6 +366,7 @@ export const de = {
     },
     ColorPicker: {
         requiredError: "Dieses Feld ist erforderlich.",
+        swatch: (name) => `Farbe ${name} wählen`,
     },
     AddressInput: {
         searchPlaceholder: "Adresse suchen...",
