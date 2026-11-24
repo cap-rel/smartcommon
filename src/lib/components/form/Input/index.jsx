@@ -14,9 +14,6 @@ import { defaultProps, propTypes, DEFAULT_LABELS } from "./props";
 // IDEA Clipboard
 // IDEA Random id for label and input
 
-// TODO All steppers
-// TODO Stepper
-
 // Static type buckets: hoisted to module scope so they are not re-created on
 // every render. They classify the *resolved* HTML input type (filteredType).
 const STRING_TYPES = ["text", "email", "password", "url", "tel", "search"];
@@ -264,8 +261,30 @@ export const Input = (props) => {
     return value;
   };
 
-  const removeStep = () => setValue(Number(currentValue) - step);
-  const addStep = () => setValue(Number(currentValue) + step);
+  // Stepper buttons, in the unit of the emitted value (like min / max).
+  // step may be a string ("0.5"): it is converted, never concatenated. The
+  // result is kept within min / max and rounded to the decimals of the
+  // operands (0.1 + 0.2 gives 0.3, not 0.30000000000000004). An empty or
+  // unparsable value counts as 0, then the bounds apply.
+  const stepSize = globalThis.Number(step);
+  const numericValue = globalThis.Number(currentValue);
+  const hasNumericValue = !isEmptyValue(currentValue) && globalThis.Number.isFinite(numericValue);
+  const decimalsOf = (n) => (globalThis.String(n).split(".")[1] ?? "").length;
+  const isStepLocked = disabled || readOnly || isFormSubmitting || !globalThis.Number.isFinite(stepSize);
+  const isAtMin = hasNumericValue && !isNil(min) && numericValue <= min;
+  const isAtMax = hasNumericValue && !isNil(max) && numericValue >= max;
+
+  const applyStep = (direction) => {
+    if (isStepLocked) return;
+    const base = hasNumericValue ? numericValue : 0;
+    const decimals = Math.max(decimalsOf(stepSize), decimalsOf(base));
+    let next = globalThis.Number((base + direction * stepSize).toFixed(decimals));
+    if (!isNil(min)) next = Math.max(min, next);
+    if (!isNil(max)) next = Math.min(max, next);
+    setValue(next);
+  };
+  const removeStep = () => applyStep(-1);
+  const addStep = () => applyStep(1);
   const togglePasswordVisibility = () => set("isPasswordVisible", !isPasswordVisible);
   // const resetCopyButton = () => set("isCopied", false);
 
@@ -347,7 +366,7 @@ export const Input = (props) => {
             <Button { ...mergeProps("MinusButton", props => ({
               icon: FaMinus,
               ...props,
-              disabled: disabled,
+              disabled: isStepLocked || isAtMin,
               onClick: e => {
                 e.preventDefault();
                 removeStep(e)
@@ -362,7 +381,7 @@ export const Input = (props) => {
             <Button { ...mergeProps("PlusButton", props => ({
               icon: FaPlus,
               ...props,
-              disabled: disabled,
+              disabled: isStepLocked || isAtMax,
               onClick: e => {
                 e.preventDefault();
                 addStep(e)
