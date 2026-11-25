@@ -5,7 +5,10 @@ export const propTypes = {
     labels: PropTypes.object,
     label: PropTypes.string,
     help: PropTypes.string,
+    // Called with the new text, controlled or not.
     onValueChange: PropTypes.func,
+    // Textarea-style callback: (value, errors).
+    onChange: PropTypes.func,
     name: PropTypes.string,
     value: PropTypes.string,
     defaultValue: PropTypes.string,

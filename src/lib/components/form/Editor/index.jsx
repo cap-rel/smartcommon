@@ -5,9 +5,9 @@ import DOMPurify from "dompurify";
 import { twMerge } from "tailwind-merge";
 import { isNil } from "lodash";
 
-// import MDEditor, { commands } from '@uiw/react-md-editor';
 import { Label, Textarea, Button } from "lib/components";
 import { useStates, useVariantMerger } from "lib/hooks";
+import { applyFunctionIfNotNil } from "lib/utils";
 
 import { propTypes, DEFAULT_LABELS } from "./props";
 
@@ -102,12 +102,15 @@ export const Editor = ({
 
   const realValue = value ?? localValue;
 
-  const handleTextareaOnChange = (newValue) => {
+  // Uncontrolled (no `value`), the editor keeps the text itself; either way
+  // the consumer hears of each change. A raw `onChange` gets what Textarea
+  // passes: (value, errors).
+  const handleTextareaOnChange = (newValue, errors) => {
     if (isNil(value)) {
       set("localValue", newValue);
-    } else {
-      onValueChange(newValue);
     }
+    onValueChange(newValue);
+    applyFunctionIfNotNil(textareaPs.onChange, newValue, errors);
   };
 
   const switchToMarkDown = (e) => {

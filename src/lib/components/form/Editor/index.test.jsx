@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 
 import { Editor } from "./";
 import { fr } from "lib/locales";
@@ -68,5 +68,36 @@ describe("Editor - preview", () => {
         expect(preview.querySelector("h1").textContent).toBe("Titre");
         expect(preview.className).toContain("[&_h1]:text-app-2xl");
         expect(preview.className).toContain("[&_ul]:list-disc");
+    });
+});
+
+describe("Editor - change callbacks", () => {
+    it("reports each change in uncontrolled mode and keeps the text", () => {
+        const onValueChange = vi.fn();
+        render(<Editor label="Notes" defaultValue="a" onValueChange={onValueChange} />);
+
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "ab" } });
+
+        expect(onValueChange).toHaveBeenCalledWith("ab");
+        expect(screen.getByRole("textbox").value).toBe("ab");
+    });
+
+    it("reports each change in controlled mode and leaves the text to the consumer", () => {
+        const onValueChange = vi.fn();
+        render(<Editor label="Notes" value="a" onValueChange={onValueChange} />);
+
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "ab" } });
+
+        expect(onValueChange).toHaveBeenCalledWith("ab");
+        expect(screen.getByRole("textbox").value).toBe("a");
+    });
+
+    it("still calls a raw onChange with the value", () => {
+        const onChange = vi.fn();
+        render(<Editor label="Notes" onChange={onChange} />);
+
+        fireEvent.change(screen.getByRole("textbox"), { target: { value: "x" } });
+
+        expect(onChange.mock.lastCall[0]).toBe("x");
     });
 });
