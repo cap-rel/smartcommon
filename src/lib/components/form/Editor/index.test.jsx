@@ -1,3 +1,7 @@
+// @vitest-environment jsdom
+// The preview goes through DOMPurify, and DOMPurify 3.5 under happy-dom drops
+// the first top-level element ("<h1>a</h1>" becomes "a"); browsers and jsdom
+// keep it.
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
