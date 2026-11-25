@@ -8,6 +8,28 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.406] - 2026-11-25
+
+Navigate with a query string through useNavigation: nav.query({ page: 2 }).to("/list")
+Set the same global state value again without a new storage write or re-render
+Click the overlay of a Popup that must be answered without crashing the page
+See long TabbarItem labels cut with an ellipsis instead of pushing the tab bar off screen
+Keep the Navbar right buttons on the right when there is no left button and no title
+Set the Sidebar slide speed with duration, in milliseconds
+Disable some Select options or give each its own attributes ({ value, label, disabled, props })
+Read the Editor markdown preview with styled headings, lists and links
+Step an Input with a string step, within min and max, without float drift
+Save several positions with Gps multiple, and locate at once without a stuck spinner
+Close the AddressInput suggestions outside or with Escape, and pick one with the keyboard
+Pick a preset color in one tap with the ColorPicker swatches
+Get the capture location on recorded audios and videos instead of empty coordinates
+Pick the same file again or replace one in FilesUploader, with translated texts
+Override a default font weight with a font-* class, and use font-app-medium
+Search lists by Dolibarr real and pricecy fields, with searchall 0 and empty fields handled
+Stop waiting forever for a location when the browser never answers or has no geolocation
+Hear every Editor change through onValueChange, also when the editor keeps the text itself
+See the current Sidebar link highlighted under a HashRouter too
+
 ## [1.0.405] - 2026-11-24
 
 Logging out erases the account data left on the device, after asking when work is still unsent (registerLogoutPurge, docs/logout.md)
