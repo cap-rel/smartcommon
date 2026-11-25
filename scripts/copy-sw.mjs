@@ -18,5 +18,4 @@ const dest = join(root, "dist", "sw.js");
 mkdirSync(dirname(dest), { recursive: true });
 copyFileSync(src, dest);
 
-// eslint-disable-next-line no-console
 console.log("[copy-sw] dist/sw.js written from src/lib/sw/registerPushHandlers.js");

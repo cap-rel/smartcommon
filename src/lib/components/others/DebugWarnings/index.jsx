@@ -283,7 +283,7 @@ export const DebugWarnings = () => {
                     // Never let our debug helper throw while logging.
                 }
 
-                // eslint-disable-next-line no-debugger
+                // oxlint-disable-next-line no-debugger
                 debugger;
             }
 

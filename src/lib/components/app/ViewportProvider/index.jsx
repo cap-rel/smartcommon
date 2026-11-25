@@ -122,7 +122,6 @@ export const ViewportProvider = ({ children, labels, onPreferenceChange }) => {
         // setPreference closes over `preference` which never changes during
         // the session; keeping it out of the deps avoids rebuilding the
         // value object on every render.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
         [viewport, preference],
     );
 

@@ -27,7 +27,7 @@ function _countStorageWrite(kind) {
     _ggsDebugEnabled() &&
     (_storageWriteStats.local + _storageWriteStats.session) % 100 === 0
   ) {
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console
     console.log("[globalStates] storage writes so far:", { ..._storageWriteStats });
   }
 }

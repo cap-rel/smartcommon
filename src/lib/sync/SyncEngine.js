@@ -30,7 +30,6 @@ function syncAlarmThreshold() {
 }
 function syncLog(...args) {
     if (syncDebugEnabled()) {
-        // eslint-disable-next-line no-console
         logger.info('[sync]', ...args);
     }
 }
@@ -47,7 +46,6 @@ function syncCallStack() {
 // when verbose logging is off. Returns nothing.
 function syncAlarm(phase, idbOps, stack, extra) {
     if (idbOps !== null && idbOps >= syncAlarmThreshold()) {
-        // eslint-disable-next-line no-console
         logger.warning(
             `[sync][ALARM] ${phase} did ${idbOps} IndexedDB ops (~= transactions) ` +
             `>= threshold ${syncAlarmThreshold()}.`,
