@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { FaHouse, FaGear } from "react-icons/fa6";
 
 import { Sidebar } from "./";
+import { NavigationContext } from "lib/components/app/NavigationProvider/context";
 
 const renderSidebar = (props) => render(
     <MemoryRouter>
@@ -188,5 +189,41 @@ describe("Sidebar - duration", () => {
         renderSidebar({ toggleButton: true, duration: 450, Button: { buttonProps: { style: { color: "red" } } } });
         expect(toggle().style.transitionDuration).toBe("450ms");
         expect(toggle().style.color).toBe("red");
+    });
+});
+
+describe("Sidebar - active link", () => {
+    const links = [{ label: "Home", to: "/" }, { label: "Orders", to: "/orders?status=open" }];
+
+    const renderAt = (location) => render(
+        <MemoryRouter>
+            <NavigationContext.Provider value={{ location }}>
+                <Sidebar id="main-sidebar" Panel={{ isOpen: true }} links={links} />
+            </NavigationContext.Provider>
+        </MemoryRouter>
+    );
+
+    it("marks the link of the router route, query included", () => {
+        renderAt({ pathname: "/orders", search: "?status=open" });
+        expect(screen.getByRole("link", { name: "Orders" }).getAttribute("aria-current")).toBe("page");
+        expect(screen.getByRole("link", { name: "Home" }).hasAttribute("aria-current")).toBe(false);
+    });
+
+    it("follows the router, not window.location (HashRouter keeps the route in the hash)", () => {
+        // window.location.pathname is "/" in the test page, as under a HashRouter.
+        renderAt({ pathname: "/orders", search: "?status=open" });
+        expect(globalThis.window.location.pathname).toBe("/");
+        expect(screen.getByRole("link", { name: "Home" }).hasAttribute("aria-current")).toBe(false);
+    });
+
+    it("lets a link force its active state", () => {
+        render(
+            <MemoryRouter>
+                <NavigationContext.Provider value={{ location: { pathname: "/" } }}>
+                    <Sidebar id="main-sidebar" Panel={{ isOpen: true }} links={[{ label: "Home", to: "/", active: false }]} />
+                </NavigationContext.Provider>
+            </MemoryRouter>
+        );
+        expect(screen.getByRole("link", { name: "Home" }).hasAttribute("aria-current")).toBe(false);
     });
 });

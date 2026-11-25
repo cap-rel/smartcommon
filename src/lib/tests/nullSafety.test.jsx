@@ -36,6 +36,8 @@ vi.mock('lib/hooks', () => ({
     uploadFiles: vi.fn(),
     cancelUpload: vi.fn(),
   }),
+  // No NavigationProvider: components fall back to window.location.
+  useNavigation: () => ({}),
 }));
 
 vi.mock('lib/components', () => ({

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { IoCloseSharp, IoMenuSharp } from "react-icons/io5";
 import { isNil } from "lodash";
 
-import { useVariantMerger } from "lib/hooks";
+import { useNavigation, useVariantMerger } from "lib/hooks";
 import { Panel, Button, LazyLink } from "lib/components";
 import { applyFunctionIfNotNil, formatBadgeCount, BADGE_CLASS_NAME } from "lib/utils";
 
@@ -34,6 +34,13 @@ export const Sidebar = (props) => {
   const labels = { ...DEFAULT_LABELS, ...userLabels };
 
   const { isOpen, close, id: panelId } = PanelProps;
+
+  // The router location (NavigationProvider), not window.location: under a
+  // HashRouter the route lives in the hash and window.location.pathname
+  // stays "/". window.location is only the fallback outside the Provider.
+  const nav = useNavigation();
+  const { pathname, search = "" } = nav.location ?? window.location;
+  const currentRoute = `${pathname}${search}`;
 
   // hideButtonOnScroll: the toggle button slides away while the content
   // scrolls down and comes back as soon as it scrolls up. The scrolling
@@ -94,7 +101,7 @@ export const Sidebar = (props) => {
         {(links ?? []).map((link, LI) => {
           const { to, icon, activeIcon, disabled, label, badge, active: activeManually, onClick } = link;
 
-          const active = !isNil(activeManually) ? activeManually : `${location.pathname}${location.search}` === to;
+          const active = !isNil(activeManually) ? activeManually : currentRoute === to;
           const currentIcon = active ? (!isNil(activeIcon) ? activeIcon : icon) : icon;
 
           // Counter badge, pinned to the icon (or to the link when it has
