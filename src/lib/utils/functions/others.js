@@ -249,19 +249,64 @@ export function mergeObj(obj1, obj2) {
   return mergedObj;
 };
 
-export const locate = (success = () => {}, error = () => {}) => {
-    navigator.geolocation.getCurrentPosition(
-        position => {
-          const coords = [position.coords.latitude, position.coords.longitude];
-          logger.info(`Geolocation success`, coords);
-          // The raw position goes second so callers that only want
-          // [lat, lng] keep working, while others can read accuracy,
-          // altitude or timestamp.
-          success(coords, position);
-        },
-        err => {
-          logger.error(`Geolocation error`, err);
-          error(err);
-        }
-    )
+// Native timeout of the position fix. It only runs once the permission is
+// granted: a prompt the user ignores (Firefox "Not now", a dismissed Chrome
+// bubble) answers neither callback, so a watchdog bounds the whole call.
+export const LOCATE_TIMEOUT_MS = 20000;
+export const LOCATE_WATCHDOG_MS = 60000;
+
+// GeolocationPositionError codes, for the errors built here.
+const POSITION_UNAVAILABLE = 2;
+const TIMEOUT = 3;
+
+const geolocationError = (code, message) => Object.assign(new Error(message), { code });
+
+// Calls exactly one of success([lat, lng], position) or error(err), even when
+// the browser never answers or has no Geolocation API.
+export const locate = (success = () => {}, error = () => {}, options = {}) => {
+    const { watchdogMs = LOCATE_WATCHDOG_MS, ...positionOptions } = options;
+    let settled = false;
+    let watchdog = null;
+
+    const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(watchdog);
+        logger.error(`Geolocation error`, err);
+        error(err);
+    };
+
+    const geolocation = globalThis.navigator?.geolocation;
+    if (!geolocation) {
+        fail(geolocationError(POSITION_UNAVAILABLE, "Geolocation API unavailable"));
+        return;
+    }
+
+    watchdog = setTimeout(
+        () => fail(geolocationError(TIMEOUT, `Geolocation got no answer within ${watchdogMs} ms`)),
+        watchdogMs,
+    );
+
+    try {
+        geolocation.getCurrentPosition(
+            position => {
+                if (settled) {
+                    logger.warning(`Geolocation answered after the watchdog, position dropped`);
+                    return;
+                }
+                settled = true;
+                clearTimeout(watchdog);
+                const coords = [position.coords.latitude, position.coords.longitude];
+                logger.info(`Geolocation success`, coords);
+                // The raw position goes second so callers that only want
+                // [lat, lng] keep working, while others can read accuracy,
+                // altitude or timestamp.
+                success(coords, position);
+            },
+            fail,
+            { timeout: LOCATE_TIMEOUT_MS, ...positionOptions },
+        );
+    } catch (err) {
+        fail(err);
+    }
 }

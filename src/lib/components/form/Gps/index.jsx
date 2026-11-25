@@ -2,13 +2,11 @@ import toast from "react-hot-toast";
 import { FaLocationDot } from "react-icons/fa6";
 import { RiCloseLargeLine } from "react-icons/ri";
 
-import { applyFunctionIfNotNil, locate, isEmptyValue, createLogger } from "lib/utils";
+import { applyFunctionIfNotNil, locate, isEmptyValue } from "lib/utils";
 import { Button, Label } from "lib/components";
 import { useStates, useField, useVariantMerger } from "lib/hooks";
 
 import { DEFAULT_LABELS, propTypes } from "./props";
-
-const glog = createLogger("Gps");
 
 // A point is empty when absent or when its coordinates are blank
 // (["", ""], [null, null]): such values may come from the caller.
@@ -66,29 +64,18 @@ export const Gps = props => {
       set("isLocating", false);
     };
 
-    // Without the Geolocation API (insecure origin, old WebView) the call
-    // throws at once: the button must not stay stuck on its spinner.
-    if (!globalThis.navigator?.geolocation) {
-      glog.error("Geolocation API unavailable");
-      onFailure();
-      return;
-    }
-
-    try {
-      locate(
-        (coords, position) => {
-          // multiple: each location adds a point, single: it replaces it.
-          setValue(multiple ? [...points, coords] : coords);
-          applyFunctionIfNotNil(onLocate, position.coords, position);
-          toast.success(labels.locateSuccess);
-          set("isLocating", false);
-        },
-        onFailure,
-      );
-    } catch (err) {
-      glog.error("Geolocation call failed", err);
-      onFailure();
-    }
+    // locate() always answers once: missing API, refusal, timeout and an
+    // ignored permission prompt all end in onFailure.
+    locate(
+      (coords, position) => {
+        // multiple: each location adds a point, single: it replaces it.
+        setValue(multiple ? [...points, coords] : coords);
+        applyFunctionIfNotNil(onLocate, position.coords, position);
+        toast.success(labels.locateSuccess);
+        set("isLocating", false);
+      },
+      onFailure,
+    );
   };
 
   const deletePoint = (e, index) => {
