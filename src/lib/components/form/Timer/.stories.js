@@ -63,6 +63,12 @@ export default {
     showSeconds: {
       table: { category: 'Appearance' },
     },
+    showDays: {
+      table: { category: 'Appearance' },
+    },
+    minuteStep: {
+      table: { category: 'Appearance' },
+    },
     maxDays: {
       table: { category: 'Validation' },
     },

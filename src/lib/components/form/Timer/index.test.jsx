@@ -108,3 +108,65 @@ describe("Timer - wheel panel", () => {
         expect(dayOptions.length).toBe(4);
     });
 });
+
+// Hours and quarter hours: no days column, minutes every 15 (an app setting
+// "duration in hours and quarter hours"). A value already logged between two
+// quarters is shown as is and kept until the minutes are picked again.
+describe("Timer - showDays={false} and minuteStep", () => {
+    const quarterHours = { showSeconds: false, showDays: false, minuteStep: 15 };
+
+    it("renders no days cell nor days column", () => {
+        const { container } = render(<Timer value={0} onChange={() => {}} {...quarterHours} />);
+        expect(screen.queryByText("Jours")).toBeNull();
+        expect(container.querySelector('[data-timer-cell="days"]')).toBeNull();
+        fireEvent.click(container.querySelector('[data-timer-cell="hours"]'));
+        expect(container.querySelector('[data-unit="days"]')).toBeNull();
+    });
+
+    it("offers the minutes every minuteStep minutes", () => {
+        const { container } = render(<Timer value={0} onChange={() => {}} {...quarterHours} />);
+        fireEvent.click(container.querySelector('[data-timer-cell="minutes"]'));
+        const minutes = Array.from(container.querySelectorAll('[data-unit="minutes"]')).map((el) => el.getAttribute("data-value"));
+        expect(minutes).toEqual(["0", "15", "30", "45"]);
+    });
+
+    it("shows a value between two quarters as is, with no quarter selected", () => {
+        const onChange = vi.fn();
+        const { container } = render(<Timer value={70 * 60} onChange={onChange} {...quarterHours} />);
+        expect(container.querySelector('[data-timer-cell="hours"]').textContent).toContain("01");
+        expect(container.querySelector('[data-timer-cell="minutes"]').textContent).toContain("10");
+        fireEvent.click(container.querySelector('[data-timer-cell="minutes"]'));
+        expect(container.querySelector('[data-unit="minutes"][data-selected="true"]')).toBeNull();
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("picks the minutes by quarter, and keeps them when only the hours change", () => {
+        const onChange = vi.fn();
+        const { container, rerender } = render(<Timer value={70 * 60} onChange={onChange} {...quarterHours} />);
+
+        fireEvent.click(container.querySelector('[data-timer-cell="minutes"]'));
+        fireEvent.click(container.querySelector('[data-unit="minutes"][data-value="30"]'));
+        expect(onChange.mock.calls[0][0]).toBe(90 * 60);
+
+        rerender(<Timer value={70 * 60} onChange={onChange} {...quarterHours} />);
+        fireEvent.click(container.querySelector('[data-unit="hours"][data-value="2"]'));
+        expect(onChange.mock.calls[1][0]).toBe(130 * 60);
+    });
+
+    it("counts every hour of a value of a day or more, and drops the day on an edit", () => {
+        const onChange = vi.fn();
+        const value = 26 * 3600 + 10 * 60;
+        const { container } = render(<Timer value={value} onChange={onChange} {...quarterHours} />);
+        expect(container.querySelector('[data-timer-cell="hours"]').textContent).toContain("26");
+
+        fireEvent.click(container.querySelector('[data-timer-cell="hours"]'));
+        fireEvent.click(container.querySelector('[data-unit="hours"][data-value="3"]'));
+        expect(onChange.mock.calls[0][0]).toBe(3 * 3600 + 10 * 60);
+    });
+
+    it("falls back to every minute for an invalid minuteStep", () => {
+        const { container } = render(<Timer value={0} onChange={() => {}} minuteStep={0} />);
+        fireEvent.click(container.querySelector('[data-timer-cell="minutes"]'));
+        expect(container.querySelectorAll('[data-unit="minutes"]').length).toBe(60);
+    });
+});
