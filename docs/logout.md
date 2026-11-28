@@ -17,6 +17,7 @@ Le mécanisme vit dans `src/lib/logout/` (module de service) et dans
 | Jetons et profil (`global.user`, localStorage ou sessionStorage) | effacés | effacés |
 | sessionStorage (chemins d'état global compris) | vidé | vidé |
 | Caches d'exécution de CacheStorage (réponses d'API mises en cache) | effacés | effacés |
+| Abonnement aux notifications push de l'appareil | résilié côté serveur puis dans le navigateur | résilié dans le navigateur |
 | Files de smartcommon : téléversements (`smartcommon-uploads-queue`), moteur de synchronisation (`smartauth_sync` et tout `dbName` de `useSyncClient`), signalements (`smartcommon-feedback-queue`) | effacées après confirmation s'il reste du non envoyé | effacées seulement si rien n'est en attente |
 | Bases, clés de stockage et chemins d'état déclarés par l'application | effacés après confirmation s'il reste du non envoyé | effacés seulement si rien n'est en attente |
 | Identifiant d'appareil (`global.deviceId`) | gardé | gardé |
@@ -28,6 +29,15 @@ accès à rien sans jeton) et c'est lui que le serveur rattache, à la connexion
 à l'appareil logique choisi dans le sélecteur d'appareil. Le régénérer à chaque
 déconnexion créerait un nouvel appareil technique côté smartAuth à chaque
 connexion et ferait reposer la question de l'appareil à chaque fois.
+
+Pourquoi l'abonnement push part : sans ça, le compte suivant recevrait les
+notifications du précédent. `api.logout()` demande au serveur de l'oublier
+(`DELETE push/unsubscribe`) avant de fermer la session, tant que le jeton prouve
+encore à qui il appartient, puis la purge le résilie dans le navigateur. Hors
+ligne, ou quand la session est déjà terminée par le serveur, seule la
+résiliation du navigateur a lieu : le service push répond alors 404/410 au
+serveur, qui supprime l'abonnement à son envoi suivant. L'utilisateur qui se
+reconnecte réactive ses notifications.
 
 Pourquoi le precache reste : sans lui l'application ne redémarre plus hors
 ligne. Il ne contient que les fichiers de l'application, rien du compte.
@@ -85,7 +95,10 @@ connexion suivante :
 - autre compte, travail en attente : le dialogue demande "Cet appareil
   contient N modifications non envoyées du compte X. Elles seront effacées si
   vous continuez." Refuser annule la connexion (`error.loginCancelled`, que
-  `<LoginComponent>` n'affiche pas comme une erreur).
+  `<LoginComponent>` n'affiche pas comme une erreur). Les jetons que le serveur
+  venait d'émettre sont révoqués aussitôt (`POST logout` avec ce jeton), y
+  compris pour une connexion par QR code ; un échec de cette révocation est
+  journalisé et la connexion reste annulée.
 
 ## Déclarer les données de l'application
 
@@ -170,10 +183,9 @@ Tests : `src/lib/logout/logoutPurge.test.js`,
 
 ## Limites connues
 
-- Une connexion refusée parce que l'utilisateur garde le travail d'un autre
-  compte laisse valides côté serveur les jetons qui venaient d'être émis
-  (jusqu'à leur expiration) : ils ne sont pas enregistrés sur l'appareil.
+- Une connexion annulée hors réseau, ou dont la révocation échoue, laisse
+  valides côté serveur les jetons qui venaient d'être émis, jusqu'à leur
+  expiration : ils ne sont jamais enregistrés sur l'appareil.
 - Le marqueur de propriétaire n'existe qu'à partir de la première connexion
   faite avec cette version : des données laissées avant ne sont pas
   attribuées.
-- L'abonnement aux notifications push n'est pas résilié à la déconnexion.

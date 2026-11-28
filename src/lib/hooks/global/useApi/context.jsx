@@ -12,6 +12,7 @@ import { canSyncPendingWork, getPendingWork, hasPendingWork, syncPendingWork } f
 import { purgeLocalData } from "lib/logout/purge";
 import { notifyWorkKept, requestLogoutConfirmation } from "lib/logout/confirm";
 import { getSessionOwner, setSessionOwner } from "lib/logout/owner";
+import { getPushSubscription } from "lib/logout/push";
 
 const logger = createLogger("useApi");
 
@@ -281,10 +282,33 @@ export const useApiContext = () => {
         return run;
     };
 
+    // Tokens the server issued for a login the user then cancelled: they are
+    // never stored, so nothing else would ever revoke them. POST logout with
+    // that access token revokes its whole family. A failure is logged and
+    // does not change the outcome: the login stays cancelled.
+    const revokeCancelledLogin = async (accessToken) => {
+        if (!accessToken) {
+            logger.warning("login cancelled: no access token in the answer, nothing to revoke");
+            return;
+        }
+        try {
+            await getBaseApi()
+                .post("logout", {
+                    headers: { Authorization: `Bearer ${accessToken}` },
+                    timeout: LOGOUT_REQUEST_TIMEOUT_MS,
+                })
+                .json();
+            logger.info("login cancelled: the tokens issued for it are revoked");
+        } catch (error) {
+            logger.error("login cancelled: the tokens issued for it could not be revoked", error?.message);
+        }
+    };
+
     // Before a new session is committed: when the data on the device belongs
     // to another account, it is erased, after asking when part of it was not
-    // sent. Throws (loginCancelled) when the user keeps it.
-    const reconcileSessionOwner = async (userId) => {
+    // sent. Throws (loginCancelled) when the user keeps it, after revoking
+    // the tokens issued for the cancelled login.
+    const reconcileSessionOwner = async (userId, accessToken) => {
         if (purgePromiseRef.current) {
             await purgePromiseRef.current;
         }
@@ -298,6 +322,7 @@ export const useApiContext = () => {
             const answer = await requestLogoutConfirmation({ kind: "otherAccount", pending, owner });
             if (answer === "cancel") {
                 logger.info("login cancelled: the unsent work of another account stays on the device");
+                await revokeCancelledLogin(accessToken);
                 const error = new Error("Login cancelled: unsent work of another account is on this device");
                 error.apiCode = "local_work_other_account";
                 error.loginCancelled = true;
@@ -635,7 +660,7 @@ export const useApiContext = () => {
 
                 // Data left by another account goes before this one sees it
                 // (onLoginPersist reads the app's local stores).
-                await reconcileSessionOwner(mappedData.id);
+                await reconcileSessionOwner(mappedData.id, mappedData.accessToken);
 
                 const {
                     gst: currentGst,
@@ -737,7 +762,7 @@ export const useApiContext = () => {
                 if (data?.status === "consumed" && data?.access_token) {
                     // Data left by another account goes before this one sees it
                     // (onLoginPersist reads the app's local stores).
-                    await reconcileSessionOwner(data.userid);
+                    await reconcileSessionOwner(data.userid, data.access_token);
 
                     const {
                         gst: currentGst,
@@ -939,6 +964,29 @@ export const useApiContext = () => {
 
         if (requestOptions.signal?.aborted) {
             requestOptions.signal = AbortSignal.timeout(LOGOUT_REQUEST_TIMEOUT_MS);
+        }
+
+        // The server forgets the push subscription of this device while the
+        // session can still prove whose it is; purgeLocalData then cancels
+        // it in the browser. Neither may stop the logout.
+        let pushSubscription = null;
+        try {
+            pushSubscription = await getPushSubscription();
+        } catch (error) {
+            logger.error("logout: the push subscription of the device could not be read", error);
+        }
+        if (pushSubscription?.endpoint) {
+            try {
+                await getPrivateApi().delete("push/unsubscribe", {
+                    json: { endpoint: pushSubscription.endpoint },
+                    signal: requestOptions.signal,
+                });
+            } catch (error) {
+                // Offline or unknown to the server: once the browser cancels
+                // the subscription, the push service answers 404/410 and the
+                // server drops it on its next send.
+                logger.warning("logout: the server did not drop the push subscription of the device", error?.message);
+            }
         }
 
         // The client-side logout must ALWAYS succeed: clearing the local user

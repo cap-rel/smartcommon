@@ -154,7 +154,25 @@ beforeEach(async () => {
 afterEach(() => {
     appDb.close();
     delete window.confirm;
+    delete navigator.serviceWorker;
 });
+
+// A device subscribed to Web Push: navigator.serviceWorker as the browser
+// exposes it, reduced to what the logout reads.
+const subscribeDeviceToPush = (endpoint = "https://push.example/device-1") => {
+    const subscription = {
+        endpoint,
+        unsubscribe: vi.fn(async () => {
+            calls.push("browser unsubscribe");
+            return true;
+        }),
+    };
+    Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => subscription } }) },
+    });
+    return subscription;
+};
 
 describe("api.logout()", () => {
     it("drops the tokens and the account data, keeps device id and preferences", async () => {
@@ -168,6 +186,49 @@ describe("api.logout()", () => {
         expect(sessionStorage.length).toBe(0);
         expect(await appDb.interventions.count()).toBe(0);
         expect(getSessionOwner()).toBeNull();
+    });
+
+    it("drops the push subscription on the server while the session is valid, then in the browser", async () => {
+        const subscription = subscribeDeviceToPush();
+        const seen = [];
+        kyCtrl.responder = (method, url, options) => {
+            seen.push({ method, url, json: options?.json });
+            return success();
+        };
+        const { result } = renderHook(() => useApiContext());
+
+        await result.current.logout();
+
+        expect(calls).toEqual(["delete push/unsubscribe", "post logout", "browser unsubscribe"]);
+        expect(seen[0]).toEqual({ method: "delete", url: "push/unsubscribe", json: { endpoint: subscription.endpoint } });
+        expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it("cancels the push subscription in the browser even when the server cannot be reached", async () => {
+        const subscription = subscribeDeviceToPush();
+        kyCtrl.responder = () => {
+            throw new Error("network down");
+        };
+        const { result } = renderHook(() => useApiContext());
+
+        await result.current.logout();
+
+        expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
+        expect(blob(localStorage).user).toBeUndefined();
+    });
+
+    it("still logs out when the server does not know the push subscription", async () => {
+        const subscription = subscribeDeviceToPush();
+        kyCtrl.responder = (method, url) => (url === "push/unsubscribe"
+            ? { ok: false, status: 404, json: async () => ({ error: "Subscription not found" }) }
+            : success());
+        const { result } = renderHook(() => useApiContext());
+
+        await expect(result.current.logout()).resolves.toEqual({ ok: true });
+
+        expect(calls).toContain("post logout");
+        expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
+        expect(await appDb.interventions.count()).toBe(0);
     });
 
     it("still purges when the server cannot be reached", async () => {
@@ -337,6 +398,7 @@ describe("login over data left by an account", () => {
         await result.current.login({ login: "bob", password: "x", rememberMe: true });
 
         expect(handler).not.toHaveBeenCalled();
+        expect(calls).not.toContain("post logout");
         expect(await appDb.interventions.count()).toBe(0);
         expect(blob(localStorage).user).toMatchObject({ accessToken: "access-bob" });
         expect(getSessionOwner()).toEqual({ userId: "8", username: "bob" });
@@ -356,6 +418,71 @@ describe("login over data left by an account", () => {
         expect(blob(localStorage).user).toBeUndefined();
         expect(await appDb.interventions.count()).toBe(1);
         expect(getSessionOwner()).toEqual({ userId: "7", username: "alice" });
+    });
+
+    it("revokes the tokens issued for a login the user cancelled", async () => {
+        pendingCount = 2;
+        setLogoutConfirmHandler(async () => "cancel");
+        const seen = [];
+        kyCtrl.responder = (method, url, options) => {
+            seen.push({ method, url, authorization: options?.headers?.Authorization });
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({ id: 8, username: "bob", accessToken: "access-bob", refreshToken: "refresh-bob", expiresIn: 3600 }),
+            };
+        };
+        const { result } = renderHook(() => useApiContext());
+
+        await expect(result.current.login({ login: "bob", password: "x", rememberMe: true }))
+            .rejects.toMatchObject({ loginCancelled: true });
+
+        expect(seen.map(({ method, url }) => `${method} ${url}`)).toEqual(["post login", "post logout"]);
+        expect(seen[1].authorization).toBe("Bearer access-bob");
+        expect(blob(localStorage).user).toBeUndefined();
+    });
+
+    it("keeps the login cancelled when the issued tokens cannot be revoked", async () => {
+        pendingCount = 2;
+        setLogoutConfirmHandler(async () => "cancel");
+        kyCtrl.responder = (method, url) => {
+            if (url === "logout") {
+                throw new Error("network down");
+            }
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({ id: 8, username: "bob", accessToken: "access-bob", refreshToken: "refresh-bob", expiresIn: 3600 }),
+            };
+        };
+        const { result } = renderHook(() => useApiContext());
+
+        await expect(result.current.login({ login: "bob", password: "x", rememberMe: true }))
+            .rejects.toMatchObject({ loginCancelled: true });
+
+        expect(calls).toContain("post logout");
+        expect(blob(localStorage).user).toBeUndefined();
+        expect(await appDb.interventions.count()).toBe(1);
+    });
+
+    it("revokes the tokens of a cancelled QR code login too", async () => {
+        pendingCount = 2;
+        setLogoutConfirmHandler(async () => "cancel");
+        const seen = [];
+        kyCtrl.responder = (method, url, options) => {
+            seen.push({ url, authorization: options?.headers?.Authorization });
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({ status: "consumed", access_token: "access-bob", refresh_token: "refresh-bob", expires_in: 3600, userid: 8, user: "bob", entity: 1 }),
+            };
+        };
+        const { result } = renderHook(() => useApiContext());
+
+        await expect(result.current.pollQrPair("pairing-1", "claim-1")).rejects.toMatchObject({ loginCancelled: true });
+
+        expect(seen.map(({ url }) => url)).toEqual(["qr-pair/pairing-1/poll", "logout"]);
+        expect(seen[1].authorization).toBe("Bearer access-bob");
     });
 
     it("erases another account's data before onLoginPersist reads it, on a QR code login too", async () => {

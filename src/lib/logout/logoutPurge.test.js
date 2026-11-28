@@ -203,6 +203,36 @@ describe("purgeLocalData", () => {
         expect(gst.unset).not.toHaveBeenCalledWith("publicSettings");
     });
 
+    it("cancels the push subscription of the device, unsent work kept or not", async () => {
+        for (const keepPending of [false, true]) {
+            seedStorage();
+            const subscription = { endpoint: "https://push.example/device-1", unsubscribe: vi.fn(async () => true) };
+            vi.stubGlobal("navigator", {
+                serviceWorker: { getRegistration: async () => ({ pushManager: { getSubscription: async () => subscription } }) },
+            });
+
+            const result = await purgeLocalData({ keepPending, reason: "test" });
+
+            expect(result.ok).toBe(true);
+            expect(subscription.unsubscribe).toHaveBeenCalledTimes(1);
+        }
+    });
+
+    it("reports a push subscription the browser refuses to cancel, and purges the rest", async () => {
+        seedStorage();
+        vi.stubGlobal("navigator", {
+            serviceWorker: {
+                getRegistration: async () => ({ pushManager: { getSubscription: async () => ({ unsubscribe: async () => false }) } }),
+            },
+        });
+
+        const result = await purgeLocalData({ reason: "test" });
+
+        expect(result.errors.map((e) => e.step)).toEqual(["push"]);
+        expect(JSON.parse(localStorage.getItem("global")).user).toBeUndefined();
+        expect(getSessionOwner()).toBeNull();
+    });
+
     it("never throws: a failing step is logged and reported, the others still run", async () => {
         seedStorage();
         registerLogoutPurge({ id: "app", databases: [{ not: "a database" }], localStorageKeys: [/^app\./] });

@@ -12,6 +12,7 @@ import { createLogger } from "lib/utils/functions/consoleLogs";
 
 import { clearSessionOwner } from "./owner";
 import { BUILTIN_DATABASES } from "./pendingWork";
+import { cancelBrowserPushSubscription } from "./push";
 import { getLogoutEntries, getSyncDatabaseNames } from "./registry";
 
 const logger = createLogger("logout");
@@ -160,8 +161,10 @@ const purgeLocalStorageKeys = (patterns) => {
 /**
  * Erases the account data left on the device.
  *
- * Always: the signed-in user (tokens, profile), sessionStorage and the
- * runtime caches of CacheStorage. Unless `keepPending`: the smartcommon
+ * Always: the signed-in user (tokens, profile), sessionStorage, the
+ * runtime caches of CacheStorage and the Web Push subscription of the device
+ * (the notifications of the account must not reach whoever uses the device
+ * next). Unless `keepPending`: the smartcommon
  * queues (uploads, sync engine, feedback), the databases, storage keys and
  * global state paths declared with registerLogoutPurge, and the session owner
  * marker. `keepPending` is for a session that ended by itself while work was
@@ -199,6 +202,8 @@ export const purgeLocalData = async ({ gst = null, keepPending = false, reason =
     ));
 
     await step("caches", () => purgeRuntimeCaches(entries.flatMap((entry) => entry.keepCaches)));
+
+    await step("push", cancelBrowserPushSubscription);
 
     if (!keepPending) {
         for (const entry of entries) {
