@@ -8,6 +8,11 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## Prochaine version
+
+Stop the next account on a shared device from receiving the notifications of the previous one
+Revoke the tokens of a login cancelled to keep another account's unsent work
+
 ## [1.0.406] - 2026-11-25
 
 Navigate with a query string through useNavigation: nav.query({ page: 2 }).to("/list")
