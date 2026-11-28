@@ -76,6 +76,15 @@ Conversion :
   masquées. Dans ce mode, éditer une unité >= minute annule le résidu de
   secondes pré-existant (le user ne voit/contrôle que des minutes
   entières).
+- **`showDays={false}`** : la colonne et la cellule "Jours" sont masquées.
+  La colonne des heures reste 0-23 ; la cellule affiche toutes les heures
+  de la valeur (26 pour 1 jour 2 h), et choisir une heure remplace ces
+  heures (le jour est perdu).
+- **`minuteStep`** : la colonne des minutes ne propose qu'une minute sur
+  `minuteStep` (15 : 0, 15, 30, 45). Une valeur entre deux pas (1 h 10)
+  est affichée telle quelle, sans minute sélectionnée, et gardée tant que
+  les minutes ne sont pas choisies à nouveau. Saisie en heures et quarts
+  d'heure : `showSeconds={false} showDays={false} minuteStep={15}`.
 
 ## Validation
 
@@ -124,6 +133,8 @@ Plus les slots `<Label>` standards (label, requiredStar, help, errors).
 | `max` | number | - | secondes maximum (validation) ; borne aussi la colonne Jours si `maxDays` absent |
 | `maxDays` | number | dérivé de `max`, sinon 99 | borne haute de la colonne Jours (la valeur 0 est toujours incluse) |
 | `showSeconds` | bool | `true` | affiche/masque la colonne et la cellule Secondes |
+| `showDays` | bool | `true` | affiche/masque la colonne et la cellule Jours |
+| `minuteStep` | number | `1` | pas de la colonne des minutes, de 1 à 30 (15 : 0, 15, 30, 45) ; une valeur invalide revient à 1 |
 | `disabled` / `readOnly` | bool | - | empêche l'ouverture du panneau |
 | `label` / `help` / `icon` / `prefix` / `suffix` | - | - | passés à `<Label>` |
 

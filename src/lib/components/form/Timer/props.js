@@ -18,6 +18,12 @@ export const propTypes = {
     max: PropTypes.number,
 
     showSeconds: PropTypes.bool,
+    // false hides the days column: the hours then count every hour of the
+    // value (24 and over for a day or more).
+    showDays: PropTypes.bool,
+    // Minutes offered by the wheel, every minuteStep minutes (1 to 30, e.g.
+    // 15 for 0, 15, 30, 45). A value between two steps is shown as is.
+    minuteStep: PropTypes.number,
     maxDays: PropTypes.number,
 
     name: PropTypes.string,

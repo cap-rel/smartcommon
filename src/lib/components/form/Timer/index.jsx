@@ -24,6 +24,8 @@ export const Timer = (props) => {
         max,
 
         showSeconds = true,
+        showDays = true,
+        minuteStep = 1,
         maxDays,
         labels: userLabels = {},
     } = variantProps;
@@ -59,10 +61,23 @@ export const Timer = (props) => {
     };
 
     // Visible columns, in fixed order. The seconds column is dropped when
-    // showSeconds is false (matches the closed-display behaviour).
+    // showSeconds is false, the days column when showDays is false (matches
+    // the closed-display behaviour).
     const visibleUnits = ["days", "hours", "minutes", "seconds"].filter(
-        (key) => key !== "seconds" || showSeconds
+        (key) => (key !== "seconds" || showSeconds) && (key !== "days" || showDays)
     );
+
+    // Minutes offered by the wheel: every minute, or every minuteStep minutes
+    // (15: 0, 15, 30, 45). A value between two steps is still shown as is,
+    // and kept until the minutes are picked again.
+    const step = Number.isInteger(minuteStep) && minuteStep >= 1 && minuteStep <= 30 ? minuteStep : 1;
+
+    // Number shown for a unit. Without the days column, the hours are the
+    // whole hours of the value: a value of a day or more shows 24 h and over
+    // rather than losing its days.
+    const unitNumber = (seconds, unitKey) => (unitKey === "hours" && !showDays)
+        ? Math.floor(seconds / units.hours.seconds)
+        : secsToDuration(seconds)[unitKey];
 
     // Days range cannot realistically span 0..9999 in a scroll wheel. Cap it
     // to maxDays when provided, else derive from `max` (in seconds), else 99.
@@ -72,7 +87,7 @@ export const Timer = (props) => {
     const ranges = {
         days: Array.from({ length: daysMax + 1 }, (_, n) => n),
         hours: Array.from({ length: 24 }, (_, n) => n),
-        minutes: Array.from({ length: 60 }, (_, n) => n),
+        minutes: Array.from({ length: Math.ceil(60 / step) }, (_, n) => n * step),
         seconds: Array.from({ length: 60 }, (_, n) => n),
     };
 
@@ -83,10 +98,10 @@ export const Timer = (props) => {
 
     const interactive = !disabled && !readOnly && !isFormSubmitting;
 
-    const formatUnit = (number) => `0${number}`.slice(-2);
+    const formatUnit = (number) => String(number).padStart(2, "0");
 
     const displayValue = (unitKey) => {
-        const raw = secsToDuration(safeCurrentValue)[unitKey];
+        const raw = unitNumber(safeCurrentValue, unitKey);
         return unitKey === "days" ? raw : formatUnit(raw);
     };
 
@@ -103,7 +118,7 @@ export const Timer = (props) => {
             const baseValue = (!showSeconds && unitKey !== "seconds")
                 ? safeCurrentValue - secsToDuration(safeCurrentValue).seconds
                 : safeCurrentValue;
-            const unitLastValue = secsToDuration(baseValue)[unitKey] * unit.seconds;
+            const unitLastValue = unitNumber(baseValue, unitKey) * unit.seconds;
             const newValue = baseValue - unitLastValue + numberValue * unit.seconds;
             setValue(newValue);
         }
@@ -221,7 +236,7 @@ export const Timer = (props) => {
                             }))}
                         >
                             {visibleUnits.map((unitKey) => {
-                                const selectedNumber = secsToDuration(safeCurrentValue)[unitKey];
+                                const selectedNumber = unitNumber(safeCurrentValue, unitKey);
                                 return (
                                     <div
                                         key={unitKey}
