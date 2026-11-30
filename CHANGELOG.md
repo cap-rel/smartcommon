@@ -8,10 +8,11 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
-## Prochaine version
+## [1.0.410] - 2026-11-30
 
 Stop the next account on a shared device from receiving the notifications of the previous one
 Revoke the tokens of a login cancelled to keep another account's unsent work
+Stay signed in when the access token expires, with one token rotation instead of two
 
 ## [1.0.406] - 2026-11-25
 
