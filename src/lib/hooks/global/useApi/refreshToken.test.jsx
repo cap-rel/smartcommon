@@ -42,22 +42,33 @@ const { kyCtrl, gstState, libConfigState } = vi.hoisted(() => ({
 // Faithful-enough ky mock: each instance carries its own beforeRequest hook
 // list; extend() concatenates. Calling the instance runs every beforeRequest
 // hook in order (so the proactive-expiry refresh really runs), then hands off
-// to the controllable responder, which receives (method, url, options) - the
-// options still carry the Authorization header refresh() set.
+// to the controllable responder, which receives (method, url, options, headers):
+// options carry the Authorization header refresh() set, headers the ones the
+// beforeRequest hooks set on the request. afterResponse hooks then run, and a
+// value one returns (a retry) replaces the response, as in ky.
 vi.mock("ky", () => {
-    const buildInstance = (beforeHooks) => {
+    const buildInstance = (beforeHooks, afterHooks) => {
         const run = (method, url, options = {}) => {
             const responsePromise = (async () => {
+                const headers = {};
                 const request = {
                     method: method.toUpperCase(),
                     url: (libConfigState.api.prefixUrl ?? "") + url,
-                    headers: { set: () => {} },
+                    headers: { set: (name, value) => { headers[name] = value; } },
                 };
-                const state = {};
+                // ky hands every hook of one request the same context object.
+                const hookOptions = { ...options, context: options.context ?? {} };
                 for (const hook of beforeHooks) {
-                    await hook(request, { ...options }, state);
+                    await hook(request, hookOptions);
                 }
-                return kyCtrl.responder(method, url, options);
+                const response = kyCtrl.responder(method, url, options, headers);
+                for (const hook of afterHooks) {
+                    const replaced = await hook(request, hookOptions, response);
+                    if (replaced !== undefined) {
+                        return replaced;
+                    }
+                }
+                return response;
             })();
             responsePromise.json = async () => {
                 const response = await responsePromise;
@@ -70,12 +81,18 @@ vi.mock("ky", () => {
             inst[m] = (url, options) => run(m, url, options);
         }
         inst.extend = (config) =>
-            buildInstance([...beforeHooks, ...(config?.hooks?.beforeRequest ?? [])]);
+            buildInstance(
+                [...beforeHooks, ...(config?.hooks?.beforeRequest ?? [])],
+                [...afterHooks, ...(config?.hooks?.afterResponse ?? [])]
+            );
         return inst;
     };
     return {
         default: {
-            create: (config) => buildInstance([...(config?.hooks?.beforeRequest ?? [])]),
+            create: (config) => buildInstance(
+                [...(config?.hooks?.beforeRequest ?? [])],
+                [...(config?.hooks?.afterResponse ?? [])]
+            ),
         },
     };
 });
@@ -169,6 +186,68 @@ describe("useApi - refresh token rotation (replay guard)", () => {
         });
 
         expect(refreshAuths).toEqual(["Bearer RT0"]);
+    });
+});
+
+// Server side of a fixed access token lifetime: an expired access token gets
+// a 401, as smartauth's check() answers. Records every Authorization header a
+// non-refresh request carried and every refresh token presented to /refresh.
+const makeExpiringServer = () => {
+    const refreshAuths = [];
+    const requestAuths = [];
+    const responder = (method, url, options, headers) => {
+        if (url === "refresh") {
+            refreshAuths.push(options?.headers?.Authorization);
+            const issued = refreshAuths.length;
+            return {
+                ok: true,
+                status: 200,
+                json: async () => ({
+                    accessToken: `AT${issued}`,
+                    refreshToken: `RT${issued}`,
+                    expiresIn: 3600,
+                }),
+            };
+        }
+        requestAuths.push(headers?.Authorization);
+        if (headers?.Authorization === "Bearer AT0") {
+            return { ok: false, status: 401, json: async () => ({ error: "Token expired" }) };
+        }
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    };
+    return { responder, refreshAuths, requestAuths };
+};
+
+describe("useApi - access token sent after a refresh", () => {
+    it("sends the access token the proactive refresh just issued, with a single rotation", async () => {
+        const server = makeExpiringServer();
+        kyCtrl.responder = server.responder;
+        const { result } = renderHook(() => useApiContext());
+
+        await act(async () => {
+            await result.current.get("a");
+        });
+
+        // The expired AT0 must not leave: it earned a 401 and a second /refresh.
+        expect(server.requestAuths).toEqual(["Bearer AT1"]);
+        expect(server.refreshAuths).toEqual(["Bearer RT0"]);
+    });
+
+    it("retries a 401 with the access token the reactive refresh issued", async () => {
+        const server = makeExpiringServer();
+        kyCtrl.responder = server.responder;
+        // Not expired for the client (clock skew, server-side revocation):
+        // only the server's 401 triggers the refresh.
+        gstState.values.user.tokenExpiry = Math.floor(Date.now() / 1000) + 3600;
+        const { result } = renderHook(() => useApiContext());
+
+        await act(async () => {
+            await result.current.get("a");
+        });
+
+        expect(server.requestAuths).toEqual(["Bearer AT0", "Bearer AT1"]);
+        expect(server.refreshAuths).toEqual(["Bearer RT0"]);
+        expect(gstState.unset).not.toHaveBeenCalledWith("user");
     });
 });
 

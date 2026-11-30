@@ -581,6 +581,11 @@ export const useApiContext = () => {
                         ...mappedData,
                         tokenExpiry: floor(Date.now() / 1000) + mappedData.expiresIn
                     });
+
+                    // valuesRef lags one render behind the set above: the
+                    // request waiting on this refresh takes the new access
+                    // token from here.
+                    return mappedData.accessToken ?? null;
                 })
                 .catch((error) => {
                     // Only a definitive refusal ends the session. A 503 (the
@@ -846,13 +851,24 @@ export const useApiContext = () => {
                         // ky 1.x passes no mutable per-request "state" 3rd arg to
                         // beforeRequest; options.context is the supported channel,
                         // same as the 401 path in afterResponse below.
+                        //
+                        // The token a refresh issued is carried in the context
+                        // (ctx.freshAccessToken): valuesRef only sees it on the
+                        // next render, and sending the expired one earned a 401,
+                        // a second rotation, and an eject when the retry still
+                        // read the stale value.
                         const ctx = options.context ?? {};
-                        if (floor(Date.now() / 1000) > currentTokenExpiry && !ctx.refreshedOnExpiry) {
+                        let accessToken = ctx.freshAccessToken ?? currentAccessToken;
+                        if (!ctx.freshAccessToken && floor(Date.now() / 1000) > currentTokenExpiry && !ctx.refreshedOnExpiry) {
                             ctx.refreshedOnExpiry = true;
-                            await refresh();
+                            const fresh = await refresh();
+                            if (fresh) {
+                                ctx.freshAccessToken = fresh;
+                                accessToken = fresh;
+                            }
                         }
 
-                        request.headers.set("Authorization", `Bearer ${currentAccessToken}`);
+                        request.headers.set("Authorization", `Bearer ${accessToken}`);
                         request.headers.set("X-DEVICEID", currentDeviceId);
                     }
                 ],
@@ -872,7 +888,10 @@ export const useApiContext = () => {
 
                             state.hasRetried = true;
                             try {
-                                await refresh();
+                                const fresh = await refresh();
+                                if (fresh) {
+                                    state.freshAccessToken = fresh;
+                                }
 
                                 // Rebuild the relative route from the request
                                 // PATH, not by string-replacing the prefix on the
