@@ -176,4 +176,33 @@ describe("useBarcodeScanner", () => {
 
         expect(onScan).toHaveBeenCalledWith("1234");
     });
+
+    it("keeps the code typed so far when the caller re-renders with a new onScan", () => {
+        // A page usually hands a new callback on every render: a re-render in
+        // the middle of a scan must neither lose the start of the code nor
+        // call a stale callback.
+        const first = vi.fn();
+        const latest = vi.fn();
+        const { rerender } = renderHook(({ onScan }) => useBarcodeScanner({ onScan }), {
+            initialProps: { onScan: first },
+        });
+
+        act(() => {
+            for (const c of "376012") {
+                advanceNow(10);
+                fireKey(c);
+            }
+        });
+        rerender({ onScan: latest });
+        act(() => {
+            for (const c of "3450001") {
+                advanceNow(10);
+                fireKey(c);
+            }
+            fireKey("Enter");
+        });
+
+        expect(first).not.toHaveBeenCalled();
+        expect(latest).toHaveBeenCalledWith("3760123450001");
+    });
 });

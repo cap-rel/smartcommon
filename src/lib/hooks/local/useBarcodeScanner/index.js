@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
 
 const CHAR_INTERVAL_MS = 50;
 const MIN_BARCODE_LENGTH = 4;
@@ -11,6 +11,12 @@ const MIN_BARCODE_LENGTH = 4;
  * and finish with Enter. Slow input (humans typing) is filtered out, as are
  * events originating from form fields.
  *
+ * The keyboard listener is attached once per `enabled` change, never on a new
+ * `onScan`: a page usually hands a new callback on every render, and
+ * re-attaching the listener emptied the characters typed so far, so a
+ * re-render in the middle of a scan lost the start of the code. The latest
+ * `onScan` is read through a ref when the code is complete.
+ *
  * @param {object} options
  * @param {function} options.onScan - Called when a barcode is detected: (barcode: string) => void
  * @param {boolean} [options.enabled=true] - Whether scanning is active
@@ -19,15 +25,11 @@ export const useBarcodeScanner = ({ onScan, enabled = true }) => {
     const bufferRef = useRef("");
     const lastKeyTimeRef = useRef(0);
     const timerRef = useRef(null);
+    const onScanRef = useRef(onScan);
 
-    const handleBarcode = useCallback(
-        (barcode) => {
-            if (barcode.length >= MIN_BARCODE_LENGTH && onScan) {
-                onScan(barcode);
-            }
-        },
-        [onScan]
-    );
+    useEffect(() => {
+        onScanRef.current = onScan;
+    }, [onScan]);
 
     useEffect(() => {
         if (!enabled) return;
@@ -52,7 +54,9 @@ export const useBarcodeScanner = ({ onScan, enabled = true }) => {
                 // keeps its default action (a focused button, a link).
                 if (barcode.length >= MIN_BARCODE_LENGTH) {
                     e.preventDefault();
-                    handleBarcode(barcode);
+                    if (onScanRef.current) {
+                        onScanRef.current(barcode);
+                    }
                 }
                 return;
             }
@@ -90,5 +94,5 @@ export const useBarcodeScanner = ({ onScan, enabled = true }) => {
             }
             bufferRef.current = "";
         };
-    }, [enabled, handleBarcode]);
+    }, [enabled]);
 };
