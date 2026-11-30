@@ -8,8 +8,9 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
-## [1.0.410] - 2026-11-30
+## [1.0.412] - 2026-11-30
 
+Keep a barcode scan whole when the page re-renders while the scanner types it
 Stop the next account on a shared device from receiving the notifications of the previous one
 Revoke the tokens of a login cancelled to keep another account's unsent work
 Stay signed in when the access token expires, with one token rotation instead of two
