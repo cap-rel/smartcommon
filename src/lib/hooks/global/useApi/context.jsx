@@ -484,6 +484,10 @@ export const useApiContext = () => {
                             // sends one; fall back to body.error (smartAuth sometimes
                             // puts a code string there, e.g. "pairing_not_claimable").
                             error.apiCode = body?.code ?? body?.error;
+                            // The whole body too, for a consumer that needs more
+                            // than the code: the QR pair flow reads the status
+                            // of the pairing a 409 pairing_not_claimable reports.
+                            error.apiBody = body;
                         } catch {
                             // Response may not be JSON, leave the fields undefined.
                         }

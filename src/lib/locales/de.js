@@ -223,6 +223,7 @@ export const de = {
         pairingCancelled: "Pairing wurde am Computer abgebrochen.",
         pairingTimeout: "Zeitüberschreitung, bitte erneut versuchen.",
         pairingAlreadyClaimed: "Dieser QR code wurde bereits verwendet. Fordern Sie einen neuen am Computer an.",
+        pairingDeviceHasSession: "Dieses Gerät hat noch eine Sitzung dieses Kontos. Widerrufen Sie sie im SmartAuth-Reiter der Benutzerkarte und erzeugen Sie dann einen neuen QR code.",
         pairingNotFound: "Dieser QR code ist nicht mehr gültig. Fordern Sie einen neuen am Computer an.",
         rateLimited: "Zu viele Versuche. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
         requiredField: "Dieses Feld ist erforderlich.",
