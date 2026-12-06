@@ -30,7 +30,6 @@
     "build-storybook:debug": "SB_NOMIN=1 storybook build"
   },
   "dependencies": {
-    "@uiw/react-md-editor": "^4.0.5",
     "browser-image-compression": "^2.0.2",
     "dompurify": "^3.5.1",
     "framer-motion": "^12.23.18",
