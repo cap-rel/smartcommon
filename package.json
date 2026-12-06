@@ -85,7 +85,7 @@
     "eslint-plugin-storybook": "^9.1.13",
     "fake-indexeddb": "^6.2.5",
     "globals": "^15.14.0",
-    "happy-dom": "^20.3.2",
+    "happy-dom": "^21.0.4",
     "i18next": "^24.2.2",
     "jsdom": "^27.4.0",
     "oxlint": "1.87.0",
