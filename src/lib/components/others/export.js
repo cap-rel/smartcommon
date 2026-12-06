@@ -10,6 +10,8 @@ export * from "./DeviceIdentificationComponent";
 export * from "./DevicePicker";
 export * from "./Dropdown";
 export * from "./Feedback";
+// Hooks live outside the component file so it stays a Fast Refresh boundary.
+export { useFeedback } from "./Feedback/useFeedback";
 export * from "./KeyboardStickyAction";
 export * from "./LazyLink";
 export * from "./LoginComponent";

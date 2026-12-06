@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useContext } from "react";
 import { render, renderHook, screen, act } from "@testing-library/react";
 
-import { ViewportProvider, detectAutoViewport } from "./index";
+import { ViewportProvider } from "./index";
+import { detectAutoViewport } from "./detectAutoViewport";
 import { DualShell } from "./DualShell";
 import {
     ViewportContext,

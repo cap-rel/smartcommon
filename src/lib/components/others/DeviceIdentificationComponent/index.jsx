@@ -5,7 +5,7 @@ import { MdDevices } from "react-icons/md";
 import { useApi } from "lib/hooks";
 import { useComponentLabels } from "lib/hooks/local/useComponentLabels";
 import { Input, Button, Checker } from "lib/components";
-import { detectAutoViewport } from "lib/components/app/ViewportProvider";
+import { detectAutoViewport } from "lib/components/app/ViewportProvider/detectAutoViewport";
 import { ViewportContext } from "lib/components/app/ViewportProvider/context";
 import { twMerge } from "lib/utils";
 

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, useContext } from "r
 import { MdSmartphone, MdTablet, MdLaptop, MdDesktopWindows } from "react-icons/md";
 
 import { Input, Button, Select, Checker } from "lib/components";
-import { detectAutoViewport } from "lib/components/app/ViewportProvider";
+import { detectAutoViewport } from "lib/components/app/ViewportProvider/detectAutoViewport";
 import { ViewportContext } from "lib/components/app/ViewportProvider/context";
 import { twMerge } from "lib/utils";
 
