@@ -8,6 +8,12 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.414] - 2026-12-06
+
+Get the DOMPurify and lodash security fixes, now required by smartcommon
+Install smartcommon without the unused react-md-editor package
+Use i18next-http-backend 4 alongside smartcommon
+
 ## [1.0.413] - 2026-12-06
 
 Place PhotoAnnotator markers on the photo itself, so they stay put on any screen and in PDFs
