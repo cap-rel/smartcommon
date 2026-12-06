@@ -255,6 +255,101 @@ describe("PhotoAnnotator - list interactions", () => {
     });
 });
 
+// happy-dom has no layout engine: every box measures zero. These give the
+// picture a letterboxed place inside its box, as on a phone where a landscape
+// photo leaves black bands above and below it.
+const BOX_RECT = { left: 0, top: 0, width: 400, height: 400 };
+const PICTURE_RECT = { left: 0, top: 100, width: 400, height: 200 };
+
+const rectOf = ({ left, top, width, height }) => ({
+    left, top, width, height,
+    right: left + width, bottom: top + height, x: left, y: top,
+    toJSON: () => ({}),
+});
+
+const layOut = (img, picture, box) => {
+    img.getBoundingClientRect = () => rectOf(picture);
+    img.parentElement.getBoundingClientRect = () => rectOf(box);
+    for (const [prop, value] of Object.entries({
+        offsetLeft: picture.left - box.left,
+        offsetTop: picture.top - box.top,
+        offsetWidth: picture.width,
+        offsetHeight: picture.height,
+    })) {
+        Object.defineProperty(img, prop, { configurable: true, get: () => value });
+    }
+};
+
+describe("PhotoAnnotator - coordinates are relative to the picture", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+        vi.clearAllMocks();
+    });
+
+    it("places a long-pressed marker in percent of the picture, not of the black bands around it", async () => {
+        const onCreate = vi.fn(async (staged) => staged);
+        render(
+            <PhotoAnnotator
+                src="https://example.com/photo.jpg"
+                initialAnnotations={[]}
+                annotationTypes={{ note: noteType }}
+                onCreate={onCreate}
+                longPressMs={100}
+            />
+        );
+        const img = document.querySelector("img");
+        layOut(img, PICTURE_RECT, BOX_RECT);
+
+        // A quarter across, a quarter down the picture (100px band above it).
+        fireEvent.pointerDown(img, { clientX: 100, clientY: 150, pointerType: "mouse", button: 0 });
+        act(() => { vi.advanceTimersByTime(150); });
+        fireEvent.click(screen.getByText("save-note"));
+        await act(async () => { await Promise.resolve(); });
+
+        expect(onCreate).toHaveBeenCalledTimes(1);
+        const staged = onCreate.mock.calls[0][0];
+        expect(staged.x).toBeCloseTo(25);
+        expect(staged.y).toBeCloseTo(25);
+    });
+
+    it("lays the marker overlay exactly over the loaded picture", () => {
+        renderAnnotator({
+            annotations: [{ id: "a", type: "note", x: 25, y: 25, payload: {} }],
+        });
+        const img = document.querySelector("img");
+        const overlay = screen.getByTestId("photo-annotator-overlay");
+        expect(overlay.className).toContain("inset-0");
+
+        layOut(img, PICTURE_RECT, BOX_RECT);
+        fireEvent.load(img);
+
+        expect(overlay.className).not.toContain("inset-0");
+        expect(overlay.style.left).toBe("0px");
+        expect(overlay.style.top).toBe("100px");
+        expect(overlay.style.width).toBe("400px");
+        expect(overlay.style.height).toBe("200px");
+        expect(screen.getByTestId("marker-a").closest("button").parentElement).toBe(overlay);
+    });
+
+    it("ignores a long press before the picture has a size", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        renderAnnotator({
+            annotationTypes: { note: noteType, product: productType },
+            longPressMs: 100,
+        });
+        const img = document.querySelector("img");
+        fireEvent.pointerDown(img, { clientX: 100, clientY: 100, pointerType: "mouse", button: 0 });
+        act(() => { vi.advanceTimersByTime(150); });
+
+        expect(screen.queryByText(/Annotation type/i)).toBeNull();
+        expect(warn.mock.calls.flat().some((arg) => typeof arg === "string" && arg.includes("no size yet"))).toBe(true);
+        warn.mockRestore();
+    });
+});
+
 describe("PhotoAnnotator - background long press", () => {
     beforeEach(() => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -271,6 +366,7 @@ describe("PhotoAnnotator - background long press", () => {
         });
 
         const img = document.querySelector("img");
+        layOut(img, PICTURE_RECT, BOX_RECT);
         fireEvent.pointerDown(img, {
             clientX: 100,
             clientY: 100,
