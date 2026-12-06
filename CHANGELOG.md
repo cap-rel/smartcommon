@@ -8,6 +8,10 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.413] - 2026-12-06
+
+Place PhotoAnnotator markers on the photo itself, so they stay put on any screen and in PDFs
+
 ## [1.0.412] - 2026-11-30
 
 Keep a barcode scan whole when the page re-renders while the scanner types it
