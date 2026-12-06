@@ -44,6 +44,6 @@ export default {
 
 import { Default as Def, CustomEntries as Ce, French as Fr } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const CustomEntries = { tags: ["!dev"], ...Ce };
-export const French = { tags: ["!dev"], ...Fr };
+export const Default = { ...Def, tags: ["!dev"] };
+export const CustomEntries = { ...Ce, tags: ["!dev"] };
+export const French = { ...Fr, tags: ["!dev"] };

@@ -38,6 +38,6 @@ export default {
 
 import { Default as Def, NoSelection as Ns, Interactive as Int } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const NoSelection = { tags: ["!dev"], ...Ns };
-export const Interactive = { tags: ["!dev"], ...Int };
+export const Default = { ...Def, tags: ["!dev"] };
+export const NoSelection = { ...Ns, tags: ["!dev"] };
+export const Interactive = { ...Int, tags: ["!dev"] };

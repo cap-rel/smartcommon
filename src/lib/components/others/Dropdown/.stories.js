@@ -42,6 +42,6 @@ export default {
 
 import { Default as Def, RenderTrigger as Rt, TextTrigger as Tt } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const RenderTrigger = { tags: ["!dev"], ...Rt };
-export const TextTrigger = { tags: ["!dev"], ...Tt };
+export const Default = { ...Def, tags: ["!dev"] };
+export const RenderTrigger = { ...Rt, tags: ["!dev"] };
+export const TextTrigger = { ...Tt, tags: ["!dev"] };

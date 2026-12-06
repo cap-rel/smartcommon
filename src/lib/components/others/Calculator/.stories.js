@@ -32,7 +32,7 @@ export default {
 
 import { Default as Def, Compact as Cmp } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const Compact = { tags: ["!dev"], ...Cmp };
+export const Default = { ...Def, tags: ["!dev"] };
+export const Compact = { ...Cmp, tags: ["!dev"] };
 
 export { Calculator } from "./stories";

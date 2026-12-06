@@ -52,8 +52,8 @@ import {
     RightSidebar as Rs,
 } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const MultipleTypes = { tags: ["!dev"], ...Mt };
-export const ReadOnly = { tags: ["!dev"], ...Ro };
-export const RightSidebar = { tags: ["!dev"], ...Rs };
+export const Default = { ...Def, tags: ["!dev"] };
+export const MultipleTypes = { ...Mt, tags: ["!dev"] };
+export const ReadOnly = { ...Ro, tags: ["!dev"] };
+export const RightSidebar = { ...Rs, tags: ["!dev"] };
 

@@ -44,6 +44,6 @@ export default {
 
 import { Default as Def, Collapsed as Col, Controlled as Ctl } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const Collapsed = { tags: ["!dev"], ...Col };
-export const Controlled = { tags: ["!dev"], ...Ctl };
+export const Default = { ...Def, tags: ["!dev"] };
+export const Collapsed = { ...Col, tags: ["!dev"] };
+export const Controlled = { ...Ctl, tags: ["!dev"] };

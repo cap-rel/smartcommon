@@ -39,7 +39,7 @@ import {
     WithDeviceOptions as Wdo,
 } from "./stories";
 
-export const NoDeviceOptions = { tags: ["!dev"], ...Ndo };
-export const WithDeviceOptions = { tags: ["!dev"], ...Wdo };
+export const NoDeviceOptions = { ...Ndo, tags: ["!dev"] };
+export const WithDeviceOptions = { ...Wdo, tags: ["!dev"] };
 
 export { DeviceIdentificationComponent } from "./stories";
