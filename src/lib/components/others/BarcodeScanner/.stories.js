@@ -35,7 +35,7 @@ export default {
 
 import { Default as Def, Continuous as Cont } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const Continuous = { tags: ["!dev"], ...Cont };
+export const Default = { ...Def, tags: ["!dev"] };
+export const Continuous = { ...Cont, tags: ["!dev"] };
 
 export { BarcodeScanner } from "./stories";

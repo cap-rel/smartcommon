@@ -78,4 +78,3 @@ FeedbackButton.propTypes = propTypes;
 FeedbackButton.defaultProps = defaultProps;
 
 export { FeedbackModal } from "./FeedbackModal";
-export { useFeedback } from "./useFeedback";

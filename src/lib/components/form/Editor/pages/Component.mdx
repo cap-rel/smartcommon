@@ -56,12 +56,14 @@ nom, reste accepté).
   Markdown brut.
 - Pas d'auto-resize de la textarea.
 - DOMPurify config non exposée via props.
+- Aperçu en styles de base (titres, listes, liens, citations, code) :
+  pour une typographie plus riche, surcharger `htmlProps.className`.
 
 ## Alternative WYSIWYG
 
-`@uiw/react-md-editor` est déjà dans les deps mais non utilisé
-activement (bloc commenté en bas du fichier `index.jsx`). À ressortir
-si besoin d'un éditeur plus complet.
+`@uiw/react-md-editor` est une piste pour un éditeur plus complet. Ce
+n'est pas une dépendance de smartcommon : l'application qui en a besoin
+l'installe elle-même.
 
 ## Voir aussi
 

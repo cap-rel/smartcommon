@@ -39,7 +39,7 @@ import {
     WithExisting as Wex,
 } from "./stories";
 
-export const Empty = { tags: ["!dev"], ...Emp };
-export const WithExisting = { tags: ["!dev"], ...Wex };
+export const Empty = { ...Emp, tags: ["!dev"] };
+export const WithExisting = { ...Wex, tags: ["!dev"] };
 
 export { DevicePicker } from "./stories";

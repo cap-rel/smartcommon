@@ -44,6 +44,6 @@ export default {
 
 import { Default as Def, WithBreadcrumb as Wb, WithoutUserMenu as Wum } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const WithBreadcrumb = { tags: ["!dev"], ...Wb };
-export const WithoutUserMenu = { tags: ["!dev"], ...Wum };
+export const Default = { ...Def, tags: ["!dev"] };
+export const WithBreadcrumb = { ...Wb, tags: ["!dev"] };
+export const WithoutUserMenu = { ...Wum, tags: ["!dev"] };

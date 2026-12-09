@@ -114,17 +114,16 @@ Toutes les `className` sont mergées via `twMerge`.
 - **Pas d'auto-resize** de la textarea (taille fixe via Tailwind).
 - **DOMPurify config non exposée** via props : pour personnaliser les
   balises autorisées, forker le composant.
-- Le commentaire `TODO Style view (h1, h2, ...)` indique que les
-  styles Tailwind du HTML rendu sont sommaires : les titres ne sont
-  pas mis en forme prose. Pour un rendu plus riche, surcharger
-  `htmlProps.className` avec un set de classes Tailwind Typography.
+- **Aperçu en styles de base** : titres, listes, liens, citations et
+  code sont mis en forme sur le conteneur `data-editor-preview`, sans
+  typographie riche. Pour aller plus loin, surcharger
+  `htmlProps.className` (par exemple avec Tailwind Typography).
 
 ## Alternative
 
 Pour un éditeur WYSIWYG (toolbar, raccourcis clavier), regarder
-`@uiw/react-md-editor` qui est déjà dans les deps de smartcommon mais
-non utilisé activement (cf bloc commenté en bas de
-`src/lib/components/form/Editor/index.jsx`).
+`@uiw/react-md-editor`. Ce n'est pas une dépendance de smartcommon :
+l'application qui en a besoin l'installe elle-même.
 
 ## Voir aussi
 
