@@ -55,7 +55,7 @@ import {
     Multiple as Mu,
 } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const WithQuantity = { tags: ["!dev"], ...Wq };
-export const WithDiscount = { tags: ["!dev"], ...Wd };
-export const Multiple = { tags: ["!dev"], ...Mu };
+export const Default = { ...Def, tags: ["!dev"] };
+export const WithQuantity = { ...Wq, tags: ["!dev"] };
+export const WithDiscount = { ...Wd, tags: ["!dev"] };
+export const Multiple = { ...Mu, tags: ["!dev"] };

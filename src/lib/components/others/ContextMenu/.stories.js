@@ -33,5 +33,5 @@ export default {
 
 import { Default as Def, WithKebab as Wk } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const WithKebab = { tags: ["!dev"], ...Wk };
+export const Default = { ...Def, tags: ["!dev"] };
+export const WithKebab = { ...Wk, tags: ["!dev"] };

@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 
-import { detectAutoViewport } from "lib/components/app/ViewportProvider";
+import { detectAutoViewport } from "lib/components/app/ViewportProvider/detectAutoViewport";
 
 // Supported icon keys mirror the smartAuth backend contract:
 // "phone" | "tablet" | "laptop" | "desktop".

@@ -34,5 +34,5 @@ export default {
 
 import { Default as Def, Modal as Mo } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const Modal = { tags: ["!dev"], ...Mo };
+export const Default = { ...Def, tags: ["!dev"] };
+export const Modal = { ...Mo, tags: ["!dev"] };

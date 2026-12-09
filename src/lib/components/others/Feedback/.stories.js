@@ -35,7 +35,7 @@ export default {
 
 import { Default as Def } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
+export const Default = { ...Def, tags: ["!dev"] };
 
 // Same button in a French application: the form texts come from
 // locales.fr.Feedback and the redaction editor texts (PhotoEditor) from

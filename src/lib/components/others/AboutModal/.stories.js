@@ -32,7 +32,7 @@ export default {
 
 import { Default as Def, WithFields as Wf } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const WithFields = { tags: ["!dev"], ...Wf };
+export const Default = { ...Def, tags: ["!dev"] };
+export const WithFields = { ...Wf, tags: ["!dev"] };
 
 export { AboutModal } from "./stories";

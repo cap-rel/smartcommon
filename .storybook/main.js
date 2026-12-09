@@ -10,6 +10,9 @@ const config = {
     "../src/lib/components/**/.stories.@(js|jsx|ts|tsx|mdx)"
     // "../src/storybook/stories/**/.stories.@(js|jsx|ts|tsx|mdx)"
   ],
+  // The home page opens first (it is the landing page of the published site),
+  // then the SmartMaker page, then the components.
+  storySorts: [{ order: ["Accueil", "SmartMaker", "Components"] }],
   addons: [
     "@chromatic-com/storybook",
     {

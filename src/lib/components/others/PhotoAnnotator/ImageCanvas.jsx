@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { twMerge } from "lib/utils";
+import { twMerge, createLogger } from "lib/utils";
 
 import { useImageUrl, getTouchDistance, clientToPercent, clamp } from "./helpers";
+
+const logger = createLogger("PhotoAnnotator");
 
 // Renders the image inside a zoomable / pannable container, plus the marker
 // overlay. Handles all pointer interactions:
@@ -35,6 +37,58 @@ export const ImageCanvas = ({
 
     const containerRef = useRef(null);
     const imageBoxRef = useRef(null);
+    const imgRef = useRef(null);
+
+    // Box of the drawn picture inside the image box, in untransformed layout
+    // pixels. The picture is letterboxed (max-w / max-h keep its ratio), so
+    // the image box is wider or taller than it: x / y must be percentages of
+    // the picture itself, or a marker means a different spot on every screen
+    // ratio and in every rendering made without that screen (PDF).
+    const [frame, setFrame] = useState(null);
+
+    const measureFrame = useCallback(() => {
+        const img = imgRef.current;
+        if (!img || !img.offsetWidth || !img.offsetHeight) {
+            setFrame(null);
+            return;
+        }
+        const next = {
+            left: img.offsetLeft,
+            top: img.offsetTop,
+            width: img.offsetWidth,
+            height: img.offsetHeight,
+        };
+        setFrame((prev) =>
+            prev
+            && prev.left === next.left
+            && prev.top === next.top
+            && prev.width === next.width
+            && prev.height === next.height
+                ? prev
+                : next
+        );
+    }, []);
+
+    useEffect(() => {
+        const box = imageBoxRef.current;
+        if (!box || typeof ResizeObserver === "undefined") return undefined;
+        const observer = new ResizeObserver(() => measureFrame());
+        observer.observe(box);
+        if (imgRef.current) observer.observe(imgRef.current);
+        return () => observer.disconnect();
+    }, [url, measureFrame]);
+
+    // Pointer position as a percentage of the drawn picture. Falls back to
+    // the image box while the picture has no size yet (not loaded).
+    const pointerToPercent = useCallback((clientX, clientY) => {
+        const imgRect = imgRef.current?.getBoundingClientRect();
+        if (imgRect && imgRect.width > 0 && imgRect.height > 0) {
+            return clientToPercent(clientX, clientY, imgRect);
+        }
+        const boxRect = imageBoxRef.current?.getBoundingClientRect();
+        if (!boxRect || !(boxRect.width > 0) || !(boxRect.height > 0)) return null;
+        return clientToPercent(clientX, clientY, boxRect);
+    }, []);
 
     // Pinch state
     const lastPinchRef = useRef(null);
@@ -118,10 +172,8 @@ export const ImageCanvas = ({
     useEffect(() => {
         const onPointerMove = (e) => {
             if (draggingId) {
-                const rect = imageBoxRef.current?.getBoundingClientRect();
-                if (!rect) return;
-                const { x, y } = clientToPercent(e.clientX, e.clientY, rect);
-                setDragPosition({ x, y });
+                const pos = pointerToPercent(e.clientX, e.clientY);
+                if (pos) setDragPosition(pos);
                 return;
             }
             if (panActiveRef.current && lastPanRef.current && zoom > 1) {
@@ -133,7 +185,7 @@ export const ImageCanvas = ({
         };
         window.addEventListener("pointermove", onPointerMove);
         return () => window.removeEventListener("pointermove", onPointerMove);
-    }, [draggingId, zoom, onTranslateChange]);
+    }, [draggingId, zoom, onTranslateChange, pointerToPercent]);
 
     // -------- background long-press -> open type picker at this position --
     const handleImagePointerDown = useCallback((e) => {
@@ -151,12 +203,14 @@ export const ImageCanvas = ({
 
         bgLongPressTimer.current = setTimeout(() => {
             bgLongPressTimer.current = null;
-            const rect = imageBoxRef.current?.getBoundingClientRect();
-            if (!rect) return;
-            const { x, y } = clientToPercent(startX, startY, rect);
-            onLongPressBackground(x, y);
+            const pos = pointerToPercent(startX, startY);
+            if (!pos) {
+                logger.warn("long press ignored, the picture has no size yet");
+                return;
+            }
+            onLongPressBackground(pos.x, pos.y);
         }, longPressMs);
-    }, [readOnly, longPressMs, onLongPressBackground]);
+    }, [readOnly, longPressMs, onLongPressBackground, pointerToPercent]);
 
     const handleImagePointerMove = useCallback((e) => {
         if (bgLongPressTimer.current && bgLongPressPos.current) {
@@ -256,17 +310,28 @@ export const ImageCanvas = ({
             >
                 {url && (
                     <img
+                        ref={imgRef}
                         src={url}
                         alt=""
                         draggable={false}
+                        onLoad={measureFrame}
                         onPointerDown={handleImagePointerDown}
                         onPointerMove={handleImagePointerMove}
                         className="max-w-full max-h-full object-contain pointer-events-auto"
                     />
                 )}
 
-                {/* Marker overlay - positioned relative to the image box */}
-                <div className="absolute inset-0 pointer-events-none">
+                {/* Marker overlay - laid exactly over the drawn picture */}
+                <div
+                    data-testid="photo-annotator-overlay"
+                    className={twMerge("absolute pointer-events-none", !frame && "inset-0")}
+                    style={frame ? {
+                        left: `${frame.left}px`,
+                        top: `${frame.top}px`,
+                        width: `${frame.width}px`,
+                        height: `${frame.height}px`,
+                    } : undefined}
+                >
                     {annotationsToRender.map((annotation, index) => {
                         const def = annotationTypes[annotation.type];
                         if (!def) return null;
