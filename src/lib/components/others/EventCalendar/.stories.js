@@ -72,7 +72,7 @@ export default {
 import { Default as Def, Editable as Edi, Month as Mon, Phone as Pho } from "./stories";
 
 export const Default = { ...Def, tags: ["!dev"] };
-export const Editable = { tags: ["!dev"], ...Edi };
+export const Editable = { ...Edi, tags: ["!dev"] };
 export const Month = { ...Mon, tags: ["!dev"] };
 export const Phone = { ...Pho, tags: ["!dev"] };
 
