@@ -214,3 +214,42 @@ export const layoutDayEvents = (items, day, { firstMinute, lastMinute, step }) =
     width: 100 / segment.columns,
   }));
 };
+
+/**
+ * Whether an event can be dragged on the time grid: a timed event that ends
+ * on the day it starts (its next midnight included). An event over midnight
+ * shows as two pieces, and dragging one of them has no clear meaning.
+ */
+export const fitsOneDay = (item) => !item.allDay && item.end <= addDays(startOfDay(item.start), 1);
+
+/**
+ * Start and end of an event dragged by `deltaMinutes` on the time grid.
+ *
+ * - "move" keeps its length, lands on `day`, and snaps its start to a line
+ *   of the grid (firstMinute + n * step), inside the shown hours;
+ * - "resize" keeps its start and snaps its end, one step after the start at
+ *   least, the end of the shown hours at most.
+ *
+ * A drag of less than half a step on the same day leaves the event as it
+ * was: a hand that shakes must not move a 09:10 appointment to 09:00.
+ * Wall-clock minutes, as the grid draws them (see atMinute).
+ */
+export const dragRange = (item, { mode, day, deltaMinutes }, { firstMinute, lastMinute, step }) => {
+  const from = minutesOfDay(item.start);
+  const to = isSameDay(item.start, item.end) ? minutesOfDay(item.end) : MINUTES_PER_DAY;
+  const snap = (minute) => firstMinute + Math.round((minute - firstMinute) / step) * step;
+  const sameDay = mode === "resize" || isSameDay(day, item.start);
+
+  if (sameDay && Math.abs(deltaMinutes) < step / 2) {
+    return { start: item.start, end: item.end };
+  }
+
+  if (mode === "resize") {
+    const end = Math.max(Math.min(snap(to + deltaMinutes), lastMinute), from + step);
+    return { start: item.start, end: atMinute(item.start, end) };
+  }
+
+  const length = to - from;
+  const start = Math.max(Math.min(snap(from + deltaMinutes), lastMinute - length), firstMinute);
+  return { start: atMinute(day, start), end: atMinute(day, start + length) };
+};

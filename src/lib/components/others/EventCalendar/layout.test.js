@@ -5,7 +5,9 @@ import {
   addMonths,
   allDayEventsOf,
   dayEventsOf,
+  dragRange,
   fitDayEvents,
+  fitsOneDay,
   getVisibleDays,
   layoutDayEvents,
   normalizeEvents,
@@ -182,5 +184,58 @@ describe("fitDayEvents", () => {
   it("keeps at least one row whatever the number given", () => {
     expect(fitDayEvents(list(2), 0)).toEqual({ shown: [], more: 2 });
     expect(fitDayEvents(list(1), Number.NaN)).toEqual({ shown: [0], more: 0 });
+  });
+});
+
+describe("fitsOneDay", () => {
+  it("takes a timed event that ends on its day, its next midnight included", () => {
+    const [visit, evening, night, leave] = normalizeEvents([
+      { id: "visit", start: "2026-12-09T10:00", end: "2026-12-09T11:00" },
+      { id: "evening", start: "2026-12-09T22:00", end: "2026-12-10T00:00" },
+      { id: "night", start: "2026-12-09T22:00", end: "2026-12-10T06:00" },
+      { id: "leave", start: "2026-12-09", allDay: true },
+    ], 30);
+    expect([visit, evening, night, leave].map(fitsOneDay)).toEqual([true, true, false, false]);
+  });
+});
+
+describe("dragRange", () => {
+  const [visit] = normalizeEvents([{ id: 1, start: "2026-12-09T10:00", end: "2026-12-09T11:00" }], 30);
+  const at = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute);
+  const range = (drag, item = visit) => {
+    const { start, end } = dragRange(item, drag, GRID);
+    return [start, end];
+  };
+
+  it("moves an event by whole steps, its length kept", () => {
+    expect(range({ mode: "move", day: DAY, deltaMinutes: 47 })).toEqual([at(9, 11), at(9, 12)]);
+    expect(range({ mode: "move", day: DAY, deltaMinutes: -44 })).toEqual([at(9, 9, 30), at(9, 10, 30)]);
+  });
+
+  it("moves an event to another day", () => {
+    expect(range({ mode: "move", day: addDays(DAY, 2), deltaMinutes: 0 })).toEqual([at(11, 10), at(11, 11)]);
+  });
+
+  it("snaps an event off the lines of the grid to them once it moves", () => {
+    const [call] = normalizeEvents([{ id: 2, start: "2026-12-09T09:10", end: "2026-12-09T09:40" }], 30);
+    expect(range({ mode: "move", day: DAY, deltaMinutes: 10 }, call)).toEqual([call.start, call.end]);
+    expect(range({ mode: "move", day: DAY, deltaMinutes: 20 }, call)).toEqual([at(9, 9, 30), at(9, 10)]);
+  });
+
+  it("keeps a moved event inside the shown hours", () => {
+    expect(range({ mode: "move", day: DAY, deltaMinutes: 600 })).toEqual([at(9, 17), at(9, 18)]);
+    expect(range({ mode: "move", day: DAY, deltaMinutes: -600 })).toEqual([at(9, 8), at(9, 9)]);
+  });
+
+  it("moves the end only when resizing, one step after the start at least", () => {
+    expect(range({ mode: "resize", day: addDays(DAY, 3), deltaMinutes: 50 })).toEqual([at(9, 10), at(9, 12)]);
+    expect(range({ mode: "resize", day: DAY, deltaMinutes: -300 })).toEqual([at(9, 10), at(9, 10, 30)]);
+    expect(range({ mode: "resize", day: DAY, deltaMinutes: 900 })).toEqual([at(9, 10), at(9, 18)]);
+  });
+
+  it("leaves the event as it was for less than half a step", () => {
+    const [start, end] = range({ mode: "resize", day: DAY, deltaMinutes: -14 });
+    expect(start).toBe(visit.start);
+    expect(end).toBe(visit.end);
   });
 });

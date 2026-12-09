@@ -592,6 +592,7 @@ export const es = {
         calendars: "Calendarios",
         busy: "Ocupado",
         more: "{count} más",
+        moveHint: "Flechas: mover un paso o un día. Mayús + flecha arriba o abajo: cambiar el final.",
     },
     LogoutConfirm: {
         title: "Cambios no enviados",

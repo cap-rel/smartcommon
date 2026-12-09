@@ -7,7 +7,8 @@ import * as variants from "./variants";
 const elements = [
   "containerProps", "toolbarProps", "PreviousButton", "TodayButton", "NextButton", "titleProps",
   "viewSwitchProps", "ViewButton", "calendarListProps", "calendarItemProps", "bodyProps", "headerProps",
-  "dayHeaderProps", "allDayCellProps", "gutterProps", "dayColumnProps", "slotProps", "eventProps", "nowLineProps",
+  "dayHeaderProps", "allDayCellProps", "gutterProps", "dayColumnProps", "slotProps", "eventProps",
+  "resizeHandleProps", "dragPreviewProps", "nowLineProps",
   "monthHeaderProps", "weekdayProps", "weekProps", "monthDayProps", "moreProps",
 ];
 
@@ -45,7 +46,9 @@ export default {
     weekStartsOn: { table: { category: "Main" } },
     locale: { table: { category: "Main" } },
     labels: { table: { category: "Main" } },
+    editable: { table: { category: "Main" } },
     onEventClick: { table: { category: "Events" } },
+    onEventChange: { table: { category: "Events" } },
     onSlotClick: { table: { category: "Events" } },
     onDayClick: { table: { category: "Events" } },
     onViewChange: { table: { category: "Events" } },
@@ -56,6 +59,7 @@ export default {
   },
   args: {
     onEventClick: fn(),
+    onEventChange: fn(),
     onSlotClick: fn(),
     onDayClick: fn(),
     onViewChange: fn(),
@@ -65,9 +69,10 @@ export default {
   },
 };
 
-import { Default as Def, Month as Mon, Phone as Pho } from "./stories";
+import { Default as Def, Editable as Edi, Month as Mon, Phone as Pho } from "./stories";
 
 export const Default = { tags: ["!dev"], ...Def };
+export const Editable = { tags: ["!dev"], ...Edi };
 export const Month = { tags: ["!dev"], ...Mon };
 export const Phone = { tags: ["!dev"], ...Pho };
 

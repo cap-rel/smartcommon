@@ -604,6 +604,7 @@ export const pl = {
         calendars: "Kalendarze",
         busy: "Zajęty",
         more: "{count} więcej",
+        moveHint: "Strzałki: przesuń o jeden krok lub jeden dzień. Shift + strzałka w górę lub w dół: zmień koniec.",
     },
     LogoutConfirm: {
         title: "Niewysłane zmiany",

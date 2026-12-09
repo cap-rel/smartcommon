@@ -587,6 +587,7 @@ export const fr = {
         calendars: "Agendas",
         busy: "Occupé",
         more: "{count} de plus",
+        moveHint: "Flèches : déplacer d'un pas ou d'un jour. Maj + flèche haut ou bas : changer la fin.",
     },
     LogoutConfirm: {
         title: "Modifications non envoyées",

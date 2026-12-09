@@ -591,6 +591,7 @@ export const nl = {
         calendars: "Agenda's",
         busy: "Bezet",
         more: "nog {count}",
+        moveHint: "Pijltjestoetsen: één stap of één dag verplaatsen. Shift + pijl omhoog of omlaag: einde wijzigen.",
     },
     LogoutConfirm: {
         title: "Niet verzonden wijzigingen",

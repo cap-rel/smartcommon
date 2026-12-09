@@ -1,0 +1,37 @@
+import { setDefaultStory } from "../../../../../storybook";
+
+import { EditableEventCalendarDemo } from "./Demo";
+import { sampleCalendars, sampleEvents } from "./sampleData";
+
+// Alice is the user: her slots can be dragged (editable: true on each), her
+// colleagues' too once the calendar is `editable` (the right to plan for the
+// whole team). Busy and all-day events never move.
+const ownSlots = sampleEvents.map(event => (event.calendarId === "alice" ? { ...event, editable: true } : event));
+
+// Drag an event to move it, its bottom edge to stretch it: at once with a
+// mouse, after a long press with a finger. Arrow keys on a focused event.
+export const Editable = {
+  ...setDefaultStory({
+    args: {
+      id: "event-calendar-editable",
+      defaultView: "week",
+      editable: false,
+      calendars: sampleCalendars,
+      events: ownSlots,
+    },
+    code: `
+      import { EventCalendar } from "@cap-rel/smartcommon";
+
+      <EventCalendar
+        events={slots.map(slot => ({ ...slot, editable: slot.technicianId === me.id }))}
+        editable={canPlan}
+        onEventChange={({ event, start, end }) => {
+          // Shown at once, put back if the server refuses
+          setSlots(list => list.map(s => (s.id === event.id ? { ...s, start, end } : s)));
+          saveSlot(event.id, start, end).catch(() => reloadSlots());
+        }}
+      />
+    `,
+  }),
+  render: (args) => <EditableEventCalendarDemo {...args} />,
+};
