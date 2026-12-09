@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
-import { isFunction, isNil, isString } from "lodash";
+import { chunk, isFunction, isNil, isString } from "lodash";
 
 import { applyFunctionIfNotNil, datetimeFormat, ISOFormat } from "lib/utils";
 import { useVariantMerger } from "lib/hooks";
@@ -10,8 +10,11 @@ import { propTypes, defaultProps, DEFAULT_LABELS, VIEWS } from "./props";
 import {
   VIEW_DAYS,
   addDays,
+  addMonths,
   allDayEventsOf,
   atMinute,
+  dayEventsOf,
+  fitDayEvents,
   getVisibleDays,
   isSameDay,
   layoutDayEvents,
@@ -37,6 +40,11 @@ const SLOT_LABEL = { weekday: "long", day: "numeric", month: "long", hour: "nume
 const DAY_LABEL = { weekday: "long", day: "numeric", month: "long" };
 
 const GUTTER_CLASS_NAME = "w-14 shrink-0";
+
+// Height of a month day: its number, then one line per event row. Keeps the
+// weeks of a month even, and scrolls the month rather than squash it on a
+// short screen.
+const monthWeekHeight = (rows) => `calc(2rem + ${rows} * 1.25rem)`;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -70,10 +78,12 @@ export const EventCalendar = (props) => {
     endHour = 20,
     step = 30,
     hourHeight = 48,
+    monthEventRows = 3,
     weekStartsOn = 1,
     locale = "default",
     onEventClick,
     onSlotClick,
+    onDayClick,
     onViewChange,
     onDateChange,
     onRangeChange,
@@ -139,9 +149,16 @@ export const EventCalendar = (props) => {
 
   const firstMonth = format(rangeStart, MONTH_TITLE);
   const lastMonth = format(days[days.length - 1], MONTH_TITLE);
-  const title = view === "day"
-    ? format(anchor, DAY_TITLE)
-    : (firstMonth === lastMonth ? firstMonth : `${firstMonth} - ${lastMonth}`);
+  // The month grid spills over the neighbouring months' days: its title is
+  // the anchor's month alone.
+  const titles = { day: format(anchor, DAY_TITLE), month: format(anchor, MONTH_TITLE) };
+  const title = titles[view] ?? (firstMonth === lastMonth ? firstMonth : `${firstMonth} - ${lastMonth}`);
+
+  // Previous / next: by calendar month in the month view, by the number of
+  // days shown in the others.
+  const stepDate = (direction) => (view === "month"
+    ? addMonths(anchor, direction)
+    : addDays(anchor, direction * VIEW_DAYS[view]));
 
   const changeView = (nextView) => {
     if (viewProp === undefined) {
@@ -237,6 +254,155 @@ export const EventCalendar = (props) => {
     );
   };
 
+  // Month view: a touched day (or its "+N") opens in the day view when the
+  // app offers it, as in Google Calendar; else onDayClick hands it over.
+  const opensDay = viewChoices.includes("day");
+  const dayClickable = opensDay || isFunction(onDayClick);
+  const eventRows = Number.isFinite(monthEventRows) ? Math.max(Math.floor(monthEventRows), 1) : 3;
+
+  const openDay = (day, e) => {
+    if (opensDay) {
+      changeDate(day);
+      changeView("day");
+    } else {
+      applyFunctionIfNotNil(onDayClick, day, e);
+    }
+  };
+
+  // One line of a month day: a bar for an all-day event, a dot of its
+  // calendar colour and the start time for a timed one. A busy line stays
+  // grey and lets the touch through to its day, where it shows read-only.
+  const renderMonthEvent = (item, day) => {
+    const { event, start, allDay } = item;
+    const busy = !!event.busy;
+    const clickable = !busy && isFunction(onEventClick);
+    const color = colorOf(event.calendarId);
+    const Tag = clickable ? "button" : "div";
+    // An event begun the day before (a night shift) has no start time here
+    const time = allDay || !isSameDay(start, day) ? null : format(start, TIME);
+
+    return (
+      <Tag key={event.id} { ...mergeProps("event", p => ({
+        ...p,
+        type: clickable ? "button" : undefined,
+        title: isString(event.title) ? event.title : undefined,
+        "data-event-id": event.id,
+        "data-calendar-id": event.calendarId,
+        "data-busy": busy ? "true" : "false",
+        "data-all-day": allDay ? "true" : "false",
+        "aria-disabled": busy ? "true" : undefined,
+        onClick: e => {
+          if (clickable) {
+            onEventClick(event, e);
+          }
+          applyFunctionIfNotNil(p.onClick, e);
+        },
+        style: allDay && !busy ? { backgroundColor: tint(color), borderColor: color } : undefined,
+        className: `relative flex min-w-0 shrink-0 items-center gap-app-xxs overflow-hidden rounded-app-md px-app-xxs py-px
+          text-left text-app-xs leading-tight
+          ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
+          ${allDay ? "border-l-4" : ""} ${allDay && busy ? "border-soft-text bg-strong-bg" : ""}
+          ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : "cursor-default"}`,
+      }))}>
+        {!allDay &&
+          <span
+            aria-hidden="true"
+            style={{ backgroundColor: busy ? "var(--color-soft-text)" : color }}
+            className="size-2 shrink-0 rounded-full"
+          />
+        }
+        {/* A day narrower than 8rem (a phone, a tablet in portrait) keeps the
+            title: the time alone would fill the line. */}
+        {time && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
+        <span className={`truncate ${allDay ? "font-app-semibold" : ""}`}>{event.title ?? (busy ? mergedLabels.busy : "")}</span>
+      </Tag>
+    );
+  };
+
+  const renderMonthDay = (day) => {
+    const isToday = isSameDay(day, now);
+    const outside = day.getMonth() !== anchor.getMonth();
+    const { shown, more } = fitDayEvents(dayEventsOf(items, day), eventRows);
+    const dayLabel = format(day, DAY_LABEL);
+    const moreTemplate = isString(mergedLabels.more) ? mergedLabels.more : DEFAULT_LABELS.more;
+    const moreLabel = `${moreTemplate.replace("{count}", String(more))}, ${dayLabel}`;
+    const MoreTag = dayClickable ? "button" : "span";
+
+    return (
+      <div key={day.getTime()} { ...mergeProps("monthDay", p => ({
+        ...p,
+        "data-date": ISOFormat(day, "date"),
+        "data-outside-month": outside ? "true" : "false",
+        "aria-current": isToday ? "date" : undefined,
+        className: `@container relative flex min-w-0 flex-col gap-px overflow-hidden border-l border-border p-app-xxs first:border-l-0
+          ${outside ? "bg-medium-bg" : ""}`,
+      }))}>
+        {/* Under the events, as the all-day cell of the time grid: a touch
+            beside them reaches the day. */}
+        {dayClickable &&
+          <button
+            type="button"
+            aria-label={dayLabel}
+            onClick={e => openDay(day, e)}
+            className="absolute inset-0 cursor-pointer hover:bg-strong-bg/40 active:bg-strong-bg"
+          />
+        }
+        <span className={`pointer-events-none relative mx-auto flex size-6 shrink-0 items-center justify-center rounded-full text-app-xs
+          ${isToday ? "bg-primary font-app-semibold text-white" : (outside ? "text-soft-text" : "text-strong-text")}`}>
+          {day.getDate()}
+        </span>
+        {shown.map(item => renderMonthEvent(item, day))}
+        {more > 0 &&
+          <MoreTag { ...mergeProps("more", p => ({
+            ...p,
+            type: dayClickable ? "button" : undefined,
+            "data-more": more,
+            title: moreLabel,
+            "aria-label": dayClickable ? moreLabel : undefined,
+            onClick: e => {
+              if (dayClickable) {
+                openDay(day, e);
+              }
+              applyFunctionIfNotNil(p.onClick, e);
+            },
+            className: `relative shrink-0 rounded-app-md px-app-xxs text-left text-app-xs font-app-semibold leading-tight text-medium-text
+              ${dayClickable ? "cursor-pointer hover:bg-medium-bg" : "pointer-events-none"}`,
+          }))}>
+            +{more}
+          </MoreTag>
+        }
+      </div>
+    );
+  };
+
+  const renderMonth = () => (
+    <div className="flex min-h-full flex-col">
+      <div { ...mergeProps("monthHeader", p => ({
+        ...p,
+        className: "sticky top-0 z-20 grid grid-cols-7 border-b border-border bg-soft-bg",
+      }))}>
+        {days.slice(0, 7).map(day =>
+          <div key={day.getDay()} { ...mergeProps("weekday", p => ({
+            ...p,
+            className: "truncate py-app-xxs text-center text-app-xs uppercase text-soft-text",
+          }))}>
+            {format(day, { weekday: "short" })}
+          </div>
+        )}
+      </div>
+
+      {chunk(days, 7).map(week =>
+        <div key={week[0].getTime()} { ...mergeProps("week", p => ({
+          ...p,
+          style: { minHeight: monthWeekHeight(eventRows) },
+          className: "grid flex-1 grid-cols-7 border-b border-border",
+        }))}>
+          {week.map(day => renderMonthDay(day))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div { ...mergeProps("container", p => ({
       ...p,
@@ -255,7 +421,7 @@ export const EventCalendar = (props) => {
             id: `${id}-previous`,
             icon: FaChevronLeft,
             buttonProps: { "aria-label": mergedLabels.previous },
-          }, () => changeDate(addDays(anchor, -VIEW_DAYS[view])))}
+          }, () => changeDate(stepDate(-1)))}
           {toolbarButton("TodayButton", {
             id: `${id}-today`,
             label: mergedLabels.today,
@@ -265,7 +431,7 @@ export const EventCalendar = (props) => {
             id: `${id}-next`,
             icon: FaChevronRight,
             buttonProps: { "aria-label": mergedLabels.next },
-          }, () => changeDate(addDays(anchor, VIEW_DAYS[view])))}
+          }, () => changeDate(stepDate(1)))}
         </div>
 
         <div { ...mergeProps("title", p => ({
@@ -340,123 +506,126 @@ export const EventCalendar = (props) => {
         ...p,
         className: "relative min-h-0 flex-1 overflow-y-auto",
       }))}>
+        {view === "month" && renderMonth()}
 
-        <div { ...mergeProps("header", p => ({
-          ...p,
-          className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
-        }))}>
-          <div className="flex">
-            <div className={GUTTER_CLASS_NAME} />
-            {days.map(day => {
-              const isToday = isSameDay(day, now);
-              return (
-                <div key={day.getTime()} { ...mergeProps("dayHeader", p => ({
-                  ...p,
-                  "data-date": ISOFormat(day, "date"),
-                  "aria-current": isToday ? "date" : undefined,
-                  "aria-label": format(day, DAY_LABEL),
-                  className: "flex min-w-0 flex-1 flex-col items-center py-app-xxs",
-                }))}>
-                  <span className="text-app-xs uppercase text-soft-text">{format(day, { weekday: "short" })}</span>
-                  <span className={`flex size-8 items-center justify-center rounded-full text-app-md
-                    ${isToday ? "bg-primary font-app-semibold text-white" : ""}`}>
-                    {day.getDate()}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="flex">
-            <div className={`${GUTTER_CLASS_NAME} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text`}>
-              {mergedLabels.allDay}
-            </div>
-            {days.map(day =>
-              <div key={day.getTime()} { ...mergeProps("allDayCell", p => ({
-                ...p,
-                "data-date": ISOFormat(day, "date"),
-                className: "relative flex min-h-8 min-w-0 flex-1 flex-col gap-app-xxs border-l border-border p-app-xxs",
-              }))}>
-                {slotClickable &&
-                  <button
-                    type="button"
-                    aria-label={`${mergedLabels.allDay}, ${format(day, DAY_LABEL)}`}
-                    onClick={e => onSlotClick({ start: day, end: addDays(day, 1), allDay: true }, e)}
-                    className="absolute inset-0 cursor-pointer hover:bg-medium-bg"
-                  />
-                }
-                {allDayEventsOf(items, day).map(item => renderEvent(item))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="flex" style={{ height: (totalMinutes / 60) * hourHeight }}>
-          <div { ...mergeProps("gutter", p => ({
+        {view !== "month" && <>
+          <div { ...mergeProps("header", p => ({
             ...p,
-            className: `${GUTTER_CLASS_NAME} relative`,
+            className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
           }))}>
-            {hourMarks.map(minute =>
-              <span
-                key={minute}
-                style={{ top: `${((minute - firstMinute) / totalMinutes) * 100}%` }}
-                className="absolute right-app-xxs pt-app-xxs text-app-xxs leading-none text-soft-text"
-              >
-                {format(atMinute(now, minute), TIME)}
-              </span>
-            )}
-          </div>
-
-          {days.map(day =>
-            <div key={day.getTime()} { ...mergeProps("dayColumn", p => ({
-              ...p,
-              "data-date": ISOFormat(day, "date"),
-              className: "relative flex min-w-0 flex-1 flex-col border-l border-border",
-            }))}>
-              {slotStarts.map(minute => {
-                const endMinute = Math.min(minute + slotMinutes, lastMinute);
-                const start = atMinute(day, minute);
-                const end = atMinute(day, endMinute);
-                const Tag = slotClickable ? "button" : "div";
+            <div className="flex">
+              <div className={GUTTER_CLASS_NAME} />
+              {days.map(day => {
+                const isToday = isSameDay(day, now);
                 return (
-                  <Tag key={minute} { ...mergeProps("slot", p => ({
+                  <div key={day.getTime()} { ...mergeProps("dayHeader", p => ({
                     ...p,
-                    type: slotClickable ? "button" : undefined,
-                    "data-start": ISOFormat(start),
-                    "aria-label": slotClickable ? format(start, SLOT_LABEL) : undefined,
-                    onClick: e => {
-                      if (slotClickable) {
-                        onSlotClick({ start, end, allDay: false }, e);
-                      }
-                      applyFunctionIfNotNil(p.onClick, e);
-                    },
-                    style: { height: ((endMinute - minute) / 60) * hourHeight },
-                    className: `block w-full shrink-0 border-t
-                      ${minute % 60 === 0 ? "border-border" : "border-dashed border-border/50"}
-                      ${slotClickable ? "cursor-pointer hover:bg-medium-bg active:bg-strong-bg" : ""}`,
-                  }))} />
+                    "data-date": ISOFormat(day, "date"),
+                    "aria-current": isToday ? "date" : undefined,
+                    "aria-label": format(day, DAY_LABEL),
+                    className: "flex min-w-0 flex-1 flex-col items-center py-app-xxs",
+                  }))}>
+                    <span className="text-app-xs uppercase text-soft-text">{format(day, { weekday: "short" })}</span>
+                    <span className={`flex size-8 items-center justify-center rounded-full text-app-md
+                      ${isToday ? "bg-primary font-app-semibold text-white" : ""}`}>
+                      {day.getDate()}
+                    </span>
+                  </div>
                 );
               })}
-
-              {/* Events leave a strip on the right free, so a slot stays
-                  touchable beside a block that fills the hour. */}
-              <div className="pointer-events-none absolute inset-y-0 left-0 right-app-xs">
-                {layoutDayEvents(items, day, grid).map(placed => renderEvent(placed, placed))}
-              </div>
-
-              {nowShown && isSameDay(day, now) &&
-                <div { ...mergeProps("nowLine", p => ({
-                  ...p,
-                  "data-now-line": "true",
-                  "aria-hidden": "true",
-                  style: { top: `${((nowMinute - firstMinute) / totalMinutes) * 100}%` },
-                  className: `pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary
-                    before:absolute before:-left-1 before:-top-1 before:size-2.5 before:rounded-full before:bg-primary`,
-                }))} />
-              }
             </div>
-          )}
-        </div>
+
+            <div className="flex">
+              <div className={`${GUTTER_CLASS_NAME} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text`}>
+                {mergedLabels.allDay}
+              </div>
+              {days.map(day =>
+                <div key={day.getTime()} { ...mergeProps("allDayCell", p => ({
+                  ...p,
+                  "data-date": ISOFormat(day, "date"),
+                  className: "relative flex min-h-8 min-w-0 flex-1 flex-col gap-app-xxs border-l border-border p-app-xxs",
+                }))}>
+                  {slotClickable &&
+                    <button
+                      type="button"
+                      aria-label={`${mergedLabels.allDay}, ${format(day, DAY_LABEL)}`}
+                      onClick={e => onSlotClick({ start: day, end: addDays(day, 1), allDay: true }, e)}
+                      className="absolute inset-0 cursor-pointer hover:bg-medium-bg"
+                    />
+                  }
+                  {allDayEventsOf(items, day).map(item => renderEvent(item))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex" style={{ height: (totalMinutes / 60) * hourHeight }}>
+            <div { ...mergeProps("gutter", p => ({
+              ...p,
+              className: `${GUTTER_CLASS_NAME} relative`,
+            }))}>
+              {hourMarks.map(minute =>
+                <span
+                  key={minute}
+                  style={{ top: `${((minute - firstMinute) / totalMinutes) * 100}%` }}
+                  className="absolute right-app-xxs pt-app-xxs text-app-xxs leading-none text-soft-text"
+                >
+                  {format(atMinute(now, minute), TIME)}
+                </span>
+              )}
+            </div>
+
+            {days.map(day =>
+              <div key={day.getTime()} { ...mergeProps("dayColumn", p => ({
+                ...p,
+                "data-date": ISOFormat(day, "date"),
+                className: "relative flex min-w-0 flex-1 flex-col border-l border-border",
+              }))}>
+                {slotStarts.map(minute => {
+                  const endMinute = Math.min(minute + slotMinutes, lastMinute);
+                  const start = atMinute(day, minute);
+                  const end = atMinute(day, endMinute);
+                  const Tag = slotClickable ? "button" : "div";
+                  return (
+                    <Tag key={minute} { ...mergeProps("slot", p => ({
+                      ...p,
+                      type: slotClickable ? "button" : undefined,
+                      "data-start": ISOFormat(start),
+                      "aria-label": slotClickable ? format(start, SLOT_LABEL) : undefined,
+                      onClick: e => {
+                        if (slotClickable) {
+                          onSlotClick({ start, end, allDay: false }, e);
+                        }
+                        applyFunctionIfNotNil(p.onClick, e);
+                      },
+                      style: { height: ((endMinute - minute) / 60) * hourHeight },
+                      className: `block w-full shrink-0 border-t
+                        ${minute % 60 === 0 ? "border-border" : "border-dashed border-border/50"}
+                        ${slotClickable ? "cursor-pointer hover:bg-medium-bg active:bg-strong-bg" : ""}`,
+                    }))} />
+                  );
+                })}
+
+                {/* Events leave a strip on the right free, so a slot stays
+                    touchable beside a block that fills the hour. */}
+                <div className="pointer-events-none absolute inset-y-0 left-0 right-app-xs">
+                  {layoutDayEvents(items, day, grid).map(placed => renderEvent(placed, placed))}
+                </div>
+
+                {nowShown && isSameDay(day, now) &&
+                  <div { ...mergeProps("nowLine", p => ({
+                    ...p,
+                    "data-now-line": "true",
+                    "aria-hidden": "true",
+                    style: { top: `${((nowMinute - firstMinute) / totalMinutes) * 100}%` },
+                    className: `pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary
+                      before:absolute before:-left-1 before:-top-1 before:size-2.5 before:rounded-full before:bg-primary`,
+                  }))} />
+                }
+              </div>
+            )}
+          </div>
+        </>}
       </div>
     </div>
   );

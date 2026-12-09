@@ -586,9 +586,11 @@ export const nl = {
         day: "Dag",
         threeDays: "3 dagen",
         week: "Week",
+        month: "Maand",
         allDay: "Hele dag",
         calendars: "Agenda's",
         busy: "Bezet",
+        more: "nog {count}",
     },
     LogoutConfirm: {
         title: "Niet verzonden wijzigingen",

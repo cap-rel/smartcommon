@@ -1,16 +1,20 @@
 # EventCalendar
 
-`<EventCalendar>` affiche des événements sur une grille horaire, façon
-Google Agenda : vues **jour**, **3 jours** et **semaine**, une rangée
-« journée entière », **une couleur par agenda** (par exemple un par
-technicien) et une **liste d'agendas à cocher** pour les afficher ou les
-masquer. Les événements **« occupé »** sont gris et en lecture seule.
+`<EventCalendar>` affiche des événements façon Google Agenda : sur une
+grille horaire en vues **jour**, **3 jours** et **semaine** (avec une
+rangée « journée entière »), ou sur la grille d'un **mois**. **Une couleur
+par agenda** (par exemple un par technicien) et une **liste d'agendas à
+cocher** pour les afficher ou les masquer. Les événements **« occupé »**
+sont gris et en lecture seule.
 
 C'est un composant d'affichage : les données arrivent par props, les
 gestes repartent par des rappels. Il ne lit ni API ni Dexie.
 
 À ne pas confondre avec `Calendar` (champ de choix d'une date) ni avec
 `PlainCalendar` (grille d'un mois pour choisir un jour ou un intervalle).
+La vue mois partage avec `PlainCalendar` le calcul des semaines du mois
+(`monthGridDays`, dans `lib/utils`) ; elle garde son propre rendu, fait
+pour des événements horaires et des agendas (voir « Vue mois »).
 
 ## Import
 
@@ -25,7 +29,7 @@ const { isMobile } = useViewport();
 
 <EventCalendar
     defaultView={isMobile ? "threeDays" : "week"}
-    views={isMobile ? ["day", "threeDays"] : ["day", "threeDays", "week"]}
+    views={isMobile ? ["day", "threeDays", "month"] : ["day", "threeDays", "week", "month"]}
     calendars={technicians.map(t => ({ id: t.id, label: t.name, color: t.color }))}
     defaultHiddenCalendarIds={otherTechnicianIds}
     events={slots}
@@ -97,6 +101,48 @@ pastille par jour couvert. Toucher la rangée hors pastille appelle
 `onSlotClick`. Son titre est celui que donne l'application (par exemple le
 titre pour soi, « Occupé » pour un collègue) ; sans titre, `labels.busy`.
 
+## Vue mois
+
+`view="month"` montre les **semaines entières** du mois de `date` : du
+premier jour de la semaine du 1er (`weekStartsOn`) au dernier jour de la
+semaine du dernier jour, soit 4 à 6 semaines. Les jours des mois voisins
+sont estompés (`data-outside-month="true"`) mais montrent leurs
+événements : `onRangeChange` les couvre. Aujourd'hui est marqué comme dans
+l'en-tête de la grille horaire.
+
+- Chaque jour liste ses événements, une ligne chacun : d'abord ceux de la
+  **journée entière**, en barre de la couleur de l'agenda (une barre par
+  jour couvert), puis les autres dans l'ordre de leur début, en
+  **pastille** : un point de la couleur de l'agenda, l'heure de début et
+  le titre. Un jour étroit (moins de 8rem, un téléphone, une tablette en
+  portrait) n'écrit pas l'heure, pour garder la place du titre.
+- Un événement qui passe minuit est listé sur ses deux jours, l'heure
+  seulement le premier.
+- `monthEventRows` (3 par défaut) fixe le nombre de lignes d'un jour.
+  Un jour qui a plus d'événements en montre une de moins et écrit
+  **« +N »** sur la dernière ligne : toutes les semaines gardent la même
+  hauteur. N ne compte que les agendas cochés.
+- « Occupé » : ligne grise, en lecture seule, comme ailleurs. Un toucher
+  sur elle va à son jour (voir ci-dessous), où elle s'affiche dans la
+  grille horaire.
+- Toucher un **événement** appelle `onEventClick`, la vue reste le mois.
+- Toucher un **jour** ou son **« +N »** ouvre ce jour en vue `day`
+  (`onDateChange(jour)` puis `onViewChange("day")`) si `views` l'offre.
+  Sinon, `onDayClick(jour, domEvent)` le rend à l'application (par
+  exemple pour ouvrir la liste du jour) ; sans `onDayClick`, les jours ne
+  sont pas des boutons.
+- La vue mois n'appelle pas `onSlotClick` : on crée depuis la vue jour,
+  où l'on choisit aussi l'heure.
+- Précédent / suivant changent de **mois**, en gardant le jour de `date`,
+  ramené à la longueur du mois (31 janvier → 28 février).
+
+Pourquoi pas `PlainCalendar` ? C'est un champ de formulaire (choix d'un
+jour ou d'un intervalle, `value` / `onChange`, une pastille qui compte
+des dates) : il ne sait ni placer des événements horaires, ni les
+colorer par agenda, ni les masquer, ni gérer « occupé » et « +N ». Les
+deux composants partagent le calcul des semaines (`monthGridDays`), pas
+le rendu.
+
 ## Agendas
 
 ```js
@@ -128,15 +174,17 @@ gardés par le composant sinon.
 
 `date` est la date d'ancrage : la vue jour la montre, la vue 3 jours part
 d'elle, la vue semaine montre sa semaine (`weekStartsOn`, lundi par
-défaut). Précédent / suivant la décalent du nombre de jours de la vue.
+défaut), la vue mois son mois. Précédent / suivant la décalent du nombre
+de jours de la vue, ou d'un mois dans la vue mois.
 
 ## Rappels
 
 | Rappel | Reçoit | Quand |
 |--------|--------|-------|
 | `onEventClick` | `(event, domEvent)` | toucher d'un événement (jamais un « occupé ») |
-| `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée « journée entière » |
-| `onRangeChange` | `({ start, end, view })` | au montage, puis à chaque changement des jours affichés ; `end` exclu |
+| `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée « journée entière » (pas dans la vue mois) |
+| `onDayClick` | `(date, domEvent)` | vue mois, toucher d'un jour ou de « +N » quand `views` n'offre pas `day` |
+| `onRangeChange` | `({ start, end, view })` | au montage, puis à chaque changement des jours affichés (vue mois : ses semaines entières) ; `end` exclu |
 | `onViewChange` | `(view)` | choix d'une vue |
 | `onDateChange` | `(date)` | précédent, suivant, aujourd'hui |
 | `onHiddenCalendarIdsChange` | `(ids)` | case d'un agenda cochée ou décochée |
@@ -155,8 +203,9 @@ Sans `onEventClick`, les événements ne sont pas des boutons ; sans
 | `endHour` | `20` | heure de fin de la grille (1-24) |
 | `step` | `30` | minutes d'une plage (et durée d'un événement sans fin) |
 | `hourHeight` | `48` | hauteur d'une heure, en pixels |
+| `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : « +N ») |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi) |
-| `views` | `["day", "threeDays", "week"]` | vues du sélecteur (masqué s'il y en a moins de deux) |
+| `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) |
 | `locale` | `"default"` | langue des dates et des heures (Intl) |
 
 La ligne de l'heure actuelle est tracée dans la colonne d'aujourd'hui,
@@ -172,9 +221,11 @@ mise à jour chaque minute.
 | `day` | `Day` |
 | `threeDays` | `3 days` |
 | `week` | `Week` |
+| `month` | `Month` |
 | `allDay` | `All day` |
 | `calendars` | `Calendars` (nom du groupe de cases) |
 | `busy` | `Busy` (titre d'un « occupé » sans titre) |
+| `more` | `{count} more` (nom accessible de « +N », `{count}` remplacé par N) |
 
 Traductions : `locales.<lang>.EventCalendar` (fr, de, es, it, pl, nl, pt).
 Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
@@ -198,10 +249,15 @@ Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
 | `gutterProps` | colonne des heures |
 | `dayColumnProps` | colonne d'un jour |
 | `slotProps` | plage de la grille |
-| `eventProps` | événement (`data-busy`, `data-all-day`, `data-calendar-id`) |
+| `eventProps` | événement, dans toutes les vues (`data-busy`, `data-all-day`, `data-calendar-id`) |
 | `nowLineProps` | ligne de l'heure actuelle |
+| `monthHeaderProps` | vue mois : rangée collante des jours de la semaine |
+| `weekdayProps` | vue mois : nom d'un jour de la semaine |
+| `weekProps` | vue mois : une semaine |
+| `monthDayProps` | vue mois : un jour (`data-date`, `data-outside-month`) |
+| `moreProps` | vue mois : « +N » (`data-more`) |
 
 ## Suite prévue
 
-La vue mois et le glisser-déposer (déplacer, allonger) viendront dans des
-évolutions séparées, sans changer les props ci-dessus.
+Le glisser-déposer (déplacer, allonger) viendra dans une évolution
+séparée, sans changer les props ci-dessus.

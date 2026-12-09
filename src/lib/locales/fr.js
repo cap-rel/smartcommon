@@ -582,9 +582,11 @@ export const fr = {
         day: "Jour",
         threeDays: "3 jours",
         week: "Semaine",
+        month: "Mois",
         allDay: "Journée",
         calendars: "Agendas",
         busy: "Occupé",
+        more: "{count} de plus",
     },
     LogoutConfirm: {
         title: "Modifications non envoyées",

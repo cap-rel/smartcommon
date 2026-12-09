@@ -587,9 +587,11 @@ export const es = {
         day: "Día",
         threeDays: "3 días",
         week: "Semana",
+        month: "Mes",
         allDay: "Todo el día",
         calendars: "Calendarios",
         busy: "Ocupado",
+        more: "{count} más",
     },
     LogoutConfirm: {
         title: "Cambios no enviados",

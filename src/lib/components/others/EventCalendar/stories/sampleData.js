@@ -30,3 +30,25 @@ export const sampleEvents = [
   { id: 11, calendarId: "chloe", title: "Training", start: at(3, 9), end: at(3, 12) },
   { id: 12, calendarId: "alice", title: "Night shift", start: at(3, 18), end: at(4, 8) },
 ];
+
+// The month around today: a busy day for "+N", a training over three days,
+// leave and busy time, and days of the neighbouring months.
+export const sampleMonthEvents = [
+  ...sampleEvents,
+  { id: 20, calendarId: "alice", title: "Boiler service - Martin", start: at(-12, 9), end: at(-12, 10) },
+  { id: 21, calendarId: "bruno", title: "Copier repair - School", start: at(-9, 14), end: at(-9, 15, 30) },
+  { id: 22, calendarId: "chloe", title: "Leave", allDay: true, start: day(-6) },
+  { id: 23, calendarId: "alice", title: "Annual inspection", start: at(-5, 8, 30), end: at(-5, 10) },
+  { id: 24, calendarId: "bruno", title: "Heat pump install", start: at(6, 10), end: at(6, 12) },
+  { id: 25, calendarId: "alice", title: "Doctor", busy: true, start: at(7, 9), end: at(7, 10) },
+  { id: 26, calendarId: "chloe", title: "Training course", allDay: true, start: day(8), end: `${day(10)}T23:59:59` },
+  { id: 27, calendarId: "bruno", title: "Boiler service - Durand", start: at(11, 9), end: at(11, 10) },
+  { id: 28, calendarId: "alice", title: "Copier repair - Bakery", start: at(11, 13), end: at(11, 14) },
+  { id: 29, calendarId: "chloe", title: "Maintenance contract visit", start: at(11, 15), end: at(11, 16) },
+  { id: 30, calendarId: "bruno", busy: true, start: at(11, 16, 30), end: at(11, 17) },
+  { id: 31, calendarId: "alice", title: "Emergency call", start: at(14, 11), end: at(14, 12) },
+  { id: 32, calendarId: "chloe", title: "Annual inspection", start: at(17, 14), end: at(17, 16) },
+  { id: 33, calendarId: "bruno", title: "Heat pump service", start: at(20, 8), end: at(20, 9) },
+  { id: 34, calendarId: "bruno", title: "Team meeting", busy: true, start: at(20, 14), end: at(20, 15) },
+  { id: 35, calendarId: "alice", title: "Boiler service - Petit", start: at(24, 10), end: at(24, 11) },
+];
