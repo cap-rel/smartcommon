@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa6";
 import { isNil, isArray, isString } from "lodash";
 
-import { applyFunctionIfNotNil, ISOFormat, toMsTimestamp } from "lib/utils";
+import { applyFunctionIfNotNil, ISOFormat, monthGridDays, toMsTimestamp } from "lib/utils";
 import { useStates, useField, useVariantMerger } from "lib/hooks";
 import { Button } from "lib/components";
 
@@ -209,32 +209,14 @@ export const PlainCalendar = (props) => {
   useEffect(() => onMonthChange?.(month), [month]);
   useEffect(() => onYearChange?.(year), [year]);
 
-  // Build 7-column grid with leading prev-month days and trailing next-month days
-  const currentMonthDays = months[month - 1].days;
-  const firstDayIndex = (new Date(year, month - 1, 1).getDay() + 6) % 7;
-
-  const prevMonthDate = new Date(year, month - 1, 0);
-  const prevMonthDaysCount = prevMonthDate.getDate();
-
-  const prevMonthDays = [];
-  for (let i = firstDayIndex - 1; i >= 0; i--) {
-    prevMonthDays.push({
-      number: prevMonthDaysCount - i,
-      monthOffset: -1,
-    });
-  }
-
-  const currentDays = currentMonthDays.map((d) => ({ ...d, monthOffset: 0 }));
-
-  const totalCells = prevMonthDays.length + currentDays.length;
-  const nextDaysCount = (7 - (totalCells % 7)) % 7;
-
-  const nextMonthDays = Array.from({ length: nextDaysCount }, (_, i) => ({
-    number: i + 1,
-    monthOffset: 1,
+  // Build 7-column grid with leading prev-month days and trailing next-month
+  // days, Monday first. The weeks come from monthGridDays, shared with the
+  // month view of EventCalendar; the cells keep their { number, monthOffset }.
+  const firstOfMonth = new Date(year, month - 1, 1);
+  const calendarDays = monthGridDays(year, month - 1, 1).map((date) => ({
+    number: date.getDate(),
+    monthOffset: date.getMonth() === firstOfMonth.getMonth() ? 0 : (date < firstOfMonth ? -1 : 1),
   }));
-
-  const calendarDays = [...prevMonthDays, ...currentDays, ...nextMonthDays];
 
   return (
     <div { ...mergeProps("container", p => ({
