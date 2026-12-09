@@ -84,5 +84,5 @@ export default {
 
 import { Default as Def, SpeedDial as Sd } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const SpeedDial = { tags: ["!dev"], ...Sd };
+export const Default = { ...Def, tags: ["!dev"] };
+export const SpeedDial = { ...Sd, tags: ["!dev"] };

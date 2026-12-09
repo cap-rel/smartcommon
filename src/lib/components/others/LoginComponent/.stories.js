@@ -44,8 +44,8 @@ import {
     WithQrPair as Wqr,
 } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const WithRememberMe = { tags: ["!dev"], ...Wrm };
-export const WithQrPair = { tags: ["!dev"], ...Wqr };
+export const Default = { ...Def, tags: ["!dev"] };
+export const WithRememberMe = { ...Wrm, tags: ["!dev"] };
+export const WithQrPair = { ...Wqr, tags: ["!dev"] };
 
 export { LoginComponent } from "./stories";

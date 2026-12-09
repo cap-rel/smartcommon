@@ -28,11 +28,19 @@ Smartcommon impose ce contrat minimal, le reste est libre :
 {
   id: string|number,    // identifiant stable
   type: string,         // clé du registre annotationTypes
-  x: number,            // 0..100 (pourcentage horizontal)
-  y: number,            // 0..100 (pourcentage vertical)
+  x: number,            // 0..100 (pourcentage de la largeur de la photo)
+  y: number,            // 0..100 (pourcentage de la hauteur de la photo)
   payload?: object,     // contenu libre, possédé par le type
 }
 ```
+
+`x` et `y` se rapportent à la photo elle-même, pas au cadre qui l'affiche :
+les bandes noires autour d'une photo qui n'a pas le format de l'écran n'en
+font pas partie. Un point se retrouve donc au même endroit de la photo sur
+tous les écrans, et un rendu fait sans écran (un PDF) le place avec la seule
+taille de l'image. Les marqueurs posés avant la version qui a fixé ce
+contrat se rapportaient au cadre d'affichage : ils restent décalés vers les
+bandes, d'autant plus que l'écran et la photo avaient des formats éloignés.
 
 Le composant calcule en interne un `num` séquentiel pour l'affichage, mais
 ne le persiste jamais : il est dérivé de la position dans le tableau.

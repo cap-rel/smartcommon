@@ -37,9 +37,9 @@ import {
     RequireGuestBlocked as Rgb,
 } from "./stories";
 
-export const RequireAuthAllowed = { tags: ["!dev"], ...Raa };
-export const RequireAuthBlocked = { tags: ["!dev"], ...Rab };
-export const RequireGuestAllowed = { tags: ["!dev"], ...Rga };
-export const RequireGuestBlocked = { tags: ["!dev"], ...Rgb };
+export const RequireAuthAllowed = { ...Raa, tags: ["!dev"] };
+export const RequireAuthBlocked = { ...Rab, tags: ["!dev"] };
+export const RequireGuestAllowed = { ...Rga, tags: ["!dev"] };
+export const RequireGuestBlocked = { ...Rgb, tags: ["!dev"] };
 
 export { RouteGuard } from "./stories";

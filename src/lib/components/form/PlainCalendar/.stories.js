@@ -101,6 +101,6 @@ export default {
 
 import { Default as Def } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
+export const Default = { ...Def, tags: ["!dev"] };
 
 export { PlainCalendar } from "./stories";

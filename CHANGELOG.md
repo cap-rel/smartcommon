@@ -8,6 +8,17 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.415] - 2026-12-06
+
+Use i18next 25 to 27 and react-i18next 16 to 18 alongside smartcommon
+Get the DOMPurify and lodash security fixes, now required by smartcommon
+Install smartcommon without the unused react-md-editor package
+Use i18next-http-backend 4 alongside smartcommon
+
+## [1.0.413] - 2026-12-06
+
+Place PhotoAnnotator markers on the photo itself, so they stay put on any screen and in PDFs
+
 ## [1.0.412] - 2026-11-30
 
 Keep a barcode scan whole when the page re-renders while the scanner types it

@@ -71,9 +71,9 @@ export default {
 
 import { Default as Def, Editable as Edi, Month as Mon, Phone as Pho } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
+export const Default = { ...Def, tags: ["!dev"] };
 export const Editable = { tags: ["!dev"], ...Edi };
-export const Month = { tags: ["!dev"], ...Mon };
-export const Phone = { tags: ["!dev"], ...Pho };
+export const Month = { ...Mon, tags: ["!dev"] };
+export const Phone = { ...Pho, tags: ["!dev"] };
 
 export { EventCalendar } from "./stories";

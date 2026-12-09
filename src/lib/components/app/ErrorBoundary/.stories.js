@@ -36,5 +36,5 @@ export default {
 
 import { Default as Def, CustomFallback as Cf } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const CustomFallback = { tags: ["!dev"], ...Cf };
+export const Default = { ...Def, tags: ["!dev"] };
+export const CustomFallback = { ...Cf, tags: ["!dev"] };

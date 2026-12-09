@@ -40,4 +40,5 @@ export * from "./InstallPrompt";
 
 export * from "./ViewportProvider";
 export * from "./ViewportProvider/context";
+export * from "./ViewportProvider/detectAutoViewport";
 export * from "./ViewportProvider/DualShell";

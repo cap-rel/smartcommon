@@ -105,12 +105,12 @@ export default {
 
 import { Default as Def, Outlined as Out, Uppercase as Upp, Reverse as Rev, FloatingRight as FloRig, Rounded as Rou } from "./stories";
 
-export const Default = { tags: ["!dev"], ...Def };
-export const Outlined = { tags: ["!dev"], ...Out };
-export const Uppercase = { tags: ["!dev"], ...Upp };
-export const Reverse = { tags: ["!dev"], ...Rev };
-export const FloatingRight = { tags: ["!dev"], parameters: { layout: "fullscreen" }, ...FloRig };
-export const Rounded = { tags: ["!dev"], ...Rou };
+export const Default = { ...Def, tags: ["!dev"] };
+export const Outlined = { ...Out, tags: ["!dev"] };
+export const Uppercase = { ...Upp, tags: ["!dev"] };
+export const Reverse = { ...Rev, tags: ["!dev"] };
+export const FloatingRight = { parameters: { layout: "fullscreen" }, ...FloRig, tags: ["!dev"] };
+export const Rounded = { ...Rou, tags: ["!dev"] };
 
 import { ButtonWithIcon as ButIco, IconButton as IcoBut } from "./stories";
 
