@@ -1,0 +1,177 @@
+// Date arithmetic and event placement of EventCalendar, kept free of React so
+// the rules (which days a view shows, where an event sits, how overlapping
+// events share a column) are tested on their own.
+//
+// Every computation is done in LOCAL wall-clock time: a 09:00 appointment
+// must sit on the 09:00 line whatever the timezone, and a day is the span
+// between two local midnights (23 or 25 hours on a DST change).
+
+import { isDate, isNumber, isString } from "lodash";
+
+export const MINUTES_PER_DAY = 24 * 60;
+
+// Epoch seconds (Dolibarr API) or epoch milliseconds: same threshold as the
+// Datetime formatter, a value above it would otherwise be year ~33658.
+const MS_THRESHOLD = 1e12;
+
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Date, ISO string or timestamp (seconds or milliseconds) to a Date, null
+ * when the value is not a valid date.
+ *
+ * A date-only string ("2026-12-09") is read as a LOCAL midnight. The native
+ * parser reads it as UTC midnight, which is the evening before west of
+ * Greenwich: an all-day leave would land on the wrong day.
+ */
+export const toDate = (value) => {
+  let date = null;
+
+  if (isDate(value)) {
+    date = new Date(value.getTime());
+  } else if (isNumber(value)) {
+    date = new Date(value < MS_THRESHOLD ? value * 1000 : value);
+  } else if (isString(value)) {
+    const dateOnly = DATE_ONLY.exec(value);
+    date = dateOnly
+      ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+      : new Date(value);
+  }
+
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+};
+
+export const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+// Through the calendar fields, not by adding 24 h: across a DST change the
+// result stays on local midnight.
+export const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+
+export const addMinutes = (date, minutes) => new Date(date.getTime() + minutes * 60000);
+
+// Wall-clock minute of a day: 600 is 10:00 even on the day the clocks change,
+// where adding 600 minutes to midnight would give 09:00 or 11:00.
+export const atMinute = (day, minute) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minute);
+
+export const minutesOfDay = (date) => date.getHours() * 60 + date.getMinutes();
+
+export const isSameDay = (a, b) => a.getFullYear() === b.getFullYear()
+  && a.getMonth() === b.getMonth()
+  && a.getDate() === b.getDate();
+
+// Number of days each view lays on the time grid, and the step of the
+// previous / next buttons.
+export const VIEW_DAYS = { day: 1, threeDays: 3, week: 7 };
+
+/**
+ * Days shown by a view around an anchor date.
+ *
+ * `day` and `threeDays` start on the anchor (the "3 days" of a phone are
+ * today and the next two, not a slice of the week); `week` starts on the
+ * `weekStartsOn` day (0 = Sunday, 1 = Monday) of the anchor's week.
+ */
+export const getVisibleDays = (view, anchor, weekStartsOn = 1) => {
+  const count = VIEW_DAYS[view] ?? VIEW_DAYS.week;
+  let first = startOfDay(anchor);
+
+  if (count === VIEW_DAYS.week) {
+    const offset = (first.getDay() - weekStartsOn + 7) % 7;
+    first = addDays(first, -offset);
+  }
+
+  return Array.from({ length: count }, (_, index) => addDays(first, index));
+};
+
+/**
+ * Events with their dates parsed, invalid ones dropped.
+ *
+ * A timed event without a usable end lasts one `step`; an all-day event
+ * without a usable end covers the day it starts. `end` is exclusive, so both
+ * conventions work for all-day events: a next-day midnight end (iCal) and an
+ * end at 23:59:59 of the last day (Dolibarr).
+ */
+export const normalizeEvents = (events, step) => (events ?? []).flatMap((event) => {
+  const start = toDate(event?.start);
+  if (!start) {
+    return [];
+  }
+
+  const allDay = !!event.allDay;
+  let end = toDate(event.end);
+
+  if (!end || end <= start) {
+    end = allDay ? addDays(startOfDay(start), 1) : addMinutes(start, step);
+  }
+
+  return [{ event, start, end, allDay }];
+});
+
+const covers = (item, day) => item.start < addDays(day, 1) && item.end > day;
+
+export const allDayEventsOf = (items, day) => items.filter((item) => item.allDay && covers(item, day));
+
+/**
+ * Timed events of one day, placed on a grid that shows the minutes
+ * [firstMinute, lastMinute[ of the day.
+ *
+ * Each placed event gets `top` / `height` (percent of the grid height) and
+ * `left` / `width` (percent of the day column):
+ * - an event running over midnight is cut at the edges of the day, so a
+ *   night shift shows on both days;
+ * - an event out of the shown hours is pinned at the nearest edge, one
+ *   `step` high, instead of vanishing: a 06:30 appointment on a 07:00-20:00
+ *   grid stays visible, its own label still says 06:30;
+ * - events that overlap ON SCREEN share the width side by side. Columns are
+ *   filled greedily (first column free at the event's start) inside each
+ *   group of events chained by overlaps, and every event of the group takes
+ *   1 / (columns of the group) of the width.
+ */
+export const layoutDayEvents = (items, day, { firstMinute, lastMinute, step }) => {
+  const total = lastMinute - firstMinute;
+  const dayEnd = addDays(day, 1);
+
+  const segments = items
+    .filter((item) => !item.allDay && covers(item, day))
+    .map((item) => {
+      const from = item.start <= day ? 0 : minutesOfDay(item.start);
+      const to = item.end >= dayEnd ? MINUTES_PER_DAY : minutesOfDay(item.end);
+      const top = Math.min(Math.max(from, firstMinute), lastMinute - step);
+      const bottom = Math.max(Math.min(to, lastMinute), top + step);
+      return { ...item, top, bottom };
+    })
+    .sort((a, b) => a.top - b.top || b.bottom - a.bottom);
+
+  const placed = [];
+  let group = [];
+  let columnEnds = [];
+  let groupEnd = -1;
+
+  const closeGroup = () => {
+    group.forEach((segment) => placed.push({ ...segment, columns: columnEnds.length }));
+    group = [];
+    columnEnds = [];
+  };
+
+  segments.forEach((segment) => {
+    if (segment.top >= groupEnd) {
+      closeGroup();
+    }
+
+    let column = columnEnds.findIndex((end) => end <= segment.top);
+    if (column === -1) {
+      column = columnEnds.length;
+    }
+    columnEnds[column] = segment.bottom;
+    groupEnd = Math.max(groupEnd, segment.bottom);
+    group.push({ ...segment, column });
+  });
+  closeGroup();
+
+  return placed.map((segment) => ({
+    ...segment,
+    top: ((segment.top - firstMinute) / total) * 100,
+    height: ((segment.bottom - segment.top) / total) * 100,
+    left: (segment.column / segment.columns) * 100,
+    width: 100 / segment.columns,
+  }));
+};

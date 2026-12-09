@@ -1,0 +1,133 @@
+import PropTypes from "prop-types";
+
+// Views laid on the time grid, in the order of the view switch.
+export const VIEWS = ["day", "threeDays", "week"];
+
+const dateType = PropTypes.oneOfType([
+  PropTypes.instanceOf(Date),
+  PropTypes.string,
+  PropTypes.number,
+]);
+
+export const eventShape = PropTypes.shape({
+  id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  /** Id of the calendar the event belongs to: gives its colour and lets the calendar list hide it */
+  calendarId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  title: PropTypes.node,
+  /** Date, ISO string, or timestamp in seconds or milliseconds. "YYYY-MM-DD" is a local day */
+  start: dateType.isRequired,
+  /** Exclusive end. Missing: one step, or the whole day for an all-day event */
+  end: dateType,
+  allDay: PropTypes.bool,
+  /** Grey, read-only block: the time is taken, the title is the one given (labels.busy when none) */
+  busy: PropTypes.bool,
+});
+
+export const calendarShape = PropTypes.shape({
+  id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  label: PropTypes.node,
+  /** Any CSS colour, a theme token included ("var(--color-secondary)"). Default: the primary colour */
+  color: PropTypes.string,
+});
+
+export const propTypes = {
+  id: PropTypes.string,
+  events: PropTypes.arrayOf(eventShape),
+  calendars: PropTypes.arrayOf(calendarShape),
+
+  /** Controlled view; uncontrolled with defaultView */
+  view: PropTypes.oneOf(VIEWS),
+  defaultView: PropTypes.oneOf(VIEWS),
+  /** Views offered by the view switch (hidden with fewer than two) */
+  views: PropTypes.arrayOf(PropTypes.oneOf(VIEWS)),
+
+  /** Controlled anchor date; uncontrolled with defaultDate (default: today) */
+  date: dateType,
+  defaultDate: dateType,
+
+  /** Controlled ids of the unchecked calendars; uncontrolled with defaultHiddenCalendarIds */
+  hiddenCalendarIds: PropTypes.array,
+  defaultHiddenCalendarIds: PropTypes.array,
+
+  /** First hour shown (0-23) */
+  startHour: PropTypes.number,
+  /** Hour the grid ends at (1-24) */
+  endHour: PropTypes.number,
+  /** Minutes of one slot of the grid */
+  step: PropTypes.number,
+  /** Height of one hour, in pixels */
+  hourHeight: PropTypes.number,
+  /** First day of the week: 0 Sunday, 1 Monday */
+  weekStartsOn: PropTypes.number,
+  /** Locale of the dates and hours (Intl), browser's by default */
+  locale: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
+
+  /** (event, domEvent) on a touched event; busy events never call it */
+  onEventClick: PropTypes.func,
+  /** ({ start, end, allDay }, domEvent) on a touched free slot or all-day cell */
+  onSlotClick: PropTypes.func,
+  onViewChange: PropTypes.func,
+  onDateChange: PropTypes.func,
+  /** ({ start, end, view }) when the shown days change, on mount included; end is exclusive */
+  onRangeChange: PropTypes.func,
+  onHiddenCalendarIdsChange: PropTypes.func,
+
+  labels: PropTypes.shape({
+    today: PropTypes.string,
+    previous: PropTypes.string,
+    next: PropTypes.string,
+    day: PropTypes.string,
+    threeDays: PropTypes.string,
+    week: PropTypes.string,
+    allDay: PropTypes.string,
+    calendars: PropTypes.string,
+    busy: PropTypes.string,
+  }),
+
+  containerProps: PropTypes.object,
+  toolbarProps: PropTypes.object,
+  PreviousButton: PropTypes.object,
+  TodayButton: PropTypes.object,
+  NextButton: PropTypes.object,
+  titleProps: PropTypes.object,
+  viewSwitchProps: PropTypes.object,
+  ViewButton: PropTypes.object,
+  calendarListProps: PropTypes.object,
+  calendarItemProps: PropTypes.object,
+  bodyProps: PropTypes.object,
+  headerProps: PropTypes.object,
+  dayHeaderProps: PropTypes.object,
+  allDayCellProps: PropTypes.object,
+  gutterProps: PropTypes.object,
+  dayColumnProps: PropTypes.object,
+  slotProps: PropTypes.object,
+  eventProps: PropTypes.object,
+  nowLineProps: PropTypes.object,
+};
+
+export const defaultProps = {
+  id: "event-calendar",
+  events: [],
+  calendars: [],
+  defaultView: "week",
+  views: VIEWS,
+  defaultHiddenCalendarIds: [],
+  startHour: 7,
+  endHour: 20,
+  step: 30,
+  hourHeight: 48,
+  weekStartsOn: 1,
+  locale: "default",
+};
+
+export const DEFAULT_LABELS = {
+  today: "Today",
+  previous: "Previous",
+  next: "Next",
+  day: "Day",
+  threeDays: "3 days",
+  week: "Week",
+  allDay: "All day",
+  calendars: "Calendars",
+  busy: "Busy",
+};

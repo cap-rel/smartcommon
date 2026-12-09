@@ -582,6 +582,17 @@ export const pt = {
         memoryAdd: "Somar à memória",
         memorySubtract: "Subtrair da memória",
     },
+    EventCalendar: {
+        today: "Hoje",
+        previous: "Anterior",
+        next: "Seguinte",
+        day: "Dia",
+        threeDays: "3 dias",
+        week: "Semana",
+        allDay: "Dia inteiro",
+        calendars: "Calendários",
+        busy: "Ocupado",
+    },
     LogoutConfirm: {
         title: "Alterações não enviadas",
         pendingMessage: (count) => (count === 1

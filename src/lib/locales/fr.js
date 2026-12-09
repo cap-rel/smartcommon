@@ -575,6 +575,17 @@ export const fr = {
         memoryAdd: "Ajouter à la mémoire",
         memorySubtract: "Soustraire de la mémoire",
     },
+    EventCalendar: {
+        today: "Aujourd'hui",
+        previous: "Précédent",
+        next: "Suivant",
+        day: "Jour",
+        threeDays: "3 jours",
+        week: "Semaine",
+        allDay: "Journée",
+        calendars: "Agendas",
+        busy: "Occupé",
+    },
     LogoutConfirm: {
         title: "Modifications non envoyées",
         pendingMessage: (count) => (count === 1

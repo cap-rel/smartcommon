@@ -9,6 +9,7 @@ export * from "./DebugWarnings";
 export * from "./DeviceIdentificationComponent";
 export * from "./DevicePicker";
 export * from "./Dropdown";
+export * from "./EventCalendar";
 export * from "./Feedback";
 export * from "./KeyboardStickyAction";
 export * from "./LazyLink";

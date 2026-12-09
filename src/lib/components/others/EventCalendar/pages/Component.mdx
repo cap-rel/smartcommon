@@ -1,0 +1,49 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+import { PropsPage } from "../../../../../storybook";
+
+import * as stories from "../.stories";
+
+<Meta of={stories} />
+
+# EventCalendar
+
+Grille horaire d'événements, façon Google Agenda : vues jour, 3 jours et
+semaine, une couleur par agenda, une liste d'agendas à cocher, des
+créneaux « occupé » gris en lecture seule, la ligne de l'heure actuelle.
+
+Composant d'affichage : les événements arrivent par `events`, chaque
+toucher repart par un rappel (`onEventClick`, `onSlotClick`), et
+`onRangeChange` dit quels jours charger. Aucun appel réseau ni Dexie.
+
+## Événement
+
+```js
+{
+    id: 12,
+    calendarId: "alice",        // couleur et case à cocher de l'agenda
+    title: "Entretien chaudière",
+    start: "2026-12-09T09:00",  // Date, chaîne ISO ou timestamp (s ou ms)
+    end: "2026-12-09T10:30",    // exclu ; absent : un pas de la grille
+    allDay: false,              // true : rangée « journée entière »
+    busy: false,                // true : gris, lecture seule
+}
+```
+
+## Téléphone, tablette, ordinateur
+
+L'application choisit les vues offertes : `views={["day", "threeDays"]}`
+sur un téléphone, la semaine en plus sur une tablette ou un ordinateur.
+
+## i18n
+
+`labels` (`today`, `previous`, `next`, `day`, `threeDays`, `week`,
+`allDay`, `calendars`, `busy`), anglais par défaut, traductions dans
+`locales.<lang>.EventCalendar`. Les dates et les heures suivent `locale`
+(Intl).
+
+## Voir aussi
+
+Doc complète : `docs/event-calendar.md` du repo smartcommon.
+
+<PropsPage of={stories} />
