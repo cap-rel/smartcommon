@@ -13,6 +13,10 @@ const KEYS_ROW_3 = ["1", "2", "3"];
  * Reusable numeric keypad for quantity / price / PIN input. Supports integer
  * and decimal modes. Controlled component: caller owns `value` / `onChange`.
  *
+ * `signed` adds a +/- key flipping the sign of the value ("18" <-> "-18"); it
+ * may be pressed before the digits, the value is then "-" until one is typed.
+ * Phone keyboards cannot do this: the numeric keypad of iOS has no minus sign.
+ *
  * `prefilled` (also owned by the caller) shows the value selected: the first
  * digit or comma replaces it instead of appending (a total of "86,40" becomes
  * "5" then "50"). The caller sets it back to false in its onChange.
@@ -26,6 +30,7 @@ export const NumericPad = (props) => {
         prefilled = false,
         // React 19 ignores function-component defaultProps: defaults live here.
         mode = "integer",
+        signed = false,
         label = "",
         labels: labelsProp,
         backspaceIcon,
@@ -37,33 +42,47 @@ export const NumericPad = (props) => {
     const handleKey = useCallback(
         (key) => {
             if (key === "backspace") {
-                // A pre-filled value is edited, not replaced.
+                // A pre-filled value is edited, not replaced. "-5" goes back
+                // to "-", which still remembers the sign.
                 const newVal = value.slice(0, -1);
                 onChange(newVal || "0");
+                return;
+            }
+            if (key === "sign") {
+                if (!signed) return;
+                // A pre-filled value keeps its digits: only its sign changes
+                if (value.startsWith("-")) {
+                    onChange(value.slice(1) || "0");
+                    return;
+                }
+                onChange(value === "" || value === "0" ? "-" : `-${value}`);
                 return;
             }
             // A pre-filled value is shown selected: the first digit or comma
             // replaces it, as typing over a selected field would.
             const base = prefilled ? "0" : value;
+            // Sign kept apart: the rules below apply to the digits
+            const sign = signed && base.startsWith("-") ? "-" : "";
+            const digits = sign ? base.slice(1) : base;
             if (key === ",") {
                 // Only allow one decimal separator in decimal mode
-                if (mode !== "decimal" || base.includes(",")) return;
-                onChange(base + ",");
+                if (mode !== "decimal" || digits.includes(",")) return;
+                onChange(sign + (digits === "" ? "0" : digits) + ",");
                 return;
             }
             // Replace leading zero with the typed digit
-            if (base === "0") {
-                onChange(key);
+            if (digits === "0" || digits === "") {
+                onChange(sign + key);
                 return;
             }
             // Limit decimal places to 2
-            if (mode === "decimal" && base.includes(",")) {
-                const decimals = base.split(",")[1];
+            if (mode === "decimal" && digits.includes(",")) {
+                const decimals = digits.split(",")[1];
                 if (decimals && decimals.length >= 2) return;
             }
-            onChange(base + key);
+            onChange(sign + digits + key);
         },
-        [value, onChange, mode, prefilled]
+        [value, onChange, mode, prefilled, signed]
     );
 
     const handleConfirm = useCallback(() => {
@@ -119,13 +138,22 @@ export const NumericPad = (props) => {
                 {KEYS_ROW_2.map((k) => renderKey(k, null, labels.digit(k)))}
                 {KEYS_ROW_3.map((k) => renderKey(k, null, labels.digit(k)))}
 
-                {/* Bottom row */}
+                {/* Bottom row: the free cell of the integer mode takes the sign */}
                 {mode === "decimal"
                     ? renderKey(",", ",", labels.decimalSeparator)
-                    : <div />
+                    : signed
+                        ? renderKey("sign", "+/-", labels.toggleSign)
+                        : <div />
                 }
                 {renderKey("0", null, labels.digit("0"))}
                 {renderKey("backspace", resolvedBackspaceIcon, labels.backspace)}
+
+                {/* Decimal mode: no free cell, the sign gets its own row */}
+                {mode === "decimal" && signed && (
+                    <div className="col-span-3 grid">
+                        {renderKey("sign", "+/-", labels.toggleSign)}
+                    </div>
+                )}
             </div>
 
             {/* Confirm button */}

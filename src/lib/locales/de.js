@@ -150,6 +150,7 @@ export const de = {
         confirm: "Bestätigen",
         backspace: "Löschen",
         decimalSeparator: "Dezimaltrennzeichen",
+        toggleSign: "Vorzeichen wechseln",
         digit: (key) => `Ziffer ${key}`,
     },
     PinPad: {

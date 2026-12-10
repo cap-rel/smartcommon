@@ -152,6 +152,7 @@ export const pt = {
         confirm: "Validar",
         backspace: "Apagar",
         decimalSeparator: "Separador decimal",
+        toggleSign: "Trocar o sinal",
         digit: (key) => `Dígito ${key}`,
     },
     PinPad: {

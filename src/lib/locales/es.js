@@ -150,6 +150,7 @@ export const es = {
         confirm: "Validar",
         backspace: "Borrar",
         decimalSeparator: "Separador decimal",
+        toggleSign: "Cambiar de signo",
         digit: (key) => `Cifra ${key}`,
     },
     PinPad: {

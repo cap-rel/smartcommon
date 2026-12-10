@@ -161,6 +161,7 @@ export const pl = {
         confirm: "Zatwierdź",
         backspace: "Wymaż",
         decimalSeparator: "Separator dziesiętny",
+        toggleSign: "Zmień znak",
         digit: (key) => `Cyfra ${key}`,
     },
     PinPad: {

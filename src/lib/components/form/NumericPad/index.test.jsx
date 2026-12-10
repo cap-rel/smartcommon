@@ -171,3 +171,65 @@ describe("NumericPad - prefilled value", () => {
         expect(container.querySelector("[data-prefilled]").getAttribute("data-prefilled")).toBe("false");
     });
 });
+
+describe("NumericPad - signed mode", () => {
+    it("has no sign key unless signed", () => {
+        render(<NumericPad value="0" onChange={() => {}} />);
+        expect(screen.queryByLabelText("Change sign")).toBeNull();
+    });
+
+    it("flips the sign of the value", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="18" onChange={onChange} signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("-18");
+
+        rerender(<NumericPad value="-18" onChange={onChange} signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("18");
+    });
+
+    it("takes the sign before the digits", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="0" onChange={onChange} signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("-");
+
+        rerender(<NumericPad value="-" onChange={onChange} signed />);
+        fireEvent.click(findKey("Digit 2"));
+        expect(onChange).toHaveBeenLastCalledWith("-2");
+
+        rerender(<NumericPad value="-2" onChange={onChange} signed />);
+        fireEvent.click(findKey("Digit 0"));
+        expect(onChange).toHaveBeenLastCalledWith("-20");
+    });
+
+    it("keeps the sign when erasing the digits", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="-5" onChange={onChange} signed />);
+        fireEvent.click(findKey("Backspace"));
+        expect(onChange).toHaveBeenLastCalledWith("-");
+
+        rerender(<NumericPad value="-" onChange={onChange} signed />);
+        fireEvent.click(findKey("Backspace"));
+        expect(onChange).toHaveBeenLastCalledWith("0");
+    });
+
+    it("keeps the sign when a digit replaces a pre-filled value", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="-18" onChange={onChange} signed prefilled />);
+        fireEvent.click(findKey("Digit 4"));
+        expect(onChange).toHaveBeenLastCalledWith("4");
+    });
+
+    it("adds a sign key in decimal mode too", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="-" onChange={onChange} mode="decimal" signed />);
+        fireEvent.click(findKey("Decimal separator"));
+        expect(onChange).toHaveBeenLastCalledWith("-0,");
+
+        rerender(<NumericPad value="2,5" onChange={onChange} mode="decimal" signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("-2,5");
+    });
+});

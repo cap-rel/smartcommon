@@ -149,6 +149,7 @@ export const nl = {
         confirm: "Bevestigen",
         backspace: "Wissen",
         decimalSeparator: "Decimaalteken",
+        toggleSign: "Teken omkeren",
         digit: (key) => `Cijfer ${key}`,
     },
     PinPad: {
