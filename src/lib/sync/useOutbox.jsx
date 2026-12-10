@@ -6,6 +6,7 @@ import { createLogger } from "lib/utils/functions/consoleLogs";
 
 import {
     OUTBOX_STATUS,
+    OUTBOX_STOP_REASON,
     countOutbox,
     discardOutbox,
     drainOutbox,
@@ -49,9 +50,12 @@ const isOnlineNow = () => typeof navigator === "undefined" || navigator.onLine !
  *   records                          every record, oldest first
  *   counts                           { blocked, pending, syncing, synced, error }
  *   pendingCount, blockedCount, errorCount   shortcuts (pending includes syncing)
- *   isDraining, lastDrain            { sent, failed, skipped, stopped, at } | null
+ *   isDraining, lastDrain            { sent, failed, skipped, stopped, at } | null,
+ *                                    stopped one of OUTBOX_STOP_REASON or null
  *   enqueue(entry)                   see enqueueOutbox
  *   drainNow()                       sends now, resolves with the drain summary
+ *                                    (stopped: OUTBOX_STOP_REASON.OFFLINE when
+ *                                    offline, nothing tried)
  *   retry(key), discard(key)
  */
 export const useOutbox = ({
@@ -80,7 +84,7 @@ export const useOutbox = ({
     const drainNow = useCallback(() => {
         if (!isOnlineNow()) {
             logger.info("offline, drain postponed");
-            return Promise.resolve({ sent: 0, failed: 0, skipped: 0, stopped: "offline" });
+            return Promise.resolve({ sent: 0, failed: 0, skipped: 0, stopped: OUTBOX_STOP_REASON.OFFLINE });
         }
         return drainOutbox();
     }, []);

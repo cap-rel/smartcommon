@@ -43,9 +43,9 @@ doublon. **Sans cette garantie côté serveur, la file crée des doublons.**
 |---|---|
 | `blocked` | attend des photos encore dans `useUploadQueue` |
 | `pending` | prête à partir |
-| `syncing` | en cours d'envoi (remise à `pending` au démarrage si l'application a été fermée pendant l'envoi) |
+| `syncing` | en cours d'envoi (remise à `pending` quand aucun onglet n'envoie : l'application a été fermée pendant l'envoi) |
 | `synced` | acceptée par le serveur, gardée 7 jours puis supprimée |
-| `error` | refusée par le serveur (4xx) : jamais renvoyée seule, l'application l'affiche et propose de réessayer ou d'abandonner |
+| `error` | refusée par le serveur (4xx), en échec d'une façon qu'un nouvel essai ne corrige pas (bug de la fonction d'envoi), ou en attente d'une photo que `useUploadQueue` a abandonnée (`uploadErrors`) : jamais renvoyée seule, l'application l'affiche et propose de réessayer ou d'abandonner |
 
 ## Règles d'envoi
 
@@ -57,6 +57,27 @@ doublon. **Sans cette garantie côté serveur, la file crée des doublons.**
 - 403 : arrêt, pour ne pas accumuler des refus qu'un pare-feu pourrait
   sanctionner.
 - Autre 4xx : la saisie passe en `error` et l'envoi continue avec la suivante.
+- Erreur levée par la fonction d'envoi elle-même (`TypeError` autre qu'un échec
+  de `fetch`, `ReferenceError`, `DataCloneError`...) : la saisie passe en
+  `error` et l'envoi continue. La renvoyer échouerait de la même façon et
+  bloquerait toutes les saisies suivantes.
+- Une valeur de retour qu'IndexedDB ne sait pas stocker (une `Response` brute,
+  une fonction) est abandonnée avec un log d'erreur : la saisie reste `synced`,
+  puisque le serveur l'a acceptée.
+- Chaque saisie est relue juste avant son envoi : une saisie abandonnée
+  (`discard`) ou remplacée (`enqueue` avec la même clé) pendant un envoi en
+  cours n'est jamais envoyée dans son ancienne version.
+- Une saisie ajoutée ou débloquée pendant un envoi en cours part avec lui :
+  l'envoi repasse sur la file avant de se terminer.
+- Un seul onglet envoie à la fois (verrou Web Locks
+  `smartcommon-outbox-drain`) : un onglet qui trouve le verrou pris saute son
+  tour (`stopped: "busy"`), sans renvoyer les saisies en cours d'envoi dans
+  l'autre onglet.
+
+`lastDrain.stopped` (et le bilan de `drainNow()`) vaut `null` quand toute la
+file a été parcourue, sinon une valeur de `OUTBOX_STOP_REASON` : les quatre
+classes d'erreur ci-dessous, `"offline"` (pas de réseau, rien n'a été tenté)
+ou `"busy"` (un autre onglet envoie).
 
 Une fonction d'envoi peut imposer le classement d'une erreur en posant
 `err.outboxClass` (`"transient"`, `"auth"`, `"forbidden"` ou `"permanent"`),
@@ -134,9 +155,19 @@ registerOutboxSender("dlc", async (record, { api }) => {
 
 Le résultat de chaque envoi de photo est conservé dans la base de la file,
 même si aucune saisie ne l'attend encore : une fiche validée après l'envoi de
-sa photo part tout de suite. Au redémarrage, `useUploadQueue` rejoue les envois
-acquittés juste avant la fermeture de l'application, ce qui débloque les
-saisies concernées.
+sa photo part tout de suite. `useUploadQueue` ne supprime une photo envoyée
+qu'une fois ce résultat enregistré ; si l'enregistrement échoue, ou si
+l'application est fermée entre-temps, il le rejoue au redémarrage, ce qui
+débloque les saisies concernées.
+
+Une photo qui ne partira pas sans intervention (refusée par le serveur,
+nombre d'essais épuisé, envoi annulé, ou réponse sans `upload_id`) fait passer
+les saisies qui l'attendent en `error`, avec la raison dans
+`record.uploadErrors[pending_id]`. Une telle saisie revient d'elle-même en
+`pending` si la photo finit par partir (nouvel essai au retour du réseau, ou
+`retry` de `useUploadQueue`). `retry(key)` la remet en attente de sa photo
+(`blocked`) : à utiliser après avoir relancé l'envoi de la photo. Sinon,
+`discard(key)`.
 
 ## Valeurs retournées par le hook
 
@@ -148,8 +179,8 @@ saisies concernées.
 | `blockedCount`, `errorCount` | raccourcis |
 | `isDraining`, `lastDrain` | envoi en cours, bilan du dernier (`sent`, `failed`, `skipped`, `stopped`, `at`) |
 | `enqueue(entry)` | met une saisie en file |
-| `drainNow()` | envoie tout de suite |
-| `retry(key)`, `discard(key)` | réessaie une saisie en erreur, abandonne une saisie |
+| `drainNow()` | envoie tout de suite ; hors ligne, renvoie `stopped: "offline"` sans rien tenter |
+| `retry(key)`, `discard(key)` | réessaie une saisie en erreur (ou la remet en attente de sa photo), abandonne une saisie |
 
 Options : `autoDrain` (vrai par défaut), `pollMs` (15000), `jitterMs` (5000).
 
@@ -158,11 +189,16 @@ Options : `autoDrain` (vrai par défaut), `pollMs` (15000), `jitterMs` (5000).
 La base `smartcommon-outbox` fait partie des bases de smartcommon que la
 déconnexion compte et efface. Les saisies non envoyées sont annoncées à
 l'utilisateur dans la catégorie "Modifications en attente de
-synchronisation". L'option "synchroniser d'abord" lance un envoi avant
-l'effacement.
+synchronisation". L'option "synchroniser d'abord" envoie d'abord les photos
+de `useUploadQueue`, puis les saisies, avant l'effacement. Un envoi encore en
+cours au moment de l'effacement est abandonné : il ne touche ni la base vidée,
+ni la session du compte suivant.
 
 ## Hors de React
 
 Le moteur s'utilise aussi sans le hook : `enqueueOutbox`, `drainOutbox`,
 `retryOutbox`, `discardOutbox`, `pruneOutbox`, `getOutboxRecords`,
 `subscribeOutbox`, `setOutboxApi` (client passé aux fonctions d'envoi).
+Une application qui envoie ses fichiers sans `useUploadQueue` signale leur
+issue avec `resolveOutboxUpload(pending_id, upload_id)` et
+`failOutboxUpload(pending_id, raison)`.

@@ -1,20 +1,29 @@
 import "fake-indexeddb/auto";
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // The upload queue pulls useApi from the hooks barrel; the outbox engine only
 // needs its module-level onUploadResolved, so the barrel is stubbed.
 vi.mock("lib/hooks", () => ({ useApi: () => ({}) }));
 
+import Dexie from "dexie";
+
+import { getLogoutEntries } from "lib/logout/registry";
+
 import {
     OUTBOX_STATUS,
     OUTBOX_ERROR_CLASS,
+    OUTBOX_STOP_REASON,
+    OUTBOX_DRAIN_LOCK,
+    OUTBOX_DB_NAME,
     classifyOutboxError,
     countOutbox,
     discardOutbox,
     drainOutbox,
     enqueueOutbox,
+    failOutboxUpload,
     getOutboxRecords,
+    getOutboxSnapshot,
     pruneOutbox,
     registerOutboxSender,
     resolveOutboxUpload,
@@ -288,5 +297,292 @@ describe("retry, discard, prune, count", () => {
             synced: 0,
             error: 1,
         });
+    });
+});
+
+// A sender whose calls wait until the test releases them, one by one.
+const gatedSender = () => {
+    const releases = [];
+    const sender = vi.fn((record) => new Promise((resolve, reject) => {
+        releases.push({ record, resolve, reject });
+    }));
+    return { sender, releases };
+};
+
+const outboxLogoutEntry = () => getLogoutEntries().find((entry) => entry.id === "smartcommon.outbox");
+
+describe("classifyOutboxError - errors a retry cannot fix", () => {
+    it("marks a bug in the sender as permanent", () => {
+        expect(classifyOutboxError(new TypeError("Cannot read properties of undefined (reading 'id')"))).toBe(OUTBOX_ERROR_CLASS.PERMANENT);
+        expect(classifyOutboxError(new ReferenceError("x is not defined"))).toBe(OUTBOX_ERROR_CLASS.PERMANENT);
+        expect(classifyOutboxError(Object.assign(new Error("could not be cloned"), { name: "DataCloneError" }))).toBe(OUTBOX_ERROR_CLASS.PERMANENT);
+    });
+
+    it("keeps the fetch failures of every browser and the useApi blocks transient", () => {
+        for (const message of ["Failed to fetch", "NetworkError when attempting to fetch resource.", "Load failed"]) {
+            expect(classifyOutboxError(new TypeError(message))).toBe(OUTBOX_ERROR_CLASS.TRANSIENT);
+        }
+        expect(classifyOutboxError(Object.assign(new Error("Circuit breaker open - requests blocked"), { circuitOpen: true }))).toBe(OUTBOX_ERROR_CLASS.TRANSIENT);
+        expect(classifyOutboxError(new Error("No internet connection"))).toBe(OUTBOX_ERROR_CLASS.TRANSIENT);
+    });
+});
+
+describe("drainOutbox - robustness", () => {
+    it("does not let a sender bug block the records behind it", async () => {
+        const sender = vi.fn()
+            .mockImplementationOnce(async (record) => record.payload.missing.id)
+            .mockResolvedValue(null);
+        registerOutboxSender("t", sender);
+        await enqueueOutbox({ kind: "t", key: "a", payload: {} });
+        await enqueueOutbox({ kind: "t", key: "b", payload: {} });
+
+        const summary = await drainOutbox();
+
+        expect(summary).toEqual({ sent: 1, failed: 1, skipped: 0, stopped: null });
+        expect(await statusOf("a")).toBe(OUTBOX_STATUS.ERROR);
+        expect(await statusOf("b")).toBe(OUTBOX_STATUS.SYNCED);
+    });
+
+    it("keeps a record synced when its sender returns a value IndexedDB cannot store", async () => {
+        registerOutboxSender("t", async () => ({ id: 1, read: () => 1 }));
+        await enqueueOutbox({ kind: "t", key: "a", payload: {} });
+
+        const summary = await drainOutbox();
+
+        expect(summary.sent).toBe(1);
+        const [record] = await getOutboxRecords();
+        expect(record.status).toBe(OUTBOX_STATUS.SYNCED);
+        expect(record.result).toBeNull();
+    });
+
+    it("never sends a record discarded during the drain", async () => {
+        const { sender, releases } = gatedSender();
+        registerOutboxSender("t", sender);
+        await enqueueOutbox({ kind: "t", key: "a", payload: { n: 1 } });
+        await enqueueOutbox({ kind: "t", key: "b", payload: { n: 2 } });
+
+        const run = drainOutbox();
+        await vi.waitFor(() => expect(releases).toHaveLength(1));
+        expect(await discardOutbox("b")).toBe(true);
+        releases[0].resolve(null);
+        const summary = await run;
+
+        expect(sender).toHaveBeenCalledTimes(1);
+        expect(summary.sent).toBe(1);
+        expect((await getOutboxRecords()).map((r) => r.key)).toEqual(["a"]);
+    });
+
+    it("sends the replacement of a record re-enqueued during the drain", async () => {
+        const { sender, releases } = gatedSender();
+        registerOutboxSender("t", sender);
+        await enqueueOutbox({ kind: "t", key: "a", payload: { v: 1 } });
+        await enqueueOutbox({ kind: "t", key: "b", payload: { v: 1 } });
+
+        const run = drainOutbox();
+        await vi.waitFor(() => expect(releases).toHaveLength(1));
+        await enqueueOutbox({ kind: "t", key: "b", payload: { v: 2 } });
+        releases[0].resolve(null);
+        await vi.waitFor(() => expect(releases).toHaveLength(2));
+        expect(releases[1].record.payload).toEqual({ v: 2 });
+        releases[1].resolve(null);
+        await run;
+
+        const b = (await getOutboxRecords()).find((r) => r.key === "b");
+        expect(b.status).toBe(OUTBOX_STATUS.SYNCED);
+        expect(b.payload).toEqual({ v: 2 });
+    });
+
+    it("sends in the same run a record enqueued while it was running", async () => {
+        const { sender, releases } = gatedSender();
+        registerOutboxSender("t", sender);
+        await enqueueOutbox({ kind: "t", key: "a", payload: {} });
+
+        const run = drainOutbox();
+        await vi.waitFor(() => expect(releases).toHaveLength(1));
+        await enqueueOutbox({ kind: "t", key: "b", payload: {} });
+        // What the work listeners of useOutbox do on enqueue.
+        expect(drainOutbox()).toBe(run);
+        releases[0].resolve(null);
+        await vi.waitFor(() => expect(releases).toHaveLength(2));
+        releases[1].resolve(null);
+
+        expect(await run).toEqual({ sent: 2, failed: 0, skipped: 0, stopped: null });
+        expect(await statusOf("b")).toBe(OUTBOX_STATUS.SYNCED);
+    });
+
+    it("counts a record without sender once, whatever the passes", async () => {
+        const { sender, releases } = gatedSender();
+        registerOutboxSender("t", sender);
+        await enqueueOutbox({ kind: "unknown", key: "u", payload: {} });
+        await enqueueOutbox({ kind: "t", key: "a", payload: {} });
+
+        const run = drainOutbox();
+        await vi.waitFor(() => expect(releases).toHaveLength(1));
+        drainOutbox();
+        releases[0].resolve(null);
+
+        expect((await run).skipped).toBe(1);
+    });
+
+    it("lets the next session drain at once when the previous one is purged mid-send", async () => {
+        const { sender, releases } = gatedSender();
+        registerOutboxSender("t", sender);
+        await enqueueOutbox({ kind: "t", key: "a", payload: {} });
+
+        const oldRun = drainOutbox();
+        await vi.waitFor(() => expect(releases).toHaveLength(1));
+        // What lib/logout does: the module purge, then the database deleted.
+        await outboxLogoutEntry().purge();
+        await Dexie.delete(OUTBOX_DB_NAME);
+
+        // Next account: a fresh run, not the previous account's.
+        await enqueueOutbox({ kind: "t", key: "b", payload: {} });
+        const newRun = drainOutbox();
+        expect(newRun).not.toBe(oldRun);
+        await vi.waitFor(() => expect(releases).toHaveLength(2));
+        releases[1].resolve(null);
+        expect((await newRun).sent).toBe(1);
+
+        // The old send settles late: no trace in the new session.
+        releases[0].resolve(null);
+        await oldRun;
+        await new Promise((r) => setTimeout(r, 20));
+        expect(getOutboxSnapshot().lastDrain).toEqual(expect.objectContaining({ sent: 1 }));
+        expect(await statusOf("a")).toBeUndefined();
+    });
+});
+
+describe("drainOutbox - one drain across tabs", () => {
+    const setLocks = (locks) => {
+        Object.defineProperty(window.navigator, "locks", { configurable: true, value: locks });
+    };
+
+    afterEach(() => {
+        setLocks(undefined);
+    });
+
+    it("skips the run when another tab holds the drain lock", async () => {
+        const request = vi.fn((name, options, callback) => callback(null));
+        setLocks({ request });
+        const sender = vi.fn(async () => null);
+        registerOutboxSender("t", sender);
+        await enqueueOutbox({ kind: "t", key: "a", payload: {} });
+
+        const summary = await drainOutbox();
+
+        expect(summary.stopped).toBe(OUTBOX_STOP_REASON.BUSY);
+        expect(sender).not.toHaveBeenCalled();
+        expect(request).toHaveBeenCalledWith(OUTBOX_DRAIN_LOCK, { ifAvailable: true }, expect.any(Function));
+        expect(await statusOf("a")).toBe(OUTBOX_STATUS.PENDING);
+    });
+
+    it("sends under the lock when it is free", async () => {
+        setLocks({ request: vi.fn((name, options, callback) => callback({ name })) });
+        registerOutboxSender("t", async () => null);
+        await enqueueOutbox({ kind: "t", key: "a", payload: {} });
+
+        expect((await drainOutbox()).sent).toBe(1);
+    });
+});
+
+describe("uploads - transactions and failures", () => {
+    it("never leaves a record blocked when its upload resolves while it is enqueued", async () => {
+        // The upload is acknowledged right when enqueueOutbox looks it up:
+        // before its record is written, after the lookup found nothing.
+        const realGet = IDBObjectStore.prototype.get;
+        let racing = null;
+        const spy = vi.spyOn(IDBObjectStore.prototype, "get").mockImplementation(function (key) {
+            const request = realGet.call(this, key);
+            if (racing === null && this.name === "uploads" && key === "p-race") {
+                // Right when the lookup has answered "not uploaded yet", from
+                // a plain IndexedDB event (outside Dexie's transaction zone),
+                // as the upload queue's own callback would run.
+                racing = new Promise((resolve, reject) => {
+                    request.addEventListener("success", () => {
+                        resolveOutboxUpload("p-race", "u-race").then(resolve, reject);
+                    });
+                });
+            }
+            return request;
+        });
+        try {
+            await enqueueOutbox({ kind: "dlc", key: "a", payload: {}, uploads: ["p-race"] });
+            expect(racing).not.toBeNull();
+            await racing;
+        } finally {
+            spy.mockRestore();
+        }
+
+        const [record] = await getOutboxRecords();
+        expect(record.uploads).toEqual({ "p-race": "u-race" });
+        expect(record.status).toBe(OUTBOX_STATUS.PENDING);
+    });
+
+    it("sets a record to error when its upload fails, and revives it when the file goes through after all", async () => {
+        await enqueueOutbox({ kind: "dlc", key: "a", payload: {}, uploads: ["p1", "p2"] });
+        await resolveOutboxUpload("p1", "u1");
+
+        await failOutboxUpload("p2", "max_retries (500 boom)");
+        let [record] = await getOutboxRecords();
+        expect(record.status).toBe(OUTBOX_STATUS.ERROR);
+        expect(record.uploadErrors).toEqual({ p2: "max_retries (500 boom)" });
+        expect(record.lastError).toContain("p2");
+
+        await resolveOutboxUpload("p2", "u2");
+        [record] = await getOutboxRecords();
+        expect(record.status).toBe(OUTBOX_STATUS.PENDING);
+        expect(record.uploads).toEqual({ p1: "u1", p2: "u2" });
+        expect(record.uploadErrors).toEqual({});
+        expect(record.lastError).toBeNull();
+    });
+
+    it("does not revive a record the server refused when one of its uploads resolves again", async () => {
+        registerOutboxSender("dlc", async () => {
+            throw httpError(422);
+        });
+        await resolveOutboxUpload("p1", "u1");
+        await enqueueOutbox({ kind: "dlc", key: "a", payload: {}, uploads: ["p1"] });
+        await drainOutbox();
+        expect(await statusOf("a")).toBe(OUTBOX_STATUS.ERROR);
+
+        await resolveOutboxUpload("p1", "u1");
+        expect(await statusOf("a")).toBe(OUTBOX_STATUS.ERROR);
+    });
+
+    it("sets a record to error when the upload was acknowledged without an upload_id", async () => {
+        await enqueueOutbox({ kind: "dlc", key: "a", payload: {}, uploads: ["p1"] });
+        await resolveOutboxUpload("p1", null);
+        const [record] = await getOutboxRecords();
+        expect(record.status).toBe(OUTBOX_STATUS.ERROR);
+        expect(record.uploadErrors.p1).toContain("upload_id");
+    });
+
+    it("sets to error a record enqueued after its upload failed", async () => {
+        await failOutboxUpload("p1", "http_4xx (413 too big)");
+        const record = await enqueueOutbox({ kind: "dlc", key: "a", payload: {}, uploads: ["p1"] });
+        expect(record.status).toBe(OUTBOX_STATUS.ERROR);
+        expect(record.uploadErrors).toEqual({ p1: "http_4xx (413 too big)" });
+    });
+
+    it("ignores a failure reported for an upload already resolved", async () => {
+        await enqueueOutbox({ kind: "dlc", key: "a", payload: {}, uploads: ["p1"] });
+        await resolveOutboxUpload("p1", "u1");
+        await failOutboxUpload("p1", "cancelled");
+        expect(await statusOf("a")).toBe(OUTBOX_STATUS.PENDING);
+    });
+
+    it("makes a record wait for its file again on retry", async () => {
+        await enqueueOutbox({ kind: "dlc", key: "a", payload: {}, uploads: ["p1"] });
+        await failOutboxUpload("p1", "cancelled");
+
+        await retryOutbox("a");
+        let [record] = await getOutboxRecords();
+        expect(record.status).toBe(OUTBOX_STATUS.BLOCKED);
+        expect(record.uploadErrors).toEqual({});
+
+        // The failure is forgotten: the file uploaded again unblocks it.
+        await resolveOutboxUpload("p1", "u1");
+        [record] = await getOutboxRecords();
+        expect(record.status).toBe(OUTBOX_STATUS.PENDING);
     });
 });

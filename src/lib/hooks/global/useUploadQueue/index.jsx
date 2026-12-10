@@ -22,6 +22,7 @@ const state = {
     snapshot: initialSnapshot,
     listeners: new Set(),
     resolvedListeners: new Set(),
+    failedListeners: new Set(),
     pendingTimeouts: new Map(),
     inFlight: new Set(),
     currentApi: null,
@@ -132,18 +133,60 @@ const scheduleRetry = (pendingId, delayMs) => {
     state.pendingTimeouts.set(pendingId, id);
 };
 
-const notifyResolved = (row) => {
-    for (const cb of state.resolvedListeners) {
-        try {
-            cb({
-                pending_id: row.pending_id,
-                upload_id: row.upload_id,
-                meta: row.meta,
-            });
-        } catch (e) {
-            log.error("useUploadQueue: onResolved listener threw", e);
+/**
+ * Calls every listener of `set` with `event` and waits for the promises they
+ * return. Resolves to false when one of them threw or rejected, so that the
+ * caller keeps the persisted row for a replay at the next start instead of
+ * losing the event.
+ */
+const notifyListeners = async (set, event, what) => {
+    const results = await Promise.allSettled(
+        [...set].map((cb) => {
+            try {
+                return Promise.resolve(cb(event));
+            } catch (e) {
+                return Promise.reject(e);
+            }
+        })
+    );
+    let ok = true;
+    for (const result of results) {
+        if (result.status === "rejected") {
+            ok = false;
+            log.error(`useUploadQueue: ${what} listener failed for ${event.pending_id}`, result.reason);
         }
     }
+    return ok;
+};
+
+const notifyResolved = (row) =>
+    notifyListeners(
+        state.resolvedListeners,
+        { pending_id: row.pending_id, upload_id: row.upload_id, meta: row.meta },
+        "onResolved"
+    );
+
+// A file that will not be uploaded without someone acting: refused by the
+// server (4xx), out of retries, or cancelled.
+const notifyFailed = (row, reason) =>
+    notifyListeners(
+        state.failedListeners,
+        { pending_id: row.pending_id, reason, lastError: row.lastError ?? null, meta: row.meta },
+        "onFailed"
+    );
+
+// Resolved row whose listeners all succeeded: dropped. Otherwise the row stays
+// in IndexedDB as "resolved" (replayed by the next hydrate) but leaves the
+// in-memory queue, where it has nothing left to do.
+const settleResolvedRow = async (row) => {
+    const ok = await notifyResolved(row);
+    if (ok) {
+        await deleteRow(row.pending_id);
+        return;
+    }
+    log.error(`useUploadQueue: ${row.pending_id} kept as resolved, its listeners are replayed at next start`);
+    state.rows.delete(row.pending_id);
+    state.inFlight.delete(row.pending_id);
 };
 
 const attemptUpload = async (pendingId) => {
@@ -186,9 +229,9 @@ const attemptUpload = async (pendingId) => {
         row.updatedAt = nowSec();
         await persistRow(row);
 
-        // Notify subscribers BEFORE removal so they can capture upload_id.
-        notifyResolved(row);
-        await deleteRow(pendingId);
+        // Listeners are awaited BEFORE removal: a listener that fails (the
+        // outbox could not store the upload_id) keeps the row for a replay.
+        await settleResolvedRow(row);
         emitChange();
         return;
     } catch (err) {
@@ -241,6 +284,7 @@ const attemptUpload = async (pendingId) => {
             log.error(`useUploadQueue: ${pendingId} 4xx (${status}), no auto-retry`, err);
             await persistRow(row);
             emitChange();
+            await notifyFailed(row, "http_4xx");
             return;
         }
 
@@ -250,6 +294,7 @@ const attemptUpload = async (pendingId) => {
             log.error(`useUploadQueue: ${pendingId} max retries reached`, err);
             await persistRow(row);
             emitChange();
+            await notifyFailed(row, "max_retries");
             return;
         }
 
@@ -285,14 +330,26 @@ const hydrate = () => {
             }
             // ...and replay the resolved rows before dropping them: the app
             // was closed between the server acknowledgement and the removal
-            // of the row. A listener registered at module load (the outbox,
-            // lib/sync/outbox.js) still needs the upload_id, otherwise the
-            // record waiting for that file would stay blocked forever.
+            // of the row, or a listener failed. A listener registered at
+            // module load (the outbox, lib/sync/outbox.js) still needs the
+            // upload_id, otherwise the record waiting for that file would stay
+            // blocked forever. A row is dropped only once its listeners all
+            // succeeded.
             const resolved = await db[STORE].where("status").equals("resolved").toArray();
             for (const row of resolved) {
-                notifyResolved(row);
+                if (await notifyResolved(row)) {
+                    await db[STORE].delete(row.pending_id);
+                } else {
+                    log.error(`useUploadQueue: ${row.pending_id} kept as resolved, replayed at next start`);
+                }
             }
-            await db[STORE].where("status").equals("resolved").delete();
+            // Failures are replayed too (idempotent for the outbox): the app
+            // may have been closed before a listener recorded them.
+            for (const row of state.rows.values()) {
+                if (row.status === "failed") {
+                    await notifyFailed(row, row.lastErrorType || "failed");
+                }
+            }
             state.hydrated = true;
             emitChange();
             if (isOnlineNow()) {
@@ -412,6 +469,11 @@ const retry = async (pendingId) => {
 };
 
 const cancel = async (pendingId) => {
+    const row = state.rows.get(pendingId);
+    if (row) {
+        // Told before the row goes: nothing could replay it afterwards.
+        await notifyFailed(row, "cancelled");
+    }
     await deleteRow(pendingId);
     emitChange();
 };
@@ -427,8 +489,34 @@ const onResolved = (cb) => {
  * Module-level onResolved, for listeners that must not depend on a mounted
  * component (lib/sync/outbox.js registers here at import). Survives
  * __resetUploadQueueForTests only if registered again.
+ *
+ * The listener may return a promise: the row is dropped only once it
+ * resolved. A listener that throws or rejects keeps the row, and the event is
+ * replayed at the next start.
  */
 export const onUploadResolved = (cb) => onResolved(cb);
+
+/**
+ * Module-level listener of the uploads that will not go through without
+ * someone acting: cb({ pending_id, reason, lastError, meta }) with reason
+ * "http_4xx", "max_retries" or "cancelled". Replayed at each start for the
+ * rows still failed. A max_retries row may still be resolved later (retried
+ * when the network comes back, or by retry()).
+ *
+ * @returns {Function} unsubscribe
+ */
+export const onUploadFailed = (cb) => {
+    state.failedListeners.add(cb);
+    return () => {
+        state.failedListeners.delete(cb);
+    };
+};
+
+/**
+ * Sends the idle rows now, without mounting the hook (needs an api captured
+ * by a mounted hook earlier). Used by the outbox before draining on logout.
+ */
+export const flushUploadQueue = () => flush();
 
 /**
  * Loads the persisted queue (and replays the uploads acknowledged before the
@@ -482,6 +570,7 @@ export const __resetUploadQueueForTests = async () => {
     state.rows.clear();
     state.listeners.clear();
     state.resolvedListeners.clear();
+    state.failedListeners.clear();
     state.snapshot = initialSnapshot;
     state.currentApi = null;
     state.currentEndpoint = "upload";

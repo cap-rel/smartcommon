@@ -8,7 +8,7 @@ const apiMock = { private: { post: vi.fn() } };
 vi.mock("lib/hooks", () => ({ useApi: () => apiMock }));
 
 import { useOutbox } from "./useOutbox";
-import { OUTBOX_STATUS, enqueueOutbox, registerOutboxSender, __resetOutboxForTests } from "./outbox";
+import { OUTBOX_STATUS, OUTBOX_STOP_REASON, enqueueOutbox, registerOutboxSender, __resetOutboxForTests } from "./outbox";
 
 const setOnline = (value) => {
     Object.defineProperty(window.navigator, "onLine", { configurable: true, get: () => value });
@@ -92,6 +92,21 @@ describe("useOutbox", () => {
 
         await waitFor(() => expect(sender).toHaveBeenCalledTimes(2), { timeout: 2000 });
         await waitFor(() => expect(result.current.counts[OUTBOX_STATUS.SYNCED]).toBe(1));
+    });
+
+    it("tells drainNow callers that nothing was tried offline", async () => {
+        setOnline(false);
+        const sender = vi.fn(async () => null);
+        registerOutboxSender("t", sender);
+        const { result } = renderHook(() => useOutbox({ autoDrain: false }));
+
+        let summary;
+        await act(async () => {
+            summary = await result.current.drainNow();
+        });
+
+        expect(summary.stopped).toBe(OUTBOX_STOP_REASON.OFFLINE);
+        expect(sender).not.toHaveBeenCalled();
     });
 
     it("does not send with autoDrain off", async () => {
