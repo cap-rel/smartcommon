@@ -70,8 +70,10 @@ vi.mock("lib/components", async () => {
                 type="button"
                 disabled={disabled}
                 onClick={onClick}
-                data-testid={rest["data-testid"]}
+                data-testid={buttonProps["data-testid"] ?? rest["data-testid"]}
                 aria-label={buttonProps["aria-label"]}
+                aria-hidden={buttonProps["aria-hidden"]}
+                tabIndex={buttonProps.tabIndex}
                 className={buttonProps.className}
             >
                 {Icon ? <Icon /> : null}
@@ -563,5 +565,14 @@ describe("SignaturePad - icon buttons", () => {
         const { getByRole } = render(<SignaturePad outputFormat="upload" labels={{ eraseLabel: "Effacer", validateLabel: "Valider" }} />);
         expect(getByRole("button", { name: "Effacer" })).toBeTruthy();
         expect(getByRole("button", { name: "Valider" })).toBeTruthy();
+    });
+
+    it("hides the inert validate button from assistive technologies in dataURL mode", () => {
+        const { getByRole, queryByRole, getByTestId } = render(<SignaturePad labels={{ eraseLabel: "Effacer", validateLabel: "Valider" }} />);
+        expect(getByRole("button", { name: "Effacer" })).toBeTruthy();
+        expect(queryByRole("button", { name: "Valider" })).toBeNull();
+        const validate = getByTestId("signaturepad-validate-button");
+        expect(validate.getAttribute("aria-hidden")).toBe("true");
+        expect(validate.tabIndex).toBe(-1);
     });
 });
