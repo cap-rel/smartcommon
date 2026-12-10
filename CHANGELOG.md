@@ -8,6 +8,12 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.418] - 2026-12-10
+
+Queue offline business writes and replay them to the module's own routes with useOutbox / registerOutboxSender: idempotency key per record, oldest first, stops on network loss, 401 and 403, records rejected by the server kept in error, records waiting for their photos sent once useUploadQueue has uploaded them (doc: docs/outbox.md)
+Count the unsent outbox records on logout and erase them with the account data
+Replay to the onResolved listeners the uploads acknowledged just before the app was closed, instead of dropping them; onUploadResolved and hydrateUploadQueue exported for listeners that live outside a component
+
 ## [1.0.417] - 2026-12-10
 
 Tell why a QR login is refused (device still signed in to the account, QR code cancelled or expired on the computer) instead of always saying the QR code was already used
