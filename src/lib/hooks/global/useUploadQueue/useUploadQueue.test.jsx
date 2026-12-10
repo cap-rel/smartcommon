@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-import { useUploadQueue, __resetUploadQueueForTests } from "./index";
+import { useUploadQueue, onUploadResolved, hydrateUploadQueue, __resetUploadQueueForTests } from "./index";
 
 // Mock the api dependency. enqueue/flush eventually call api.post();
 // each test arranges the resolved/rejected behaviour it needs.
@@ -454,4 +454,40 @@ describe("useUploadQueue - parallel enqueue", () => {
         const ids = new Set(resolved.map(r => r.upload_id));
         expect(ids.size).toBe(3);
     });
+});
+
+describe("useUploadQueue - resolved rows left by a closed app", () => {
+it("replays them to the module-level listeners before dropping them", async () => {
+    // The app was closed between the server acknowledgement and the removal
+    // of the row: the row is persisted as "resolved".
+    const Dexie = (await import("dexie")).default;
+    const db = new Dexie("smartcommon-uploads-queue");
+    db.version(1).stores({ uploads_pending: "pending_id, status, lastErrorType, createdAt" });
+    await db.uploads_pending.put({
+        pending_id: "p-left",
+        status: "resolved",
+        upload_id: "u-left",
+        meta: { field: "photo" },
+        attempts: 1,
+        createdAt: 1,
+        updatedAt: 1,
+    });
+    db.close();
+
+    const listener = vi.fn();
+    const unsubscribe = onUploadResolved(listener);
+
+    await hydrateUploadQueue();
+
+    expect(listener).toHaveBeenCalledWith({
+        pending_id: "p-left",
+        upload_id: "u-left",
+        meta: { field: "photo" },
+    });
+    const check = new Dexie("smartcommon-uploads-queue");
+    check.version(1).stores({ uploads_pending: "pending_id, status, lastErrorType, createdAt" });
+    expect(await check.uploads_pending.get("p-left")).toBeUndefined();
+    check.close();
+    unsubscribe();
+});
 });

@@ -132,6 +132,20 @@ const scheduleRetry = (pendingId, delayMs) => {
     state.pendingTimeouts.set(pendingId, id);
 };
 
+const notifyResolved = (row) => {
+    for (const cb of state.resolvedListeners) {
+        try {
+            cb({
+                pending_id: row.pending_id,
+                upload_id: row.upload_id,
+                meta: row.meta,
+            });
+        } catch (e) {
+            log.error("useUploadQueue: onResolved listener threw", e);
+        }
+    }
+};
+
 const attemptUpload = async (pendingId) => {
     if (state.inFlight.has(pendingId)) return;
     const row = state.rows.get(pendingId);
@@ -173,17 +187,7 @@ const attemptUpload = async (pendingId) => {
         await persistRow(row);
 
         // Notify subscribers BEFORE removal so they can capture upload_id.
-        for (const cb of state.resolvedListeners) {
-            try {
-                cb({
-                    pending_id: pendingId,
-                    upload_id: row.upload_id,
-                    meta: row.meta,
-                });
-            } catch (e) {
-                log.error("useUploadQueue: onResolved listener threw", e);
-            }
-        }
+        notifyResolved(row);
         await deleteRow(pendingId);
         emitChange();
         return;
@@ -279,8 +283,15 @@ const hydrate = () => {
                 }
                 state.rows.set(rec.pending_id, row);
             }
-            // ...and drop any orphan resolved rows (consumer crashed before
-            // we could purge them; their listeners are gone, no use replaying).
+            // ...and replay the resolved rows before dropping them: the app
+            // was closed between the server acknowledgement and the removal
+            // of the row. A listener registered at module load (the outbox,
+            // lib/sync/outbox.js) still needs the upload_id, otherwise the
+            // record waiting for that file would stay blocked forever.
+            const resolved = await db[STORE].where("status").equals("resolved").toArray();
+            for (const row of resolved) {
+                notifyResolved(row);
+            }
             await db[STORE].where("status").equals("resolved").delete();
             state.hydrated = true;
             emitChange();
@@ -411,6 +422,19 @@ const onResolved = (cb) => {
         state.resolvedListeners.delete(cb);
     };
 };
+
+/**
+ * Module-level onResolved, for listeners that must not depend on a mounted
+ * component (lib/sync/outbox.js registers here at import). Survives
+ * __resetUploadQueueForTests only if registered again.
+ */
+export const onUploadResolved = (cb) => onResolved(cb);
+
+/**
+ * Loads the persisted queue (and replays the uploads acknowledged before the
+ * app was closed) without mounting the hook. Idempotent.
+ */
+export const hydrateUploadQueue = () => hydrate();
 
 const subscribe = (cb) => {
     state.listeners.add(cb);
