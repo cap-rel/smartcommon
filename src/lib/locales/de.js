@@ -111,6 +111,8 @@ export const de = {
         title: "Unterschrift",
         pendingBadge: "Senden ausstehend...",
         signerPlaceholder: "Name des Unterzeichners",
+        eraseLabel: "Unterschrift löschen",
+        validateLabel: "Unterschrift bestätigen",
     },
     Boolean: {
         requiredError: "Dieses Feld muss aktiviert werden.",

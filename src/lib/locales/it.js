@@ -111,6 +111,8 @@ export const it = {
         title: "Firma",
         pendingBadge: "Invio in attesa...",
         signerPlaceholder: "Nome del firmatario",
+        eraseLabel: "Cancella la firma",
+        validateLabel: "Convalida la firma",
     },
     Boolean: {
         requiredError: "Questo campo deve essere selezionato.",

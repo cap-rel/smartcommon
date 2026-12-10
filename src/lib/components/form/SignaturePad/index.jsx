@@ -365,6 +365,8 @@ export const SignaturePad = (props) => {
             ...props,
             disabled: blocked,
             buttonProps: {
+              // Icon only: without it the button has no accessible name
+              "aria-label": labels.eraseLabel,
               ...props.buttonProps,
               className: `bg-soft-bg text-error text-app-lg rounded-app-xl p-app-xs`
             },
@@ -392,6 +394,7 @@ export const SignaturePad = (props) => {
               // via mergeProps("ValidateButton") if a consumer needs a more
               // specific id.
               "data-testid": "signaturepad-validate-button",
+              "aria-label": labels.validateLabel,
               ...props.buttonProps,
               // Visible only in upload mode: this is where the canvas is
               // converted to a PNG Blob and POSTed. In legacy dataURL mode

@@ -118,6 +118,8 @@ export const pl = {
         title: "Podpis",
         pendingBadge: "Oczekuje na wysłanie...",
         signerPlaceholder: "Imię i nazwisko podpisującego",
+        eraseLabel: "Wyczyść podpis",
+        validateLabel: "Zatwierdź podpis",
     },
     Boolean: {
         requiredError: "To pole musi być zaznaczone.",

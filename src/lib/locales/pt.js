@@ -113,6 +113,8 @@ export const pt = {
         title: "Assinatura",
         pendingBadge: "Envio pendente...",
         signerPlaceholder: "Nome do signatário",
+        eraseLabel: "Apagar a assinatura",
+        validateLabel: "Validar a assinatura",
     },
     Boolean: {
         requiredError: "Este campo deve estar marcado.",

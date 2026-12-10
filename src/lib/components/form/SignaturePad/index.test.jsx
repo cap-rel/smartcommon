@@ -71,6 +71,7 @@ vi.mock("lib/components", async () => {
                 disabled={disabled}
                 onClick={onClick}
                 data-testid={rest["data-testid"]}
+                aria-label={buttonProps["aria-label"]}
                 className={buttonProps.className}
             >
                 {Icon ? <Icon /> : null}
@@ -554,5 +555,13 @@ describe("SignaturePad - resize handling (canvas mounted hidden then shown)", ()
         expect(
             resizeObserverState.observed.find((o) => o.el === canvas)
         ).toBeFalsy();
+    });
+});
+
+describe("SignaturePad - icon buttons", () => {
+    it("names the erase and validate buttons for assistive technologies", () => {
+        const { getByRole } = render(<SignaturePad outputFormat="upload" labels={{ eraseLabel: "Effacer", validateLabel: "Valider" }} />);
+        expect(getByRole("button", { name: "Effacer" })).toBeTruthy();
+        expect(getByRole("button", { name: "Valider" })).toBeTruthy();
     });
 });

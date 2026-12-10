@@ -107,6 +107,8 @@ export const fr = {
         title: "Signature",
         pendingBadge: "Envoi en attente...",
         signerPlaceholder: "Nom du signataire",
+        eraseLabel: "Effacer la signature",
+        validateLabel: "Valider la signature",
     },
     Boolean: {
         requiredError: "Ce champ doit être coché.",

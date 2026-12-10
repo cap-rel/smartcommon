@@ -110,6 +110,8 @@ export const nl = {
         title: "Handtekening",
         pendingBadge: "Verzending in afwachting...",
         signerPlaceholder: "Naam van ondertekenaar",
+        eraseLabel: "Handtekening wissen",
+        validateLabel: "Handtekening bevestigen",
     },
     Boolean: {
         requiredError: "Dit veld moet aangevinkt zijn.",
