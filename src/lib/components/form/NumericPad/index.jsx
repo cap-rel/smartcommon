@@ -12,6 +12,10 @@ const KEYS_ROW_3 = ["1", "2", "3"];
 /**
  * Reusable numeric keypad for quantity / price / PIN input. Supports integer
  * and decimal modes. Controlled component: caller owns `value` / `onChange`.
+ *
+ * `prefilled` (also owned by the caller) shows the value selected: the first
+ * digit or comma replaces it instead of appending (a total of "86,40" becomes
+ * "5" then "50"). The caller sets it back to false in its onChange.
  */
 export const NumericPad = (props) => {
     const { mergeProps } = useVariantMerger("NumericPad", props);
@@ -19,6 +23,7 @@ export const NumericPad = (props) => {
         value,
         onChange,
         onConfirm,
+        prefilled = false,
         // React 19 ignores function-component defaultProps: defaults live here.
         mode = "integer",
         label = "",
@@ -32,29 +37,33 @@ export const NumericPad = (props) => {
     const handleKey = useCallback(
         (key) => {
             if (key === "backspace") {
+                // A pre-filled value is edited, not replaced.
                 const newVal = value.slice(0, -1);
                 onChange(newVal || "0");
                 return;
             }
+            // A pre-filled value is shown selected: the first digit or comma
+            // replaces it, as typing over a selected field would.
+            const base = prefilled ? "0" : value;
             if (key === ",") {
                 // Only allow one decimal separator in decimal mode
-                if (mode !== "decimal" || value.includes(",")) return;
-                onChange(value + ",");
+                if (mode !== "decimal" || base.includes(",")) return;
+                onChange(base + ",");
                 return;
             }
             // Replace leading zero with the typed digit
-            if (value === "0" && key !== ",") {
+            if (base === "0") {
                 onChange(key);
                 return;
             }
             // Limit decimal places to 2
-            if (mode === "decimal" && value.includes(",")) {
-                const decimals = value.split(",")[1];
+            if (mode === "decimal" && base.includes(",")) {
+                const decimals = base.split(",")[1];
                 if (decimals && decimals.length >= 2) return;
             }
-            onChange(value + key);
+            onChange(base + key);
         },
-        [value, onChange, mode]
+        [value, onChange, mode, prefilled]
     );
 
     const handleConfirm = useCallback(() => {
@@ -96,7 +105,12 @@ export const NumericPad = (props) => {
                 aria-live="polite"
                 className="text-3xl font-bold text-center py-4 px-3 bg-medium-bg rounded-xl mb-3 text-strong-text min-h-[3.5rem] flex items-center justify-center"
             >
-                {value || "0"}
+                <span
+                    data-prefilled={prefilled ? "true" : "false"}
+                    className={prefilled ? "px-2 rounded bg-primary/25" : undefined}
+                >
+                    {value || "0"}
+                </span>
             </div>
 
             {/* Keys grid */}

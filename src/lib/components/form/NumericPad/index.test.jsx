@@ -134,3 +134,40 @@ describe("NumericPad - custom icons", () => {
         expect(screen.getByTestId("custom-ok")).toBeTruthy();
     });
 });
+
+describe("NumericPad - prefilled value", () => {
+    it("replaces a pre-filled value with the first digit", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="86,40" prefilled onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Digit 5"));
+        expect(onChange).toHaveBeenCalledWith("5");
+    });
+
+    it("starts a decimal value on a comma typed first", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="86,40" prefilled onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Decimal separator"));
+        expect(onChange).toHaveBeenCalledWith("0,");
+    });
+
+    it("edits a pre-filled value on backspace", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="86,40" prefilled onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Backspace"));
+        expect(onChange).toHaveBeenCalledWith("86,4");
+    });
+
+    it("appends as usual once no longer pre-filled", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="5" prefilled={false} onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Digit 0"));
+        expect(onChange).toHaveBeenCalledWith("50");
+    });
+
+    it("marks the displayed value as pre-filled", () => {
+        const { container, rerender } = render(<NumericPad value="86,40" prefilled onChange={() => {}} />);
+        expect(container.querySelector("[data-prefilled]").getAttribute("data-prefilled")).toBe("true");
+        rerender(<NumericPad value="5" onChange={() => {}} />);
+        expect(container.querySelector("[data-prefilled]").getAttribute("data-prefilled")).toBe("false");
+    });
+});

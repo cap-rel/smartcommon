@@ -11,6 +11,9 @@ export const propTypes = {
     value: PropTypes.string.isRequired,
     onChange: PropTypes.func.isRequired,
     onConfirm: PropTypes.func,
+    // The value is a pre-filled one, shown selected: the first digit or comma
+    // replaces it. Owned by the caller, set back to false in onChange.
+    prefilled: PropTypes.bool,
     mode: PropTypes.oneOf(["integer", "decimal"]),
     label: PropTypes.string,
     labels: PropTypes.object,
@@ -22,6 +25,7 @@ export const propTypes = {
 
 export const defaultProps = {
     onConfirm: null,
+    prefilled: false,
     mode: "integer",
     label: "",
     labels: {},
