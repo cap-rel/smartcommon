@@ -292,6 +292,17 @@ export const de = {
         sortDescending: "Absteigend sortieren",
         rowsSelected: (n) => `${n} Zeile(n) ausgewählt`,
     },
+    FramedCamera: {
+        title: "Foto aufnehmen",
+        hint: "Dokument im Rahmen ausrichten",
+        capture: "Foto aufnehmen",
+        rotateFrame: "Rahmen drehen",
+        pickFile: "Foto auswählen",
+        close: "Schließen",
+        cameraPermissionDenied: "Kamerazugriff verweigert. Erlauben Sie den Zugriff in den Browsereinstellungen oder wählen Sie ein Foto.",
+        cameraError: "Kein Zugriff auf die Kamera. Wählen Sie stattdessen ein Foto.",
+        captureError: "Das Foto konnte nicht aufgenommen werden. Bitte erneut versuchen.",
+    },
     BarcodeScanner: {
         title: "Code scannen",
         cameraPermissionDenied: "Kamera-Berechtigung verweigert. Erlauben Sie den Zugriff in den Browser-Einstellungen.",

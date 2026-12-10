@@ -288,6 +288,17 @@ export const fr = {
         sortDescending: "Tri descendant",
         rowsSelected: (n) => `${n} ligne(s) sélectionnée(s)`,
     },
+    FramedCamera: {
+        title: "Prendre une photo",
+        hint: "Placez le document dans le cadre",
+        capture: "Prendre la photo",
+        rotateFrame: "Tourner le cadre",
+        pickFile: "Choisir une photo",
+        close: "Fermer",
+        cameraPermissionDenied: "Permission caméra refusée. Autorisez l'accès dans les paramètres du navigateur, ou choisissez une photo.",
+        cameraError: "Impossible d'accéder à la caméra. Choisissez une photo à la place.",
+        captureError: "La photo n'a pas pu être prise. Réessayez.",
+    },
     BarcodeScanner: {
         title: "Scanner un code",
         cameraPermissionDenied: "Permission caméra refusée. Autorisez l'accès dans les paramètres du navigateur.",

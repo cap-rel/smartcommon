@@ -291,6 +291,17 @@ export const nl = {
         sortDescending: "Aflopend sorteren",
         rowsSelected: (n) => `${n} rij(en) geselecteerd`,
     },
+    FramedCamera: {
+        title: "Foto maken",
+        hint: "Plaats het document binnen het kader",
+        capture: "Foto maken",
+        rotateFrame: "Kader draaien",
+        pickFile: "Foto kiezen",
+        close: "Sluiten",
+        cameraPermissionDenied: "Cameratoegang geweigerd. Sta toegang toe in de browserinstellingen of kies een foto.",
+        cameraError: "Geen toegang tot de camera. Kies in plaats daarvan een foto.",
+        captureError: "De foto kon niet worden gemaakt. Probeer het opnieuw.",
+    },
     BarcodeScanner: {
         title: "Een code scannen",
         cameraPermissionDenied: "Cameratoegang geweigerd. Sta toegang toe in de browserinstellingen.",

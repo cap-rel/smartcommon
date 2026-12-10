@@ -303,6 +303,17 @@ export const pl = {
         sortDescending: "Sortowanie malejąco",
         rowsSelected: (n) => `Zaznaczonych wierszy: ${n}`,
     },
+    FramedCamera: {
+        title: "Zrób zdjęcie",
+        hint: "Umieść dokument w ramce",
+        capture: "Zrób zdjęcie",
+        rotateFrame: "Obróć ramkę",
+        pickFile: "Wybierz zdjęcie",
+        close: "Zamknij",
+        cameraPermissionDenied: "Odmowa dostępu do aparatu. Zezwól na dostęp w ustawieniach przeglądarki lub wybierz zdjęcie.",
+        cameraError: "Brak dostępu do aparatu. Wybierz zamiast tego zdjęcie.",
+        captureError: "Nie udało się zrobić zdjęcia. Spróbuj ponownie.",
+    },
     BarcodeScanner: {
         title: "Zeskanuj kod",
         cameraPermissionDenied: "Brak zgody na dostęp do kamery. Zezwól na dostęp w ustawieniach przeglądarki.",

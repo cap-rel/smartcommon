@@ -292,6 +292,17 @@ export const it = {
         sortDescending: "Ordinamento decrescente",
         rowsSelected: (n) => `${n} riga/e selezionata/e`,
     },
+    FramedCamera: {
+        title: "Scatta una foto",
+        hint: "Inquadra il documento nella cornice",
+        capture: "Scatta la foto",
+        rotateFrame: "Ruota la cornice",
+        pickFile: "Scegli una foto",
+        close: "Chiudi",
+        cameraPermissionDenied: "Permesso fotocamera negato. Consenti l'accesso nelle impostazioni del browser o scegli una foto.",
+        cameraError: "Impossibile accedere alla fotocamera. Scegli invece una foto.",
+        captureError: "Impossibile scattare la foto. Riprova.",
+    },
     BarcodeScanner: {
         title: "Scansiona un codice",
         cameraPermissionDenied: "Autorizzazione fotocamera negata. Autorizza l'accesso nelle impostazioni del browser.",

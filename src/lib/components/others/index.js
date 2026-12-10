@@ -1,5 +1,6 @@
 export * from "./AboutModal";
 export * from "./BarcodeScanner";
+export * from "./FramedCamera";
 export * from "./Calculator";
 export * from "./Calculator/useCalculator";
 export * from "./ContextMenu";

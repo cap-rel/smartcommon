@@ -294,6 +294,17 @@ export const pt = {
         sortDescending: "Ordenação descendente",
         rowsSelected: (n) => `${n} linha(s) selecionada(s)`,
     },
+    FramedCamera: {
+        title: "Tirar uma foto",
+        hint: "Coloque o documento dentro da moldura",
+        capture: "Tirar a foto",
+        rotateFrame: "Rodar a moldura",
+        pickFile: "Escolher uma foto",
+        close: "Fechar",
+        cameraPermissionDenied: "Permissão da câmara negada. Permita o acesso nas definições do navegador ou escolha uma foto.",
+        cameraError: "Não é possível aceder à câmara. Escolha uma foto em alternativa.",
+        captureError: "Não foi possível tirar a foto. Tente novamente.",
+    },
     BarcodeScanner: {
         title: "Ler um código",
         cameraPermissionDenied: "Permissão de câmara recusada. Autorize o acesso nas definições do navegador.",
