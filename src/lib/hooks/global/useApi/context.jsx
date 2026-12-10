@@ -754,6 +754,15 @@ export const useApiContext = () => {
         throwTypeError({ value: body, name: "body (param)", type: ["plain object"] });
         throwTypeError({ value: options, name: "options (param)", type: ["plain object"] });
 
+        // Scanning a QR code is a fresh login attempt too: same reset as
+        // login(). The session revoked on the server (device revoked or
+        // deleted, tokens disabled from the user card) ejects the app to
+        // /login with the 30s circuit open, and the QR code scanned there was
+        // blocked before reaching the server, shown as "failed to claim the
+        // pairing" until the 30s had passed.
+        circuitRef.current.openUntil = 0;
+        sessionDeadRef.current = false;
+
         return callPublic("post", `qr-pair/${pairingId}/claim`, {
                 json: body,
                 ...options,
