@@ -8,6 +8,10 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.416] - 2026-12-10
+
+Type over a pre-filled NumericPad value (prefilled prop): the first digit replaces the total shown selected, no need to clear it first
+
 ## [1.0.415] - 2026-12-06
 
 Use i18next 25 to 27 and react-i18next 16 to 18 alongside smartcommon
