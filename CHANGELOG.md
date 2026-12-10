@@ -8,6 +8,13 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.417] - 2026-12-10
+
+Tell why a QR login is refused (device still signed in to the account, QR code cancelled or expired on the computer) instead of always saying the QR code was already used
+Let a QR code scanned right after the session was revoked on the server reach it, instead of failing to claim the pairing for 30 seconds
+Read the whole JSON body of a refused API call on error.apiBody, next to apiCode and apiMessage
+Subscribe to push notifications through a module's own routes and client: usePushNotifications({ paths, request }), or pushOptions on NotificationToggle
+
 ## [1.0.416] - 2026-12-10
 
 Type over a pre-filled NumericPad value (prefilled prop): the first digit replaces the total shown selected, no need to clear it first
