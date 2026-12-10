@@ -222,6 +222,7 @@ export const nl = {
         pairingCancelled: "Pairing geannuleerd vanaf de computer.",
         pairingTimeout: "Wachttijd verstreken, probeer opnieuw.",
         pairingAlreadyClaimed: "Deze QR code is al gebruikt. Vraag een nieuwe aan op de computer.",
+        pairingDeviceHasSession: "Dit apparaat heeft nog een sessie van dit account. Trek die in via het tabblad SmartAuth van de gebruikerskaart en maak daarna een nieuwe QR code aan.",
         pairingNotFound: "Deze QR code is niet meer geldig. Vraag een nieuwe aan op de computer.",
         rateLimited: "Te veel pogingen. Wacht enkele ogenblikken voordat u het opnieuw probeert.",
         requiredField: "Dit veld is verplicht.",

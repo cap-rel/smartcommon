@@ -234,6 +234,7 @@ export const pl = {
         pairingCancelled: "Parowanie anulowane na komputerze.",
         pairingTimeout: "Czas oczekiwania przekroczony, spróbuj ponownie.",
         pairingAlreadyClaimed: "Ten kod QR został już użyty. Poproś o nowy na komputerze.",
+        pairingDeviceHasSession: "To urządzenie ma nadal sesję tego konta. Unieważnij ją w zakładce SmartAuth karty użytkownika, a następnie wygeneruj nowy kod QR.",
         pairingNotFound: "Ten kod QR nie jest już ważny. Poproś o nowy na komputerze.",
         rateLimited: "Zbyt wiele prób. Zaczekaj chwilę, zanim spróbujesz ponownie.",
         requiredField: "To pole jest wymagane.",
