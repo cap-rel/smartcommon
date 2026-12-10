@@ -48,3 +48,13 @@ describe("Textarea - generated id and errors", () => {
         expect(document.getElementById(describedBy).textContent).toBe("This field is required.");
     });
 });
+
+describe("Textarea - onChange", () => {
+    it("hands the new text to onChange once, never the DOM event", async () => {
+        const { fireEvent } = await import("@testing-library/react");
+        const calls = [];
+        render(<Textarea label="Action" value="" onChange={(value) => calls.push(value)} />);
+        fireEvent.change(screen.getByLabelText("Action"), { target: { value: "Produits jetés" } });
+        expect(calls).toEqual(["Produits jetés"]);
+    });
+});
