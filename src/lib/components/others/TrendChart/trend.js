@@ -1,5 +1,10 @@
 import { chartValue } from "./layout";
 
+// Below a billionth of the largest value, a start is a zero blurred by the
+// float rounding of the fit (0, 123.37, 246.74... starts at -1.1e-13): a
+// variation measured against it would be some 1e16 %.
+const NEGLIGIBLE_START = 1e-9;
+
 /**
  * Least-squares straight line through a series of values, the index of each
  * value as abscissa (equally spaced points: months, weeks...).
@@ -11,7 +16,11 @@ import { chartValue } from "./layout";
  * first value and after the last one, as is `start` / `end` / `change`
  * measured on those two points. `change` is the relative variation between
  * them, `(end - start) / |start|`: -0.12 is a line that loses 12 % of its
- * starting value. It is null when the line starts at 0.
+ * starting value. It is null when the line starts at 0, or so close to it
+ * that the start is a rounding error: under a billionth of the largest value
+ * in absolute terms.
+ *
+ * Values so large that the fit overflows (around 1e308) give null too.
  *
  * @param {Array<number|string|null>} values
  * @returns {null|{
@@ -63,6 +72,12 @@ export const linearTrend = (values) => {
   const lastIndex = points[points.length - 1].x;
   const start = lineAt(firstIndex);
   const end = lineAt(lastIndex);
+  if (![slope, intercept, start, end].every(Number.isFinite)) {
+    return null;
+  }
+
+  const largest = points.reduce((max, point) => Math.max(max, Math.abs(point.y)), 0);
+  const startIsZero = Math.abs(start) <= NEGLIGIBLE_START * largest;
 
   return {
     slope,
@@ -72,6 +87,6 @@ export const linearTrend = (values) => {
     lastIndex,
     start,
     end,
-    change: start === 0 ? null : (end - start) / Math.abs(start),
+    change: startIsZero ? null : (end - start) / Math.abs(start),
   };
 };

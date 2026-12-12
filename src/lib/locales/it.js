@@ -586,7 +586,13 @@ export const it = {
     },
     TrendChart: {
         chart: "Grafico",
-        keyboardHint: "Frecce sinistra e destra: leggere i valori punto per punto.",
+        keyboardHint: "Frecce sinistra e destra: leggere i valori punto per punto. Home e Fine: primo e ultimo punto. "
+            + "Esc: nascondere la lettura. Il pulsante sotto il grafico mostra tutti i valori in una tabella.",
+        lastValue: (series, value, category) => (category === null || category === undefined
+            ? `${series}: ${value}.`
+            : `${series}, ultimo valore: ${value} (${category}).`),
+        trendChange: (trend, change) => `${trend}: ${change} dall'inizio alla fine.`,
+        missing: "nessun valore",
         trendOf: (series) => `Tendenza ${series}`,
         alertZone: "Zona di allerta",
         category: "Periodo",

@@ -5,8 +5,9 @@ import { TrendChart } from "../";
 import { TrendChartFrame } from "./Frame";
 import { compactEuros, euros, monthLabels, newCustomerMargin, newCustomerTurnover } from "./sampleData";
 
-// A customer won in March, nothing ordered in July: the lines start late and
-// break on the missing month; the trend is fitted on the months that exist.
+// A customer won in March, July's figures missing: the lines start late and
+// break on the unknown month; the trend is fitted on the months that exist.
+// A month without any order is a 0, which draws a point, not a hole.
 export const MissingValues = {
   ...setDefaultStory({
     args: {

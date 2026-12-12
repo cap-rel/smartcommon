@@ -1,9 +1,13 @@
-import { describe, it, expect } from "vitest";
-import { render, fireEvent, act } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { render, fireEvent, act, createEvent } from "@testing-library/react";
 
 import { fr } from "lib/locales";
 
 import { TrendChart } from "./index";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const MONTHS = ["Dec 25", "Jan 26", "Feb 26", "Mar 26", "Apr 26", "May 26", "Jun 26", "Jul 26", "Aug 26", "Sep 26", "Oct 26", "Nov 26"];
 const TURNOVER = [11800, 12400, 10900, 13100, 12700, 13600, 12300, 9800, 8700, 12900, 13300, 12800];
@@ -32,7 +36,21 @@ const tooltipOf = (container) => container.querySelector("[data-tooltip]");
 const legendItem = (container, item) => container.querySelector(`[data-legend-item='${item}']`);
 const seriesPaths = (container, key) => [...container.querySelectorAll(`[data-series='${key}'] path`)];
 const readingTexts = (container) => [...container.querySelectorAll("[data-reading]")].map((row) => row.textContent);
-const tableButton = (container) => container.querySelector("[aria-controls$='-table']");
+const tableButton = (container) => container.querySelector("button[aria-expanded]");
+const drawingOf = (container) => chartOf(container).querySelector("svg");
+const svgChildren = (container) => [...drawingOf(container).children];
+const describedBy = (container) => chartOf(container).getAttribute("aria-describedby")
+  .split(" ")
+  .map((id) => container.querySelector(`#${CSS.escape(id)}`));
+const SHAPES = ["circle", "square", "triangle", "diamond"];
+
+// happy-dom lays nothing out: every box is 0 px wide, and the chart falls
+// back on its default width. These tests give the chart a width of their own.
+const withWidth = (width) => vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+  x: 0, y: 0, left: 0, top: 0, width, height: 240, right: width, bottom: 240,
+});
+
+const fourSeries = (valuesOf) => ["a", "b", "c", "d"].map((key, index) => ({ key, label: key.toUpperCase(), values: valuesOf(index) }));
 
 describe("TrendChart - drawing", () => {
   it("draws one line per series, coloured in the fixed order of the theme", () => {
@@ -58,20 +76,81 @@ describe("TrendChart - drawing", () => {
   it("draws the trend line dashed, in the text colour, under the data lines", () => {
     const { container } = renderChart();
     const trendLine = container.querySelector("[data-trend-line]");
-    const svgChildren = [...trendLine.parentElement.children];
+    const children = svgChildren(container);
 
     expect(trendLine.getAttribute("stroke-dasharray")).toBe("6 4");
     expect(trendLine.getAttribute("class")).toContain("stroke-medium-text");
-    expect(svgChildren.indexOf(trendLine)).toBeLessThan(svgChildren.indexOf(container.querySelector("[data-series='turnover']")));
+    expect(children.indexOf(trendLine)).toBeLessThan(children.indexOf(container.querySelector("[data-series='turnover']")));
+    expect(children.indexOf(trendLine)).toBeLessThan(children.indexOf(container.querySelector("[data-series='margin']")));
   });
 
-  it("shades the alert zone in the warning colour, under the lines", () => {
+  it("shades the alert zone in the warning colour, under the trend and the lines", () => {
     const { container } = renderChart();
     const zone = container.querySelector("[data-alert-zone]");
+    const children = svgChildren(container);
 
-    expect(zone).not.toBeNull();
     expect(zone.querySelector("path").getAttribute("class")).toContain("fill-warning");
     expect(zone.querySelector("path").getAttribute("d")).toMatch(/Z$/);
+    // Painted first, so the lines are drawn over it
+    expect(children.indexOf(zone)).toBeLessThan(children.indexOf(container.querySelector("[data-trend-line]")));
+    expect(children.indexOf(zone)).toBeLessThan(children.indexOf(container.querySelector("[data-series='turnover']")));
+  });
+
+  it("gives each series the shape of its position, in the legend and on the drawing", () => {
+    const { container } = renderChart({
+      series: fourSeries((index) => [index + 1, index + 2, index + 3]),
+      categories: MONTHS.slice(0, 3),
+      trend: null,
+      alertZone: null,
+    });
+
+    ["a", "b", "c", "d"].forEach((key, index) => {
+      const legendMarker = legendItem(container, `series-${key}`).querySelector("[data-marker]");
+      const endMarker = container.querySelector(`[data-series='${key}'] [data-end-dot]`);
+
+      expect(legendMarker.getAttribute("data-marker")).toBe(SHAPES[index]);
+      expect(endMarker.getAttribute("data-marker")).toBe(SHAPES[index]);
+      // In the colour of the series, ringed with the surface colour
+      expect(endMarker.getAttribute("class")).toContain(`fill-chart-${index + 1}`);
+      expect(endMarker.getAttribute("class")).toContain("stroke-soft-bg");
+      expect(legendMarker.getAttribute("class")).toContain(`fill-chart-${index + 1}`);
+    });
+    expect(container.querySelector("[data-series='a'] [data-end-dot]").tagName.toLowerCase()).toBe("circle");
+    expect(container.querySelector("[data-series='b'] [data-end-dot]").tagName.toLowerCase()).toBe("rect");
+    expect(container.querySelector("[data-series='c'] [data-end-dot]").getAttribute("points").split(" ")).toHaveLength(3);
+    expect(container.querySelector("[data-series='d'] [data-end-dot]").getAttribute("points").split(" ")).toHaveLength(4);
+  });
+
+  it("draws the shape on the points read and on a value alone", () => {
+    const { container } = renderChart({
+      series: fourSeries((index) => (index === 1 ? [5, null, 6, null, 7] : [index, index, index, index, index])),
+      categories: MONTHS.slice(0, 5),
+      trend: null,
+      alertZone: null,
+    });
+    act(() => chartOf(container).focus());
+
+    expect(container.querySelector("[data-series='b'] [data-lone-point='2']").getAttribute("data-marker")).toBe("square");
+    expect(container.querySelector("[data-series='b'] [data-lone-point='0']").getAttribute("data-marker")).toBe("square");
+    const active = [...container.querySelectorAll("[data-active-dot]")].map((marker) => marker.getAttribute("data-marker"));
+    expect(active).toEqual(SHAPES);
+  });
+
+  it("marks with its shape a line that has no name at its end", () => {
+    const { container } = renderChart({
+      series: [
+        { key: "turnover", label: "Turnover", values: [1, 2, 3, null] },
+        { key: "margin", label: "Margin", values: [3, 2, 1, 2] },
+      ],
+      categories: MONTHS.slice(0, 4),
+      trend: null,
+      alertZone: null,
+    });
+
+    // No value at the last month: no name there, its shape tells it apart
+    expect(container.querySelector("[data-end-label='series-turnover']")).toBeNull();
+    expect(container.querySelector("[data-series='turnover'] [data-end-dot]").getAttribute("data-marker")).toBe("circle");
+    expect(container.querySelector("[data-series='margin'] [data-end-dot]").getAttribute("data-marker")).toBe("square");
   });
 
   it("writes the names of the lines at their end", () => {
@@ -108,7 +187,7 @@ describe("TrendChart - drawing", () => {
     expect(container.querySelector("[data-tick='0']").textContent).toBe("€0");
   });
 
-  it("breaks a line on a missing value and dots a value left alone", () => {
+  it("breaks a line on a missing value and marks a value left alone", () => {
     const { container } = renderChart({
       series: [{ key: "turnover", label: "Turnover", values: [1, 2, null, 4, null, 6, 7] }],
       categories: MONTHS.slice(0, 7),
@@ -143,6 +222,17 @@ describe("TrendChart - drawing", () => {
     expect(container.querySelectorAll("[data-series]")).toHaveLength(4);
     expect(container.querySelector("[data-series='e']")).toBeNull();
     expect(seriesPaths(container, "d")[0].getAttribute("class")).toContain("stroke-chart-4");
+    expect(legendItem(container, "series-e")).toBeNull();
+  });
+
+  it("finds the trend series by a key given as text or as a number", () => {
+    const { container } = renderChart({
+      series: [{ key: 1, label: "Turnover", values: TURNOVER }, { key: 2, label: "Margin", values: MARGIN }],
+      trend: "1",
+    });
+
+    expect(container.querySelector("[data-trend-line]")).not.toBeNull();
+    expect(legendItem(container, "trend").textContent).toMatch(/^Turnover trend \(/);
   });
 
   it("draws no trend for an unknown key, or for a series of one value", () => {
@@ -178,6 +268,57 @@ describe("TrendChart - drawing", () => {
     expect(container.querySelectorAll("[data-alert-zone]")).toHaveLength(2);
   });
 
+  it("draws 120 px high at least", () => {
+    const { container } = renderChart({ height: 50 });
+
+    expect(drawingOf(container).getAttribute("height")).toBe("120");
+  });
+
+  it("follows the width of its box, which may shrink", () => {
+    withWidth(700);
+    const { container } = renderChart();
+
+    expect(drawingOf(container).getAttribute("width")).toBe("700");
+    expect(chartOf(container).getAttribute("class")).toContain("min-w-0");
+  });
+
+  it("writes every month on a wide chart, fewer on a narrow one, the last one always", () => {
+    const categoriesShown = (container) => [...container.querySelectorAll("[data-category]")].map((label) => Number(label.getAttribute("data-category")));
+
+    withWidth(1400);
+    const wide = renderChart();
+    expect(categoriesShown(wide.container)).toEqual(MONTHS.map((_, index) => index));
+    wide.unmount();
+
+    withWidth(260);
+    const narrow = renderChart();
+    const shown = categoriesShown(narrow.container);
+    expect(shown.length).toBeLessThan(MONTHS.length);
+    expect(shown.at(-1)).toBe(11);
+    // Evenly spaced, counted back from the last one
+    const steps = shown.slice(1).map((index, position) => index - shown[position]);
+    expect(new Set(steps).size).toBe(1);
+    expect(steps[0]).toBeGreaterThan(1);
+  });
+
+  it("leaves to the legend a name wider than 30 % of the chart", () => {
+    const series = [
+      { key: "turnover", label: "Turnover of the whole group of customers", values: TURNOVER },
+      { key: "margin", label: "Margin", values: MARGIN },
+    ];
+    const endLabels = (container) => [...container.querySelectorAll("[data-end-label]")].map((label) => label.textContent);
+
+    withWidth(320);
+    const narrow = renderChart({ series, trend: null });
+    expect(endLabels(narrow.container)).toEqual(["Margin"]);
+    expect(legendItem(narrow.container, "series-turnover").textContent).toBe("Turnover of the whole group of customers");
+    narrow.unmount();
+
+    withWidth(2400);
+    const wide = renderChart({ series, trend: null });
+    expect(endLabels(wide.container)).toEqual(["Turnover of the whole group of customers", "Margin"]);
+  });
+
   it("forwards data-* attributes to the chart container", () => {
     const { container } = renderChart({ "data-testid": "customer-trend" });
 
@@ -209,6 +350,33 @@ describe("TrendChart - reading the values", () => {
     expect(tooltipOf(container)).toBeNull();
   });
 
+  it("starts again from the last month with a value on an arrow after Escape", () => {
+    const { container } = renderChart();
+    const chart = chartOf(container);
+    act(() => chart.focus());
+
+    fireEvent.keyDown(chart, { key: "Escape" });
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(tooltipOf(container).textContent).toContain("Nov 26");
+  });
+
+  it("keeps the Escape that hides a reading from the dialog around the chart", () => {
+    const { container } = renderChart();
+    const chart = chartOf(container);
+    const escape = () => {
+      const event = createEvent.keyDown(chart, { key: "Escape" });
+      fireEvent(chart, event);
+      return event;
+    };
+    act(() => chart.focus());
+
+    // A reading is shown: this Escape hides it, a Modal must not close
+    expect(escape().defaultPrevented).toBe(true);
+    expect(tooltipOf(container)).toBeNull();
+    // Nothing left to hide: the next Escape belongs to the dialog
+    expect(escape().defaultPrevented).toBe(false);
+  });
+
   it("lists every series at that month, the value first, then the trend and the zone bound", () => {
     const { container } = renderChart();
     act(() => chartOf(container).focus());
@@ -221,7 +389,7 @@ describe("TrendChart - reading the values", () => {
     expect(container.querySelector("[data-reading='zone'] svg")).not.toBeNull();
   });
 
-  it("marks the month read with a hairline and a dot on each line", () => {
+  it("marks the month read with a hairline and a marker on each line", () => {
     const { container } = renderChart();
     act(() => chartOf(container).focus());
 
@@ -242,24 +410,77 @@ describe("TrendChart - reading the values", () => {
     expect(tooltipOf(container)).toBeNull();
   });
 
-  it("is reachable with the keyboard and named, with a hint on its keys", () => {
+  it("says a missing value in words to screen readers", () => {
+    const { container } = renderChart({
+      series: [{ key: "turnover", label: "Turnover", values: [1, null, 3] }],
+      categories: MONTHS.slice(0, 3),
+      trend: null,
+      alertZone: null,
+    });
+    act(() => chartOf(container).focus());
+    fireEvent.keyDown(chartOf(container), { key: "ArrowLeft" });
+
+    expect(container.querySelector("[aria-live='polite']").textContent).toBe("Jan 26, Turnover no value");
+  });
+
+  it("is reachable with the keyboard and named, with a hint on its keys and its table", () => {
     const { container } = renderChart({ labels: { chart: "Turnover and margin" } });
     const chart = chartOf(container);
-    const hint = container.querySelector(`#${CSS.escape(chart.getAttribute("aria-describedby"))}`);
+    const hint = describedBy(container).at(-1);
 
     expect(chart.getAttribute("tabindex")).toBe("0");
     expect(chart.getAttribute("aria-label")).toBe("Turnover and margin");
     expect(hint.textContent).toMatch(/arrows/);
+    expect(hint.textContent).toMatch(/Home and End/);
+    expect(hint.textContent).toMatch(/Escape/);
+    expect(hint.textContent).toMatch(/table/);
+  });
+
+  it("describes the chart to screen readers without any interaction", () => {
+    const { container } = renderChart();
+    const [summary] = describedBy(container);
+
+    expect(summary.getAttribute("class")).toContain("sr-only");
+    expect(summary.textContent).toMatch(
+      /^Turnover, last value: €12800 \(Nov 26\)\. Margin, last value: €2050 \(Nov 26\)\. Margin trend: -\d+% from its start to its end\.$/,
+    );
+  });
+
+  it("gives in the description the last value that exists, and says a series has none", () => {
+    const { container } = renderChart({
+      series: [
+        { key: "turnover", label: "Turnover", values: [0, 2, null] },
+        { key: "margin", label: "Margin", values: [null, null, null] },
+      ],
+      categories: MONTHS.slice(0, 3),
+      // Starts at 0: no variation to say
+      trend: "turnover",
+      alertZone: null,
+    });
+
+    expect(describedBy(container)[0].textContent).toBe("Turnover, last value: €2 (Jan 26). Margin: no value.");
   });
 
   it("follows the pointer to the nearest month", () => {
+    withWidth(600);
     const { container } = renderChart();
     const chart = chartOf(container);
+    const crosshairX = () => Number(container.querySelector("[data-crosshair]").getAttribute("x1"));
 
     fireEvent.pointerMove(chart, { clientX: 0, pointerType: "mouse" });
     expect(tooltipOf(container).textContent).toContain("Dec 25");
+    const firstX = crosshairX();
     fireEvent.pointerMove(chart, { clientX: 100000, pointerType: "mouse" });
     expect(tooltipOf(container).textContent).toContain("Nov 26");
+    const spacing = (crosshairX() - firstX) / 11;
+
+    // Past the middle between two months: the next one, not the one before
+    fireEvent.pointerMove(chart, { clientX: firstX + 0.6 * spacing, pointerType: "mouse" });
+    expect(tooltipOf(container).textContent).toContain("Jan 26");
+    fireEvent.pointerMove(chart, { clientX: firstX + 0.4 * spacing, pointerType: "mouse" });
+    expect(tooltipOf(container).textContent).toContain("Dec 25");
+    fireEvent.pointerMove(chart, { clientX: firstX + 9.6 * spacing, pointerType: "mouse" });
+    expect(tooltipOf(container).textContent).toContain("Oct 26");
 
     fireEvent.pointerLeave(chart, { pointerType: "mouse" });
     expect(tooltipOf(container)).toBeNull();
@@ -295,10 +516,13 @@ describe("TrendChart - table view", () => {
     expect(button.textContent).toBe("Show the values");
     expect(button.getAttribute("aria-expanded")).toBe("false");
     expect(container.querySelector("table")).toBeNull();
+    // Points at nothing while there is no table
+    expect(button.hasAttribute("aria-controls")).toBe(false);
 
     fireEvent.click(button);
     const table = container.querySelector("table");
-    expect(table.id).toBe(button.getAttribute("aria-controls"));
+    expect(table.id).toBeTruthy();
+    expect(button.getAttribute("aria-controls")).toBe(table.id);
     expect(button.textContent).toBe("Hide the values");
     expect(button.getAttribute("aria-expanded")).toBe("true");
 
@@ -317,9 +541,10 @@ describe("TrendChart - table view", () => {
 
     fireEvent.click(button);
     expect(container.querySelector("table")).toBeNull();
+    expect(button.hasAttribute("aria-controls")).toBe(false);
   });
 
-  it("marks a missing value with a dash", () => {
+  it("marks a missing value with a dash, said in words to screen readers", () => {
     const { container } = renderChart({
       series: [{ key: "turnover", label: "Turnover", values: [1, null, 3] }],
       categories: MONTHS.slice(0, 3),
@@ -328,8 +553,18 @@ describe("TrendChart - table view", () => {
     });
     fireEvent.click(tableButton(container));
 
-    const cells = [...container.querySelectorAll("tbody td")].map((cell) => cell.textContent);
-    expect(cells).toEqual(["€1", "–", "€3"]);
+    const cells = [...container.querySelectorAll("tbody td")];
+    expect(cells.map((cell) => cell.textContent)).toEqual(["€1", "–no value", "€3"]);
+    expect(cells[1].querySelector("[aria-hidden='true']").textContent).toBe("–");
+    expect(cells[1].querySelector(".sr-only").textContent).toBe("no value");
+  });
+
+  it("writes its button in the text colour, readable at its size", () => {
+    const { container } = renderChart();
+    const classes = tableButton(container).getAttribute("class").split(/\s+/);
+
+    expect(classes).toContain("text-strong-text");
+    expect(classes).not.toContain("text-primary");
   });
 });
 
@@ -339,6 +574,15 @@ describe("TrendChart - labels", () => {
 
     expect(tableButton(container).textContent).toBe("Afficher les valeurs");
     expect(legendItem(container, "trend").textContent).toMatch(/^Tendance Margin \(/);
+    expect(describedBy(container)[0].textContent).toMatch(/^Turnover, dernière valeur : €12800 \(Nov 26\)\. /);
+    expect(describedBy(container)[1].textContent).toMatch(/Échap/);
+  });
+
+  it("keeps the default of a label given as undefined", () => {
+    const { container } = renderChart({ labels: { ...fr.TrendChart, chart: undefined, missing: undefined } });
+
+    expect(chartOf(container).getAttribute("aria-label")).toBe("Chart");
+    expect(tableButton(container).textContent).toBe("Afficher les valeurs");
   });
 
   it("puts a trend label given as plain text before the series name", () => {
@@ -394,14 +638,16 @@ describe("TrendChart - defensive", () => {
     expect(legendItem(container, "trend").textContent).toBe("Turnover trend");
   });
 
-  it("draws one value alone as a dot in the middle", () => {
+  it("draws one value alone as a marker in the middle", () => {
     const { container } = renderChart({
       series: [{ key: "turnover", label: "Turnover", values: [42] }],
       categories: ["Nov 26"],
       alertZone: { values: 10 },
     });
+    const gridLine = container.querySelector("[data-grid-line]");
+    const middle = (Number(gridLine.getAttribute("x1")) + Number(gridLine.getAttribute("x2"))) / 2;
 
-    expect(container.querySelector("[data-lone-point='0']")).not.toBeNull();
+    expect(Number(container.querySelector("[data-lone-point='0']").getAttribute("cx"))).toBeCloseTo(middle, 0);
     expect(container.querySelector("[data-trend-line]")).toBeNull();
     expect(container.querySelector("[data-alert-zone]")).not.toBeNull();
   });
@@ -435,15 +681,40 @@ describe("TrendChart - defensive", () => {
         if (value > 10000) {
           throw new Error("broken formatter");
         }
-        return undefined;
+        return value > 3500 ? undefined : null;
       },
       trend: null,
       alertZone: null,
     });
     fireEvent.click(tableButton(container));
 
-    const firstRow = [...container.querySelectorAll("tbody tr")[0].children].map((cell) => cell.textContent);
-    expect(firstRow).toEqual(["Dec 25", "11800", ""]);
+    const rowOf = (index) => [...container.querySelectorAll("tbody tr")[index].children].map((cell) => cell.textContent);
+    expect(rowOf(0)).toEqual(["Dec 25", "11800", "3540"]);
+    expect(rowOf(2)).toEqual(["Feb 26", "10900", "3160"]);
+  });
+
+  it("keeps the raw number when formatTick returns nothing", () => {
+    const { container } = renderChart({ formatTick: () => null });
+
+    expect(container.querySelector("[data-tick='0']").textContent).toBe("0");
+    expect(container.querySelector("[data-tick='5000']").textContent).toBe("5000");
+  });
+
+  it("draws values near the largest number without NaN", () => {
+    const { container } = renderChart({
+      series: [{ key: "turnover", label: "Turnover", values: [1e308, -1e308, 5] }],
+      categories: MONTHS.slice(0, 3),
+      trend: "turnover",
+      alertZone: null,
+      formatTick: () => "x",
+    });
+    const drawing = drawingOf(container).outerHTML;
+    const ticks = [...container.querySelectorAll("[data-tick]")].map((tick) => Number(tick.getAttribute("data-tick")));
+
+    expect(drawing).not.toMatch(/NaN|Infinity/);
+    expect(ticks.every(Number.isFinite)).toBe(true);
+    expect(Math.min(...ticks)).toBeLessThanOrEqual(-1e308);
+    expect(Math.max(...ticks)).toBeGreaterThanOrEqual(1e308);
   });
 
   it("uses more values than categories, and more categories than values", () => {
@@ -456,6 +727,6 @@ describe("TrendChart - defensive", () => {
     fireEvent.click(tableButton(container));
 
     const rows = [...container.querySelectorAll("tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent));
-    expect(rows).toEqual([["Dec 25", "€1", "€1"], ["Jan 26", "€2", "–"], ["3", "€3", "–"]]);
+    expect(rows).toEqual([["Dec 25", "€1", "€1"], ["Jan 26", "€2", "–no value"], ["3", "€3", "–no value"]]);
   });
 });

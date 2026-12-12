@@ -86,6 +86,26 @@ describe("linearTrend", () => {
     expect(trend.change).toBeNull();
   });
 
+  it("has no variation when the line starts at a zero blurred by rounding", () => {
+    const trend = linearTrend(Array.from({ length: 12 }, (_, index) => index * 123.37));
+
+    // The fit lands a hair off zero, not on it
+    expect(trend.start).not.toBe(0);
+    expect(Math.abs(trend.start)).toBeLessThan(1e-9);
+    expect(trend.slope).toBeCloseTo(123.37);
+    expect(trend.change).toBeNull();
+  });
+
+  it("measures the variation of small values against their own size", () => {
+    // A start of 1e-6 is no rounding error next to values of 1e-6
+    expect(linearTrend([1e-6, 2e-6, 3e-6]).change).toBeCloseTo(2);
+  });
+
+  it("returns null when the fit overflows", () => {
+    expect(linearTrend([1e308, -1e308])).toBeNull();
+    expect(linearTrend([1e308, 1e308, -1e308])).toBeNull();
+  });
+
   it("gives a flat line on constant values", () => {
     const trend = linearTrend([4, 4, 4]);
 

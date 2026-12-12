@@ -585,7 +585,13 @@ export const nl = {
     },
     TrendChart: {
         chart: "Grafiek",
-        keyboardHint: "Pijltjes links en rechts: de waarden punt voor punt lezen.",
+        keyboardHint: "Pijltjes links en rechts: de waarden punt voor punt lezen. Home en End: eerste en laatste punt. "
+            + "Escape: de aflezing verbergen. De knop onder de grafiek toont alle waarden in een tabel.",
+        lastValue: (series, value, category) => (category === null || category === undefined
+            ? `${series}: ${value}.`
+            : `${series}, laatste waarde: ${value} (${category}).`),
+        trendChange: (trend, change) => `${trend}: ${change} van begin tot eind.`,
+        missing: "geen waarde",
         trendOf: (series) => `Trend ${series}`,
         alertZone: "Waarschuwingszone",
         category: "Periode",

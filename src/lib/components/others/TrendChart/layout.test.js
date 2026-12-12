@@ -65,6 +65,35 @@ describe("niceScale", () => {
     expect(niceScale(100, 0, 4).ticks[0]).toBe(0);
     expect(niceScale(undefined, NaN, 4)).toEqual({ min: 0, max: 1, ticks: [0] });
   });
+
+  it("falls back on the bounds and zero when their difference overflows", () => {
+    expect(niceScale(-1e308, 1e308, 4)).toEqual({ min: -1e308, max: 1e308, ticks: [-1e308, 0, 1e308] });
+  });
+
+  it("never writes a tick past the largest number", () => {
+    // 1.7e308 on round steps of 5e307 would end on 2e308, which is Infinity
+    const scale = niceScale(0, 1.7e308, 4);
+
+    expect(scale.ticks.every(Number.isFinite)).toBe(true);
+    expect(scale.min).toBe(0);
+    expect(scale.max).toBeGreaterThanOrEqual(1.7e308);
+  });
+
+  it("keeps two ticks apart when the values are too close for round steps", () => {
+    // 1e15 and 1e15 + 1 round to the same tick at 12 digits
+    const scale = niceScale(1e15, 1e15 + 1, 5);
+
+    expect(scale.ticks.length).toBeGreaterThanOrEqual(2);
+    expect(scale.max).toBeGreaterThan(scale.min);
+  });
+
+  it("writes 50 ticks at most, whatever is asked", () => {
+    const scale = niceScale(0, 1000, 1e6);
+
+    expect(scale.ticks.length).toBeLessThanOrEqual(50);
+    expect(scale.ticks.length).toBeGreaterThanOrEqual(2);
+    expect(scale.max).toBeGreaterThanOrEqual(1000);
+  });
 });
 
 describe("segmentsOf", () => {
@@ -98,6 +127,10 @@ describe("labelStep", () => {
 
   it("skips labels when the points are closer than one label", () => {
     expect(labelStep(25, 60)).toBe(3);
+  });
+
+  it("skips as many labels as it takes, with no upper bound", () => {
+    expect(labelStep(5, 60)).toBe(12);
   });
 
   it("shows every label when nothing can be measured", () => {

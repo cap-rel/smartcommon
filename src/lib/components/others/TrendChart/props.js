@@ -24,8 +24,8 @@ export const propTypes = {
   id: PropTypes.string,
   /** Labels of the abscissa, one per point, oldest first ("Jan 26", "Feb 26"...) */
   categories: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
-  /** At most 4 series, all in the unit of the single value axis. Colours follow the position
-   * in the array: put null in place of a hidden series to keep the colours of the others */
+  /** At most 4 series, all in the unit of the single value axis. Colours and marker shapes follow
+   * the position in the array: put null in place of a hidden series to keep those of the others */
   series: PropTypes.arrayOf(seriesShape),
   /** Key of the series whose least-squares line is drawn (see linearTrend) */
   trend: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
@@ -37,14 +37,21 @@ export const propTypes = {
   formatTick: PropTypes.func,
   /** Locale of the default number format and of the trend variation (Intl), browser's by default */
   locale: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
-  /** Height of the drawing in pixels, category labels included; legend and table come on top */
+  /** Height of the drawing in pixels (120 at least), category labels included; legend and table come on top */
   height: PropTypes.number,
 
   labels: PropTypes.shape({
     /** Accessible name of the chart */
     chart: PropTypes.string,
-    /** How to read it with the keyboard */
+    /** How to read it with the keyboard, and where the table is */
     keyboardHint: PropTypes.string,
+    /** (series, value, category) => sentence of the summary read by screen readers; category is
+     * null for a series without any value */
+    lastValue: PropTypes.func,
+    /** (trendName, change) => sentence of the summary on the variation of the trend */
+    trendChange: PropTypes.func,
+    /** Said, and in the table read by screen readers, for a missing value (shown as a dash) */
+    missing: PropTypes.string,
     /** (seriesLabel) => name of the trend line of that series */
     trendOf: PropTypes.oneOfType([PropTypes.func, PropTypes.string]),
     alertZone: PropTypes.string,
@@ -77,7 +84,13 @@ export const defaultProps = {
 
 export const DEFAULT_LABELS = {
   chart: "Chart",
-  keyboardHint: "Left and right arrows: read the values point by point.",
+  keyboardHint: "Left and right arrows: read the values point by point. Home and End: first and last point. "
+    + "Escape: hide the reading. The button under the chart shows every value in a table.",
+  lastValue: (series, value, category) => (category === null || category === undefined
+    ? `${series}: ${value}.`
+    : `${series}, last value: ${value} (${category}).`),
+  trendChange: (trend, change) => `${trend}: ${change} from its start to its end.`,
+  missing: "no value",
   trendOf: (series) => `${series} trend`,
   alertZone: "Alert zone",
   category: "Period",

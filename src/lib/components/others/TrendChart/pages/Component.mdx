@@ -28,8 +28,12 @@ rien n'est chargé.
 ```
 
 Couleurs dans l'ordre fixe des variables `--color-chart-1` à
-`--color-chart-4` (clair et sombre), 4 séries au plus. `null` à la place
-d'une série masquée garde la couleur des suivantes.
+`--color-chart-4` (clair et sombre), et une forme par position (rond,
+carré, triangle, losange) sur le dernier point, le point lu et dans la
+légende : la couleur n'est jamais seule. 4 séries au plus, la cinquième
+n'est ni tracée ni dans le tableau. `null` à la place d'une série masquée
+garde la couleur et la forme des suivantes. Un mois sans activité est un
+`0`, pas un `null` (un trou sort de la tendance).
 
 ## Tendance et zone d'alerte
 
@@ -44,14 +48,21 @@ d'une série masquée garde la couleur des suivantes.
 ## Téléphone et ordinateur
 
 Le dessin prend la largeur réelle de son parent (ResizeObserver) : les
-textes gardent leur taille. `height` compte les libellés des catégories ;
-`formatTick` raccourcit les graduations sur un téléphone.
+textes gardent leur taille. `height` (120 au moins) compte les libellés des
+catégories ; `formatTick` raccourcit les graduations sur un téléphone.
+
+## Lecteurs d'écran
+
+Un résumé (dernière valeur de chaque série, variation de la tendance) et
+l'aide du clavier décrivent le graphique sans interaction ; la lecture au
+clavier est dite en une phrase. Échap cache la lecture sans fermer la
+fenêtre qui contient le graphique.
 
 ## i18n
 
-`labels` (`chart`, `keyboardHint`, `trendOf`, `alertZone`, `category`,
-`showTable`, `hideTable`, `empty`), anglais par défaut, traductions dans
-`locales.<lang>.TrendChart`. Les nombres suivent `formatValue`, ou Intl
+`labels` (`chart`, `keyboardHint`, `lastValue`, `trendChange`, `missing`,
+`trendOf`, `alertZone`, `category`, `showTable`, `hideTable`, `empty`),
+anglais par défaut, traductions dans `locales.<lang>.TrendChart`. Les nombres suivent `formatValue`, ou Intl
 selon `locale`.
 
 ## Voir aussi

@@ -74,11 +74,14 @@
 
   --color-dark-border       : var(--color-gray-700);
 
-  /* Same hues, stepped for the dark surface (all at 3:1 or more on gray-900) */
+  /* Same hues, stepped for the dark surface (all at 3:1 or more on gray-900).
+     The yellow is a dark gold: a brighter one sat on the edge of the alert
+     zone (strong-warning, which the dark theme keeps) and, for deuteranopes,
+     on the orange. */
   --color-dark-chart-1      : #338ced;
   --color-dark-chart-2      : #e76624;
   --color-dark-chart-3      : #00a888;
-  --color-dark-chart-4      : #d28e05;
+  --color-dark-chart-4      : #916700;
 
   /* filter-brightness */
   --brightness-soft         : 90%;

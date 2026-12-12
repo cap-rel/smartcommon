@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useState } from "react";
 import { FaTriangleExclamation } from "react-icons/fa6";
-import { isFunction, isNil, isPlainObject } from "lodash";
+import { isFunction, isNil, isPlainObject, isUndefined, omitBy } from "lodash";
 
 import { applyFunctionIfNotNil, createLogger } from "lib/utils";
 import { useVariantMerger } from "lib/hooks";
@@ -18,11 +18,14 @@ const log = createLogger("TrendChart");
 // surfaces, cf the --color-chart-* tokens of theme.css). A fifth series would
 // need a fifth hue that no order can keep apart: it is not drawn. The
 // classes are written out whole for Tailwind to generate them.
+// Each position has its shape too, drawn on the last point, the point read,
+// a value alone and in the legend: the colour is never the only way to tell
+// the series apart, even where a line has no name at its end.
 const SERIES_STYLES = [
-  { line: "stroke-chart-1", dot: "fill-chart-1", key: "bg-chart-1" },
-  { line: "stroke-chart-2", dot: "fill-chart-2", key: "bg-chart-2" },
-  { line: "stroke-chart-3", dot: "fill-chart-3", key: "bg-chart-3" },
-  { line: "stroke-chart-4", dot: "fill-chart-4", key: "bg-chart-4" },
+  { line: "stroke-chart-1", dot: "fill-chart-1", shape: "circle" },
+  { line: "stroke-chart-2", dot: "fill-chart-2", shape: "square" },
+  { line: "stroke-chart-3", dot: "fill-chart-3", shape: "triangle" },
+  { line: "stroke-chart-4", dot: "fill-chart-4", shape: "diamond" },
 ];
 
 // Before the first measure, and where nothing is measured (tests, a hidden
@@ -30,14 +33,22 @@ const SERIES_STYLES = [
 const DEFAULT_WIDTH = 320;
 const DEFAULT_FONT_SIZE = 12;
 
+const DEFAULT_HEIGHT = 240;
+// Below this, the ticks and the category labels leave no room for the lines.
+const MIN_HEIGHT = 120;
+
 // Room of the plot that the names at the end of the lines may take. Past
 // it, the legend names the lines alone.
 const END_LABELS_MAX_SHARE = 0.3;
 
 const DOT_RADIUS = 4;
-// From the last point to the start of its name: the dot, then room for a
+// Half-width of the widest marker (the triangle) and its outline.
+const MARKER_REACH = 6;
+// From the last point to the start of its name: the marker, then room for a
 // leader line when the name had to move.
-const END_LABEL_OFFSET = DOT_RADIUS + 12;
+const END_LABEL_OFFSET = MARKER_REACH + 12;
+// Size of the markers in the legend and the tooltip, beside 12 px text.
+const KEY_MARKER_RADIUS = 3.5;
 // Gap between the plot edges and the outer points, at most
 const MAX_INSET = 12;
 const MISSING = "–";
@@ -46,6 +57,49 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
 // 0.1 px is finer than any screen and keeps the paths short.
 const round = (value) => Math.round(value * 10) / 10;
+
+const pointsOf = (points) => points.map(([x, y]) => `${round(x)},${round(y)}`).join(" ");
+
+// Marker of a series centred on (x, y). Every shape has the area of the
+// circle of `radius`, so that none weighs more than the others.
+const SeriesMarker = ({ shape, x, y, radius, ...attributes }) => {
+  if (shape === "square") {
+    const half = radius * Math.sqrt(Math.PI) / 2;
+    return (
+      <rect data-marker={shape} x={round(x - half)} y={round(y - half)} width={round(2 * half)} height={round(2 * half)} {...attributes} />
+    );
+  }
+  if (shape === "triangle") {
+    const side = radius * Math.sqrt(4 * Math.PI / Math.sqrt(3));
+    const outer = side / Math.sqrt(3);
+    return (
+      <polygon data-marker={shape} points={pointsOf([[x, y - outer], [x + side / 2, y + outer / 2], [x - side / 2, y + outer / 2]])} {...attributes} />
+    );
+  }
+  if (shape === "diamond") {
+    const half = radius * Math.sqrt(Math.PI / 2);
+    return (
+      <polygon data-marker={shape} points={pointsOf([[x, y - half], [x + half, y], [x, y + half], [x - half, y]])} {...attributes} />
+    );
+  }
+  return <circle data-marker="circle" cx={round(x)} cy={round(y)} r={radius} {...attributes} />;
+};
+
+// A bit of the line with the marker of the series, for the legend and the
+// tooltip: what the reader looks for on the drawing.
+const SeriesKey = ({ style }) => (
+  <svg aria-hidden="true" width={20} height={12} className="shrink-0 overflow-visible">
+    <line x1={1} x2={19} y1={6} y2={6} strokeWidth={2} strokeLinecap="round" className={style.line} />
+    <SeriesMarker
+      shape={style.shape}
+      x={10}
+      y={6}
+      radius={KEY_MARKER_RADIUS}
+      strokeWidth={1.5}
+      className={`${style.dot} stroke-soft-bg`}
+    />
+  </svg>
+);
 
 // Upper bound of the alert zone at each point: one number repeats, an array
 // is read point by point, anything else draws no zone.
@@ -63,11 +117,13 @@ const zoneBoundsOf = (zone, count) => {
 // Width of the chart and its font size, followed through ResizeObserver: the
 // drawing is laid out in real pixels, so its texts keep the app's text size
 // on a 412 px phone as on a desktop, where a viewBox would scale them.
+// Measured before the first paint, so that the chart never shows at the
+// default width first.
 const useChartBox = () => {
   const [element, setElement] = useState(null);
   const [box, setBox] = useState({ width: 0, fontSize: 0 });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!element) {
       return undefined;
     }
@@ -111,13 +167,18 @@ export const TrendChart = (props) => {
     formatValue,
     formatTick,
     locale = "default",
-    height = 240,
+    height = DEFAULT_HEIGHT,
     labels,
   } = variantProps;
 
-  const mergedLabels = { ...DEFAULT_LABELS, ...(isPlainObject(labels) ? labels : {}) };
+  // A label left undefined keeps its default: `labels={{ chart: undefined }}`
+  // must not leave the chart without a name.
+  const mergedLabels = { ...DEFAULT_LABELS, ...(isPlainObject(labels) ? omitBy(labels, isUndefined) : {}) };
+  // Sentences built from values: a function, the default one otherwise.
+  const sentence = (key, ...args) => String((isFunction(mergedLabels[key]) ? mergedLabels[key] : DEFAULT_LABELS[key])(...args));
   const generatedId = useId();
   const chartId = id ?? `trend-chart-${generatedId}`;
+  const summaryId = `${chartId}-summary`;
   const hintId = `${chartId}-hint`;
   const tableId = `${chartId}-table`;
 
@@ -153,7 +214,8 @@ export const TrendChart = (props) => {
   const valueAt = (entry, index) => entry.values[index] ?? null;
   const categoryOf = (index) => (isNil(categoryList[index]) ? String(index + 1) : String(categoryList[index]));
 
-  const trendSeries = isNil(trend) ? null : shownSeries.find((entry) => entry.key === trend) ?? null;
+  // "1" names the series of key 1: a key read from a select or an URL is text.
+  const trendSeries = isNil(trend) ? null : shownSeries.find((entry) => String(entry.key) === String(trend)) ?? null;
   const trendLine = trendSeries ? linearTrend(trendSeries.values) : null;
   const trendName = trendSeries
     ? (isFunction(mergedLabels.trendOf)
@@ -176,13 +238,16 @@ export const TrendChart = (props) => {
     }
     try {
       const text = isFunction(formatter) ? formatter(value) : new Intl.NumberFormat(intlLocale).format(value);
-      return isNil(text) ? "" : String(text);
+      return isNil(text) ? String(value) : String(text);
     } catch {
       return String(value);
     }
   };
   const valueText = (value) => formatWith(formatValue, value);
   const tickText = (value) => formatWith(formatTick ?? formatValue, value);
+  // What a screen reader says of a value: a dash alone is read as nothing,
+  // or as "dash".
+  const spokenValue = (value) => (value === null ? String(mergedLabels.missing) : valueText(value));
 
   let changeText = null;
   if (!isNil(trendLine?.change)) {
@@ -199,7 +264,7 @@ export const TrendChart = (props) => {
   const trendTitle = changeText ? `${trendName} (${changeText})` : trendName;
 
   const hasData = shownSeries.some((entry) => entry.values.some((value) => value !== null));
-  const chartHeight = Number.isFinite(height) && height > 0 ? height : 240;
+  const chartHeight = Number.isFinite(height) && height > 0 ? Math.max(height, MIN_HEIGHT) : DEFAULT_HEIGHT;
 
   if (!hasData) {
     return (
@@ -243,7 +308,8 @@ export const TrendChart = (props) => {
     Math.max(0, ...allValues),
     Math.max(Math.round(plotHeight / 48), 2),
   );
-  const yOf = (value) => top + plotHeight * (scale.max - value) / (scale.max - scale.min);
+  // Halves, and the ratio first: values near ±1e308 must not overflow.
+  const yOf = (value) => top + plotHeight * ((scale.max / 2 - value / 2) / (scale.max / 2 - scale.min / 2));
 
   const ticks = scale.ticks.map((value) => ({ value, text: tickText(value), y: yOf(value) }));
   const left = Math.ceil(Math.max(...ticks.map((tick) => textWidth(tick.text, fontSize)), 0)) + 8;
@@ -320,6 +386,27 @@ export const TrendChart = (props) => {
     return last;
   };
 
+  const lastValueIndexOf = (entry) => {
+    for (let index = entry.values.length - 1; index >= 0; index--) {
+      if (entry.values[index] !== null) {
+        return index;
+      }
+    }
+    return null;
+  };
+
+  // Read without touching anything, through aria-describedby: the last value
+  // of each series, with its category, and where the trend goes.
+  const summary = [
+    ...shownSeries.map((entry) => {
+      const index = lastValueIndexOf(entry);
+      return index === null
+        ? sentence("lastValue", entry.label, spokenValue(null), null)
+        : sentence("lastValue", entry.label, valueText(valueAt(entry, index)), categoryOf(index));
+    }),
+    ...(changeText ? [sentence("trendChange", trendName, changeText)] : []),
+  ].join(" ");
+
   const shownIndex = activeIndex !== null && activeIndex < count ? activeIndex : null;
 
   const indexAtPointer = (e) => {
@@ -334,13 +421,14 @@ export const TrendChart = (props) => {
       id: `series-${entry.key}`,
       name: entry.label,
       value: valueText(valueAt(entry, index)),
-      keyClassName: `h-0.5 w-3 rounded-full ${entry.style.key}`,
+      spoken: spokenValue(valueAt(entry, index)),
+      style: entry.style,
     })),
     ...(trendLine && trendAt(index) !== null
-      ? [{ id: "trend", name: trendName, value: valueText(trendAt(index)), keyClassName: "w-3 border-t-2 border-dashed border-medium-text" }]
+      ? [{ id: "trend", name: trendName, value: valueText(trendAt(index)), spoken: spokenValue(trendAt(index)), isTrend: true }]
       : []),
     ...(zoneAt(index) !== null
-      ? [{ id: "zone", name: zoneLabel, value: valueText(zoneAt(index)), isZone: true }]
+      ? [{ id: "zone", name: zoneLabel, value: valueText(zoneAt(index)), spoken: spokenValue(zoneAt(index)), isZone: true }]
       : []),
   ];
 
@@ -348,20 +436,39 @@ export const TrendChart = (props) => {
   // while the chart has the keyboard focus.
   const spokenReading = shownIndex === null
     ? ""
-    : [categoryOf(shownIndex), ...readings(shownIndex).map((reading) => `${reading.name} ${reading.value}`)].join(", ");
+    : [categoryOf(shownIndex), ...readings(shownIndex).map((reading) => `${reading.name} ${reading.spoken}`)].join(", ");
 
   const KEY_MOVES = { ArrowLeft: -1, ArrowRight: 1 };
   const onChartKeyDown = (e) => {
     if (!isNil(KEY_MOVES[e.key])) {
       e.preventDefault();
-      setActiveIndex(clamp((shownIndex ?? lastIndexWithData()) + KEY_MOVES[e.key], 0, last));
+      // Nothing read (Escape): an arrow starts again where the focus does
+      setActiveIndex(shownIndex === null ? lastIndexWithData() : clamp(shownIndex + KEY_MOVES[e.key], 0, last));
     } else if (e.key === "Home" || e.key === "End") {
       e.preventDefault();
       setActiveIndex(e.key === "Home" ? 0 : last);
-    } else if (e.key === "Escape") {
+    } else if (e.key === "Escape" && shownIndex !== null) {
+      // This Escape hides the reading only: the Modal or Panel the chart
+      // sits in (useDialog) leaves an Escape already handled alone. With
+      // nothing to hide, the Escape is theirs.
+      e.preventDefault();
       setActiveIndex(null);
     }
   };
+
+  const markerOf = (entry, index) => ({
+    shape: entry.style.shape,
+    x: xOf(index),
+    y: yOf(valueAt(entry, index)),
+    radius: DOT_RADIUS,
+    strokeWidth: 2,
+    className: `${entry.style.dot} stroke-soft-bg`,
+  });
+
+  // The visible dash of a missing value, said in words to screen readers
+  const tableValue = (value) => (value === null
+    ? <><span aria-hidden="true">{MISSING}</span><span className="sr-only">{mergedLabels.missing}</span></>
+    : valueText(value));
 
   const showLegend = shownSeries.length >= 2 || !!trendLine || !!zoneBounds;
   const warningIcon = (className) => (
@@ -390,7 +497,7 @@ export const TrendChart = (props) => {
         }))}>
           {shownSeries.map((entry) => (
             <li key={`series-${entry.key}`} data-legend-item={`series-${entry.key}`} className="flex items-center gap-app-xxs">
-              <span aria-hidden="true" className={`h-0.5 w-4 shrink-0 rounded-full ${entry.style.key}`} />
+              <SeriesKey style={entry.style} />
               <span>{entry.label}</span>
             </li>
           ))}
@@ -416,7 +523,7 @@ export const TrendChart = (props) => {
         role: "group",
         tabIndex: 0,
         "aria-label": mergedLabels.chart,
-        "aria-describedby": hintId,
+        "aria-describedby": `${summaryId} ${hintId}`,
         onPointerDown: (e) => {
           setActiveIndex(indexAtPointer(e));
           applyFunctionIfNotNil(p.onPointerDown, e);
@@ -449,7 +556,9 @@ export const TrendChart = (props) => {
         },
         // pan-y: a vertical swipe still scrolls the page, a horizontal one
         // moves the reading from month to month.
-        className: "relative w-full touch-pan-y select-none rounded-app-md outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        // min-w-0: the measured box may shrink in a grid or a flex row, the
+        // drawing follows it.
+        className: "relative w-full min-w-0 touch-pan-y select-none rounded-app-md outline-none focus-visible:ring-2 focus-visible:ring-primary",
       }))}>
         <svg {...mergeProps("svg", (p) => ({
           ...p,
@@ -549,26 +658,12 @@ export const TrendChart = (props) => {
                     className={entry.style.line}
                   />
                 ))}
-                {/* A value between two holes has no line: a dot shows it */}
+                {/* A value between two holes has no line: its marker shows it */}
                 {segments.filter((indexes) => indexes.length === 1).map(([index]) => (
-                  <circle
-                    key={`alone-${index}`}
-                    data-lone-point={index}
-                    cx={round(xOf(index))}
-                    cy={round(yOf(valueAt(entry, index)))}
-                    r={DOT_RADIUS - 1}
-                    className={entry.style.dot}
-                  />
+                  <SeriesMarker key={`alone-${index}`} data-lone-point={index} {...markerOf(entry, index)} />
                 ))}
                 {lastPoint !== null && lastPoint !== shownIndex &&
-                  <circle
-                    data-end-dot="true"
-                    cx={round(xOf(lastPoint))}
-                    cy={round(yOf(valueAt(entry, lastPoint)))}
-                    r={DOT_RADIUS}
-                    strokeWidth={2}
-                    className={`${entry.style.dot} stroke-soft-bg`}
-                  />
+                  <SeriesMarker data-end-dot="true" {...markerOf(entry, lastPoint)} />
                 }
               </g>
             );
@@ -579,7 +674,7 @@ export const TrendChart = (props) => {
               {Math.abs(label.labelY - label.y) > 1 &&
                 <line
                   data-leader-line="true"
-                  x1={round(xOf(last) + DOT_RADIUS + 2)}
+                  x1={round(xOf(last) + MARKER_REACH + 2)}
                   y1={round(label.y)}
                   x2={round(xOf(last) + END_LABEL_OFFSET - 2)}
                   y2={round(label.labelY)}
@@ -598,19 +693,11 @@ export const TrendChart = (props) => {
             </g>
           ))}
 
-          {/* Points read: one dot per series, ringed with the surface colour */}
+          {/* Points read: the marker of each series, ringed with the surface colour */}
           {shownIndex !== null && shownSeries
             .filter((entry) => valueAt(entry, shownIndex) !== null)
             .map((entry) => (
-              <circle
-                key={`active-${entry.key}`}
-                data-active-dot={entry.key}
-                cx={round(xOf(shownIndex))}
-                cy={round(yOf(valueAt(entry, shownIndex)))}
-                r={DOT_RADIUS}
-                strokeWidth={2}
-                className={`${entry.style.dot} stroke-soft-bg`}
-              />
+              <SeriesMarker key={`active-${entry.key}`} data-active-dot={entry.key} {...markerOf(entry, shownIndex)} />
             ))}
         </svg>
 
@@ -625,10 +712,9 @@ export const TrendChart = (props) => {
             <span className="text-medium-text">{categoryOf(shownIndex)}</span>
             {readings(shownIndex).map((reading) => (
               <span key={reading.id} data-reading={reading.id} className="flex items-center gap-app-xxs">
-                {reading.isZone
-                  ? warningIcon("size-3")
-                  : <span aria-hidden="true" className={`shrink-0 ${reading.keyClassName}`} />
-                }
+                {reading.isZone && warningIcon("size-3")}
+                {reading.isTrend && <span aria-hidden="true" className="w-3 shrink-0 border-t-2 border-dashed border-medium-text" />}
+                {reading.style && <SeriesKey style={reading.style} />}
                 <span className="font-app-semibold tabular-nums text-strong-text">{reading.value}</span>
                 <span className="text-medium-text">{reading.name}</span>
               </span>
@@ -637,6 +723,7 @@ export const TrendChart = (props) => {
         }
       </div>
 
+      <span id={summaryId} className="sr-only">{summary}</span>
       <span id={hintId} className="sr-only">{mergedLabels.keyboardHint}</span>
       <span aria-live="polite" className="sr-only">{isFocused ? spokenReading : ""}</span>
 
@@ -654,8 +741,11 @@ export const TrendChart = (props) => {
           buttonProps: {
             ...p.buttonProps,
             "aria-expanded": isTableShown ? "true" : "false",
-            "aria-controls": tableId,
-            className: `px-app-xs py-app-xxs text-app-xs ${p.buttonProps?.className ?? ""}`,
+            // Only while the table exists: an id that names nothing is an error
+            "aria-controls": isTableShown ? tableId : undefined,
+            // The text colour of the page: the primary red of the ghost
+            // variant reads under 4.5:1 at this size.
+            className: `px-app-xs py-app-xxs text-app-xs text-strong-text ${p.buttonProps?.className ?? ""}`,
           },
         }))} />
       </div>
@@ -693,14 +783,14 @@ export const TrendChart = (props) => {
                   <th scope="row" className="whitespace-nowrap px-app-xxs py-app-xxs text-left font-app-base text-medium-text">{categoryOf(index)}</th>
                   {shownSeries.map((entry) => (
                     <td key={`series-${entry.key}`} className="whitespace-nowrap px-app-xxs py-app-xxs text-right tabular-nums">
-                      {valueText(valueAt(entry, index))}
+                      {tableValue(valueAt(entry, index))}
                     </td>
                   ))}
                   {trendLine &&
-                    <td className="whitespace-nowrap px-app-xxs py-app-xxs text-right tabular-nums text-medium-text">{valueText(trendAt(index))}</td>
+                    <td className="whitespace-nowrap px-app-xxs py-app-xxs text-right tabular-nums text-medium-text">{tableValue(trendAt(index))}</td>
                   }
                   {zoneBounds &&
-                    <td className="whitespace-nowrap px-app-xxs py-app-xxs text-right tabular-nums text-medium-text">{valueText(zoneAt(index))}</td>
+                    <td className="whitespace-nowrap px-app-xxs py-app-xxs text-right tabular-nums text-medium-text">{tableValue(zoneAt(index))}</td>
                   }
                 </tr>
               ))}
