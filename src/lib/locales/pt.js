@@ -586,6 +586,16 @@ export const pt = {
         memoryAdd: "Somar à memória",
         memorySubtract: "Subtrair da memória",
     },
+    TrendChart: {
+        chart: "Gráfico",
+        keyboardHint: "Setas esquerda e direita: ler os valores ponto a ponto.",
+        trendOf: (series) => `Tendência ${series}`,
+        alertZone: "Zona de alerta",
+        category: "Período",
+        showTable: "Mostrar os valores",
+        hideTable: "Ocultar os valores",
+        empty: "Nenhum dado a apresentar",
+    },
     LogoutConfirm: {
         title: "Alterações não enviadas",
         pendingMessage: (count) => (count === 1

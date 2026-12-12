@@ -140,6 +140,24 @@ Les adaptateurs ne reçoivent jamais `ALL_PRODUCTS_ID` ni
 (tous) et `categoryId: null` (sans catégorie). Voir
 `docs/product-category-browser.md`.
 
+## Tendance (`TrendChart`)
+
+| Symbole | Valeur ou signature | Rôle |
+|---------|---------------------|------|
+| `linearTrend` | `(values) => { slope, intercept, values, firstIndex, lastIndex, start, end, change } \| null` | Droite des moindres carrés d'une série (abscisse = rang), celle que trace `TrendChart`. |
+
+Les valeurs manquantes sont ignorées, pas comptées comme des zéros ;
+`change` est la variation relative entre le premier et le dernier point de
+la droite (`-0.12` : baisse de 12 %). Moins de deux valeurs : `null`.
+
+```js
+import { linearTrend } from "@cap-rel/smartcommon";
+
+const marginFalling = linearTrend(margins)?.change < -0.1;
+```
+
+Voir `docs/trend-chart.md`.
+
 ## Libellés de `DataTable`
 
 `DATATABLE_DEFAULT_LABELS` contient les textes anglais de `DataTable` (`empty`, `searchPlaceholder`,

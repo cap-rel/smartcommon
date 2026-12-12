@@ -583,6 +583,16 @@ export const nl = {
         memoryAdd: "Bij geheugen optellen",
         memorySubtract: "Van geheugen aftrekken",
     },
+    TrendChart: {
+        chart: "Grafiek",
+        keyboardHint: "Pijltjes links en rechts: de waarden punt voor punt lezen.",
+        trendOf: (series) => `Trend ${series}`,
+        alertZone: "Waarschuwingszone",
+        category: "Periode",
+        showTable: "Waarden tonen",
+        hideTable: "Waarden verbergen",
+        empty: "Geen gegevens om weer te geven",
+    },
     LogoutConfirm: {
         title: "Niet verzonden wijzigingen",
         pendingMessage: (count) => (count === 1

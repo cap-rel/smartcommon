@@ -88,6 +88,7 @@ Business components
 - [`about-modal.md`](./docs/about-modal.md) - `<AboutModal>`
 - [`barcode-scanner.md`](./docs/barcode-scanner.md) - `<BarcodeScanner>` full screen or embedded scanner
 - [`calculator.md`](./docs/calculator.md) - `<Calculator>` floating calculator
+- [`trend-chart.md`](./docs/trend-chart.md) - `<TrendChart>`, monthly values as lines on one axis, with a trend line, an alert zone and a table of the values, + `linearTrend` helper
 - [`product-category-browser.md`](./docs/product-category-browser.md) - `<ProductCategoryBrowser>` (catalog browser modal) + `createDexieProductCategoryAdapters` helper
 - [`photo-annotator.md`](./docs/photo-annotator.md) - `<PhotoAnnotator>` (markers on a photo, controlled or event-based, type registry with optional headless editors)
 - [`photo-editor.md`](./docs/photo-editor.md) - `<PhotoEditor>` and the `imageEditor` engine

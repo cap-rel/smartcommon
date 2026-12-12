@@ -46,6 +46,15 @@
 
   --color-border            : var(--color-gray-300);
 
+  /* Chart series (TrendChart), in this fixed order, never cycled: the order
+     keeps two neighbouring lines apart for protanopia and deuteranopia.
+     Checked on white: the orange, aqua and yellow lines sit under 3:1, so a
+     chart that uses them names its lines and offers a table of the values. */
+  --color-chart-1           : #257de0;
+  --color-chart-2           : #f47230;
+  --color-chart-3           : #00b894;
+  --color-chart-4           : #f2a600;
+
   /* Dark palette. Accents keep the brand identity (red primary, yellow
      secondary) ; surfaces and text are inverted to real dark values. */
   --color-dark-primary      : #f72d40;
@@ -64,6 +73,12 @@
   --color-dark-strong-bg    : var(--color-gray-700);
 
   --color-dark-border       : var(--color-gray-700);
+
+  /* Same hues, stepped for the dark surface (all at 3:1 or more on gray-900) */
+  --color-dark-chart-1      : #338ced;
+  --color-dark-chart-2      : #e76624;
+  --color-dark-chart-3      : #00a888;
+  --color-dark-chart-4      : #d28e05;
 
   /* filter-brightness */
   --brightness-soft         : 90%;
@@ -163,6 +178,11 @@
   --color-strong-bg         : var(--color-dark-strong-bg);
 
   --color-border            : var(--color-dark-border);
+
+  --color-chart-1           : var(--color-dark-chart-1);
+  --color-chart-2           : var(--color-dark-chart-2);
+  --color-chart-3           : var(--color-dark-chart-3);
+  --color-chart-4           : var(--color-dark-chart-4);
 
   --brightness-soft         : var(--brightness-dark-soft);
   --brightness-medium       : var(--brightness-dark-medium);
