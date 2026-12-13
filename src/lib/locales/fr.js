@@ -594,6 +594,11 @@ export const fr = {
         moveHint: "Flèches : déplacer d'un pas ou d'un jour. Maj + flèche haut ou bas : changer la fin.",
         moveDayHint: "Flèche gauche ou droite : déplacer d'un jour. Flèche haut ou bas : d'une semaine.",
     },
+    MiniCalendar: {
+        previousMonth: "Mois précédent",
+        nextMonth: "Mois suivant",
+        marked: "avec des événements",
+    },
     LogoutConfirm: {
         title: "Modifications non envoyées",
         pendingMessage: (count) => (count === 1

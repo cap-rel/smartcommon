@@ -611,6 +611,11 @@ export const pl = {
         moveHint: "Strzałki: przesuń o jeden krok lub jeden dzień. Shift + strzałka w górę lub w dół: zmień koniec.",
         moveDayHint: "Strzałka w lewo lub w prawo: przesuń o jeden dzień. Strzałka w górę lub w dół: o tydzień.",
     },
+    MiniCalendar: {
+        previousMonth: "Poprzedni miesiąc",
+        nextMonth: "Następny miesiąc",
+        marked: "z wydarzeniami",
+    },
     LogoutConfirm: {
         title: "Niewysłane zmiany",
         pendingMessage: (count) => (count === 1

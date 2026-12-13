@@ -599,6 +599,11 @@ export const it = {
         moveHint: "Frecce: sposta di un passo o di un giorno. Maiusc + freccia su o giù: cambia la fine.",
         moveDayHint: "Freccia sinistra o destra: sposta di un giorno. Freccia su o giù: di una settimana.",
     },
+    MiniCalendar: {
+        previousMonth: "Mese precedente",
+        nextMonth: "Mese successivo",
+        marked: "con eventi",
+    },
     LogoutConfirm: {
         title: "Modifiche non inviate",
         pendingMessage: (count) => (count === 1

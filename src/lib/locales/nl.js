@@ -598,6 +598,11 @@ export const nl = {
         moveHint: "Pijltjestoetsen: één stap of één dag verplaatsen. Shift + pijl omhoog of omlaag: einde wijzigen.",
         moveDayHint: "Pijl links of rechts: één dag verplaatsen. Pijl omhoog of omlaag: één week.",
     },
+    MiniCalendar: {
+        previousMonth: "Vorige maand",
+        nextMonth: "Volgende maand",
+        marked: "met afspraken",
+    },
     LogoutConfirm: {
         title: "Niet verzonden wijzigingen",
         pendingMessage: (count) => (count === 1
