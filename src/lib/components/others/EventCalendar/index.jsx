@@ -593,6 +593,9 @@ export const EventCalendar = (props) => {
   // List view: the days of the two weeks that have events, their date beside
   // their lines (above them when the calendar is narrow), as the list of the
   // agenda of DoliCal. A touched date opens its day, as a month day does.
+  // The wide layout is a second grid column, never a variant of a utility the
+  // element already has (flex-col then @min:flex-row): the stylesheet of the
+  // app, loaded after this one, has its own flex-col, which would win.
   const renderList = () => {
     const listDays = days
       .map(day => ({ day, dayItems: dayEventsOf(items, day) }))
@@ -622,7 +625,7 @@ export const EventCalendar = (props) => {
               ...p,
               "data-date": ISOFormat(day, "date"),
               "aria-current": isToday ? "date" : undefined,
-              className: "flex flex-col border-b border-border @min-[36rem]:flex-row",
+              className: "grid border-b border-border @min-[36rem]:grid-cols-[12rem_minmax(0,1fr)]",
             }))}>
               <DateTag { ...mergeProps("listDate", p => ({
                 ...p,
@@ -634,8 +637,7 @@ export const EventCalendar = (props) => {
                   }
                   applyFunctionIfNotNil(p.onClick, e);
                 },
-                className: `flex shrink-0 items-center gap-app-xs px-app-xs pt-app-xs text-left
-                  @min-[36rem]:w-48 @min-[36rem]:items-start @min-[36rem]:pb-app-xs
+                className: `flex min-w-0 items-center gap-app-xs self-start px-app-xs pt-app-xs text-left @min-[36rem]:pb-app-xs
                   ${dayClickable ? "cursor-pointer hover:bg-medium-bg" : ""}`,
               }))}>
                 <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-app-md
@@ -647,7 +649,7 @@ export const EventCalendar = (props) => {
                   <span className="truncate text-app-xs text-soft-text">{format(day, LIST_MONTH)}</span>
                 </span>
               </DateTag>
-              <div className="flex min-w-0 flex-1 flex-col gap-px p-app-xxs">
+              <div className="flex min-w-0 flex-col gap-px p-app-xxs">
                 {dayItems.map(item => renderListEvent(item, day))}
               </div>
             </div>
