@@ -60,7 +60,7 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const today = () => startOfDay(new Date());
 
 /**
- * Time grid of events, Google Calendar style: day, 3 days or week, one colour
+ * Time grid of events: day, 3 days or week, one colour
  * per calendar, a checkable list of calendars, read-only "busy" blocks; a
  * month grid, and a list of two weeks (as the agenda of DoliCal).
  *
@@ -429,7 +429,7 @@ export const EventCalendar = (props) => {
   };
 
   // Month view: a touched day (or its "+N") opens in the day view when the
-  // app offers it, as in Google Calendar; else onDayClick hands it over.
+  // app offers it; else onDayClick hands it over.
   const opensDay = viewChoices.includes("day");
   const dayClickable = opensDay || isFunction(onDayClick);
   const eventRows = Number.isFinite(monthEventRows) ? Math.max(Math.floor(monthEventRows), 1) : 3;

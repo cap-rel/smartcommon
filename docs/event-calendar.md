@@ -1,6 +1,6 @@
 # EventCalendar
 
-`<EventCalendar>` affiche des événements façon Google Agenda : sur une
+`<EventCalendar>` affiche des événements : sur une
 grille horaire en vues **jour**, **3 jours** et **semaine** (avec une
 rangée « journée entière »), sur la grille d'un **mois**, ou en **liste**
 de deux semaines (comme l'agenda de DoliCal). **Une couleur
