@@ -349,13 +349,17 @@ export const EventCalendar = (props) => {
           ${clickable ? "cursor-pointer active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
           ${canMove ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
       }))}>
-        <span className={`truncate font-app-semibold ${state === "done" ? "line-through" : ""}`}>
+        <span className={`shrink-0 truncate font-app-semibold ${state === "done" ? "line-through" : ""}`}>
           {event.title ?? (busy ? mergedLabels.busy : "")}
           {renderStateText(state)}
         </span>
-        {time && <span className="truncate">{time}</span>}
-        {/* The lines a short block has no room for are cut by its overflow */}
-        {!busy && !isNil(event.subtitle) && <span className="truncate text-medium-text">{event.subtitle}</span>}
+        {/* The subtitle before the time: the time is what the grid already
+            says (the place of the block in the column of the hours), the
+            subtitle is not, and a block of half an hour has room for two
+            lines. The lines a short block has no room for are cut by its
+            overflow, never squeezed over each other (shrink-0). */}
+        {!busy && !isNil(event.subtitle) && <span className="shrink-0 truncate text-medium-text">{event.subtitle}</span>}
+        {time && <span className="shrink-0 truncate">{time}</span>}
         {renderLateDot(state)}
         {/* The bottom edge: pulled, it moves the end. Taller under a finger,
             never more than 40% of a short event, which must stay movable. */}
