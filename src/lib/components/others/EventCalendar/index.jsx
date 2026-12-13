@@ -25,6 +25,7 @@ import {
   toDate,
 } from "./layout";
 import { useEventDrag } from "./useEventDrag";
+import { useSwipe } from "./useSwipe";
 
 // Colour of an event whose calendar gives none.
 const DEFAULT_COLOR = "var(--color-primary)";
@@ -108,6 +109,7 @@ export const EventCalendar = (props) => {
     editable = false,
     hideToolbar = false,
     hideCalendarList = false,
+    swipeable = false,
     onEventClick,
     onEventChange,
     onEventMenu,
@@ -177,7 +179,7 @@ export const EventCalendar = (props) => {
   const movable = (item) => changeable(item) && fitsOneDay(item);
 
   const anyMovable = items.some(changeable);
-  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, preventDragMenu, isDropClick } = useEventDrag({
+  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, preventDragMenu, isDropClick, isDragging } = useEventDrag({
     enabled: anyMovable,
     grid: dragGrid,
     days,
@@ -226,6 +228,14 @@ export const EventCalendar = (props) => {
     }
     applyFunctionIfNotNil(onDateChange, nextDate);
   };
+
+  // A finger swiping across the days: the previous or next ones, as the
+  // arrows (an app without the toolbar, on a phone)
+  const swipeProps = useSwipe({
+    enabled: swipeable,
+    onSwipe: (direction) => changeDate(stepDate(direction)),
+    isBlocked: isDragging,
+  });
 
   const toggleCalendar = (calendarId) => {
     const nextHidden = hidden.includes(calendarId)
@@ -859,7 +869,9 @@ export const EventCalendar = (props) => {
 
       <div { ...mergeProps("body", p => ({
         ...p,
-        className: "relative min-h-0 flex-1 overflow-y-auto",
+        ...(swipeable && swipeProps(p)),
+        "data-swipeable": swipeable ? "true" : undefined,
+        className: `relative min-h-0 flex-1 overflow-y-auto ${swipeable ? "touch-pan-y touch-pinch-zoom" : ""}`,
       }))}>
         {view === "month" && renderMonth()}
         {view === "list" && renderList()}
