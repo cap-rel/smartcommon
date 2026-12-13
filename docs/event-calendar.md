@@ -8,7 +8,8 @@ par agenda** (par exemple un par technicien) et une **liste d'agendas à
 cocher** pour les afficher ou les masquer. Les événements **« occupé »**
 sont gris et en lecture seule. Avec `editable`, un événement se
 **déplace** ou **s'allonge** à la souris, au doigt (appui long) ou au
-clavier.
+clavier : à la minute près sur la grille horaire, par jours entiers dans
+la rangée « journée entière » et la vue mois.
 
 C'est un composant d'affichage : les données arrivent par props, les
 gestes repartent par des rappels. Il ne lit ni API ni Dexie, et ne
@@ -234,8 +235,9 @@ de jours de la vue, ou d'un mois dans la vue mois.
 
 Avec `onEventChange` et `editable`, un événement de la grille horaire se
 **déplace** en le faisant glisser, y compris vers un autre jour affiché,
-et **s'allonge ou se raccourcit** en tirant son bord bas. Vues jour,
-3 jours et semaine ; la vue mois ne déplace rien.
+et **s'allonge ou se raccourcit** en tirant son bord bas (vues jour,
+3 jours et semaine). Dans la rangée « journée entière » et dans la vue
+mois, il se déplace **par jours entiers** (voir « Par jours entiers »).
 
 ```jsx
 <EventCalendar
@@ -259,13 +261,16 @@ et **s'allonge ou se raccourcit** en tirant son bord bas. Vues jour,
   événement ; sans lui, c'est `editable` (désactivé par défaut). « Ses
   créneaux seulement » : `editable: true` sur les siens ; « tous, avec le
   droit de planifier » : `editable={canPlan}`. Ne bougent jamais : les
-  « occupé », les journées entières et un événement qui passe minuit
-  (affiché en deux morceaux). Sans `onEventChange`, rien ne bouge.
+  « occupé ». Sur la grille horaire, un événement qui passe minuit
+  (affiché en deux morceaux) ne bouge pas, et une journée entière n'y
+  entre pas. Sans `onEventChange`, rien ne bouge.
 - **Aimantation** : le début (déplacement) ou la fin (allongement) se pose
-  sur une ligne de la grille (`startHour` + n × `step`), dans les heures
-  affichées ; un événement dure au moins un pas. Un geste de moins d'un
-  demi-pas sur le même jour ne change rien : un rendez-vous à 9 h 10
-  n'est pas ramené à 9 h par une main qui tremble.
+  sur une ligne d'aimantation (`startHour` + n × `dragStep`, `step` par
+  défaut), dans les heures affichées ; un événement dure au moins un pas.
+  `dragStep={15}` sur une grille de `step={30}` : des plages d'une
+  demi-heure, des rendez-vous posés au quart d'heure (comme DoliCal). Un
+  geste de moins d'un demi-pas sur le même jour ne change rien : un
+  rendez-vous à 9 h 10 n'est pas ramené à 9 h par une main qui tremble.
 - **Souris** : le glisser commence dès que le pointeur a bougé de quelques
   pixels, bouton enfoncé ; un clic sans mouvement reste un clic
   (`onEventClick`). Le bord bas montre le curseur de redimensionnement.
@@ -287,6 +292,25 @@ et **s'allonge ou se raccourcit** en tirant son bord bas. Vues jour,
   touches au lecteur d'écran (`aria-describedby`).
 - Pas de défilement automatique au bord de la grille pendant le geste :
   pour aller vers une heure cachée, lâcher, faire défiler, reprendre.
+
+### Par jours entiers
+
+Un événement de la rangée « journée entière » (vues jour, 3 jours,
+semaine) ou de la vue mois se **déplace d'un jour à l'autre**, ses heures
+gardées : un rendez-vous de 10 h à 11 h posé trois jours plus loin y est
+de 10 h à 11 h, une journée entière reste une journée entière, un
+événement de plusieurs jours garde sa longueur. Il bouge des jours que
+le pointeur a parcourus, quel que soit le jour par lequel on l'a pris.
+Mêmes règles que sur la grille (qui peut bouger quoi, souris, appui long
+du doigt, Échap, clic du relâchement), avec ces différences :
+
+- pas d'allongement (pas de bord bas) ;
+- l'aperçu est une ligne dans chaque jour que l'événement couvrirait,
+  avec son heure de début s'il en a une ; relâcher sur son propre jour,
+  ou hors des jours, ne change rien ;
+- **clavier** : gauche / droite, un jour ; haut / bas, une semaine (une
+  rangée de la vue mois), jamais hors des jours affichés.
+  `labels.moveDayHint` décrit ces touches au lecteur d'écran.
 
 ## Rappels
 
@@ -315,10 +339,11 @@ grille est alors en lecture seule.
 | `startHour` | `7` | première heure affichée (0-23) |
 | `endHour` | `20` | heure de fin de la grille (1-24) |
 | `step` | `30` | minutes d'une plage (et durée d'un événement sans fin) |
+| `dragStep` | `step` | minutes sur lesquelles un glisser de la grille horaire se pose (15 sur une grille de 30) |
 | `hourHeight` | `48` | hauteur d'une heure, en pixels |
 | `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : « +N ») |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi) |
-| `editable` | `false` | événements déplaçables sur la grille horaire, sauf `event.editable: false` |
+| `editable` | `false` | événements déplaçables (grille horaire, rangée « journée entière », vue mois), sauf `event.editable: false` |
 | `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) ; `"list"` seulement si on la demande |
 | `locale` | `"default"` | langue des dates et des heures (Intl) |
 
@@ -345,6 +370,7 @@ mise à jour chaque minute.
 | `late` | `Late` (dit après le titre d'un événement en retard) |
 | `noEvents` | `No events` (vue liste, deux semaines sans événement) |
 | `moveHint` | `Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.` (description d'un événement déplaçable) |
+| `moveDayHint` | `Left or right arrow: move by one day. Up or down arrow: by one week.` (même chose, par jours entiers) |
 
 Traductions : `locales.<lang>.EventCalendar` (fr, de, es, it, pl, nl, pt).
 Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.

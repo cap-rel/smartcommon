@@ -322,11 +322,12 @@ describe("EventCalendar - drag with a finger", () => {
 });
 
 describe("EventCalendar - what can be dragged", () => {
-  it("never drags a busy, an all-day or an over-midnight event", () => {
+  it("never drags a busy or an over-midnight event on the time grid, nor an all-day one into it", () => {
     const onEventChange = vi.fn();
     const { container } = renderCalendar({ onEventChange });
     layOut(container);
 
+    // The all-day leave moves by days in its own row (dragDays.test.jsx), never onto the hours
     ["meeting", "leave", "night"].forEach(id => {
       expect(handleOf(container, id)).toBeNull();
       down(eventEl(container, id), at(3, 14 * 60 + 10));

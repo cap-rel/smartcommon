@@ -592,6 +592,7 @@ export const fr = {
         late: "En retard",
         noEvents: "Aucun événement",
         moveHint: "Flèches : déplacer d'un pas ou d'un jour. Maj + flèche haut ou bas : changer la fin.",
+        moveDayHint: "Flèche gauche ou droite : déplacer d'un jour. Flèche haut ou bas : d'une semaine.",
     },
     LogoutConfirm: {
         title: "Modifications non envoyées",

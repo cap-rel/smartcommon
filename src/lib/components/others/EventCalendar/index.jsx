@@ -63,8 +63,9 @@ const today = () => startOfDay(new Date());
  *
  * Display only: the events come in through props, and every touch is handed
  * back through a callback (onEventClick, onSlotClick, onRangeChange to load
- * the shown days, onEventChange for an event dragged on the time grid when
- * `editable`). See docs/event-calendar.md.
+ * the shown days, onEventChange for an event dragged when `editable`: on the
+ * time grid, or by whole days in the all-day row and the month grid). See
+ * docs/event-calendar.md.
  */
 export const EventCalendar = (props) => {
   const { variantProps, mergeProps } = useVariantMerger("EventCalendar", props);
@@ -83,6 +84,7 @@ export const EventCalendar = (props) => {
     startHour = 7,
     endHour = 20,
     step = 30,
+    dragStep,
     hourHeight = 48,
     monthEventRows = 3,
     weekStartsOn = 1,
@@ -128,6 +130,9 @@ export const EventCalendar = (props) => {
   const lastMinute = Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + slotMinutes);
   const totalMinutes = lastMinute - firstMinute;
   const grid = { firstMinute, lastMinute, step: slotMinutes };
+  // A drag snaps to its own step when the app gives one (a quarter of an
+  // hour on a grid of half hours), else to the lines of the grid
+  const dragGrid = { ...grid, step: dragStep > 0 ? dragStep : slotMinutes };
 
   const days = getVisibleDays(view, anchor, weekStartsOn);
   const rangeStart = days[0];
@@ -143,23 +148,25 @@ export const EventCalendar = (props) => {
   const items = normalizeEvents(events, slotMinutes)
     .filter((item) => !hidden.includes(item.event?.calendarId));
 
-  // Draggable on the time grid: a timed event of one day, not busy, when the
-  // app takes the change (onEventChange) and allows it: the event's own
-  // `editable` when it is a boolean, else the calendar's.
-  const movable = (item) => isFunction(onEventChange)
+  // Draggable: an event not busy, when the app takes the change
+  // (onEventChange) and allows it: the event's own `editable` when it is a
+  // boolean, else the calendar's. By whole days in a day cell (the all-day
+  // row, the month grid); on the time grid, a timed event of one day.
+  const changeable = (item) => isFunction(onEventChange)
     && !item.event.busy
-    && fitsOneDay(item)
     && (isBoolean(item.event.editable) ? item.event.editable : !!editable);
+  const movable = (item) => changeable(item) && fitsOneDay(item);
 
-  const anyMovable = items.some(movable);
-  const { attachGrid, dragPreview, startDrag, dragByKey, preventDragMenu, isDropClick } = useEventDrag({
+  const anyMovable = items.some(changeable);
+  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, preventDragMenu, isDropClick } = useEventDrag({
     enabled: anyMovable,
-    grid,
+    grid: dragGrid,
     days,
     events,
     onChange: (item, { start, end }, e) => onEventChange({ event: item.event, start, end }, e),
   });
   const moveHintId = `${id}-move-hint`;
+  const moveDayHintId = `${id}-move-day-hint`;
 
   const colorOf = (calendarId) => calendarList.find((calendar) => calendar.id === calendarId)?.color ?? DEFAULT_COLOR;
 
@@ -262,13 +269,32 @@ export const EventCalendar = (props) => {
   const renderLateDot = (state) => state === "late" &&
     <span aria-hidden="true" data-late-dot="true" className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-error" />;
 
+  // The handlers of a draggable event, its own (p) called after them; byDay
+  // in a day cell (the keys move it by days and weeks)
+  const dragProps = (item, p, byDay) => ({
+    "aria-describedby": byDay ? moveDayHintId : moveHintId,
+    "data-dragging": dragPreview?.item.event.id === item.event.id ? "true" : undefined,
+    onPointerDown: e => {
+      startDrag(item, e);
+      applyFunctionIfNotNil(p.onPointerDown, e);
+    },
+    onKeyDown: e => {
+      dragByKey(item, e);
+      applyFunctionIfNotNil(p.onKeyDown, e);
+    },
+    onContextMenu: e => {
+      preventDragMenu(e);
+      applyFunctionIfNotNil(p.onContextMenu, e);
+    },
+  });
+
   const renderEvent = (item, placement) => {
     const { event, start, end, allDay } = item;
     const busy = !!event.busy;
     const state = stateOf(event);
     const clickable = !busy && isFunction(onEventClick);
-    // Only on the time grid: the all-day row never drags
-    const canMove = !!placement && movable(item);
+    // On the time grid, by minutes; in the all-day row, by whole days
+    const canMove = placement ? movable(item) : changeable(item);
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
     const Tag = clickable || canMove ? "button" : "div";
@@ -288,22 +314,7 @@ export const EventCalendar = (props) => {
         "data-all-day": allDay ? "true" : "false",
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
-        ...(canMove && {
-          "aria-describedby": moveHintId,
-          "data-dragging": dragging ? "true" : undefined,
-          onPointerDown: e => {
-            startDrag(item, e);
-            applyFunctionIfNotNil(p.onPointerDown, e);
-          },
-          onKeyDown: e => {
-            dragByKey(item, e);
-            applyFunctionIfNotNil(p.onKeyDown, e);
-          },
-          onContextMenu: e => {
-            preventDragMenu(e);
-            applyFunctionIfNotNil(p.onContextMenu, e);
-          },
-        }),
+        ...(canMove && dragProps(item, p, !placement)),
         onClick: e => {
           if (canMove && isDropClick(e)) {
             return;
@@ -330,7 +341,7 @@ export const EventCalendar = (props) => {
         {renderLateDot(state)}
         {/* The bottom edge: pulled, it moves the end. Taller under a finger,
             never more than 40% of a short event, which must stay movable. */}
-        {canMove &&
+        {canMove && placement &&
           <span { ...mergeProps("resizeHandle", p => ({
             ...p,
             "aria-hidden": "true",
@@ -348,8 +359,8 @@ export const EventCalendar = (props) => {
   // it would land on. The event itself stays in place, faded, until the
   // app changes it.
   const renderDragPreview = (day) => {
-    const { item, mode, range } = dragPreview ?? {};
-    const [placed] = range && isSameDay(range.start, day) ? layoutDayEvents([{ ...item, ...range }], day, grid) : [];
+    const { item, mode, kind, range } = dragPreview ?? {};
+    const [placed] = kind === "time" && range && isSameDay(range.start, day) ? layoutDayEvents([{ ...item, ...range }], day, grid) : [];
     if (!placed) {
       return null;
     }
@@ -366,6 +377,31 @@ export const EventCalendar = (props) => {
       }))}>
         <span className="truncate font-app-semibold">{item.event.title}</span>
         <span className="truncate">{`${format(range.start, TIME)} - ${format(range.end, TIME)}`}</span>
+      </div>
+    );
+  };
+
+  // Where an event dragged by days would land: a line in each day cell it
+  // would cover, with its hours when it has some. The event itself stays in
+  // place, faded, until the app changes it.
+  const renderDayPreview = (day) => {
+    const { item, kind, range } = dragPreview ?? {};
+    if (kind !== "day" || !range || !(range.start < addDays(day, 1) && range.end > day)) {
+      return null;
+    }
+
+    const color = colorOf(item.event.calendarId);
+    return (
+      <div { ...mergeProps("dragPreview", p => ({
+        ...p,
+        "aria-hidden": "true",
+        "data-drag-preview": "move",
+        style: { backgroundColor: tint(color), borderColor: color },
+        className: `relative z-10 flex min-w-0 shrink-0 items-center gap-app-xxs overflow-hidden rounded-app-md border border-l-4
+          px-app-xxs py-px text-left text-app-xs leading-tight text-strong-text shadow-lg`,
+      }))}>
+        {!item.allDay && isSameDay(range.start, day) && <span className="shrink-0">{format(range.start, TIME)}</span>}
+        <span className="truncate font-app-semibold">{item.event.title}</span>
       </div>
     );
   };
@@ -393,15 +429,18 @@ export const EventCalendar = (props) => {
     const busy = !!event.busy;
     const state = stateOf(event);
     const clickable = !busy && isFunction(onEventClick);
+    // By whole days, its hours kept
+    const canMove = changeable(item);
+    const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
-    const Tag = clickable ? "button" : "div";
+    const Tag = clickable || canMove ? "button" : "div";
     // An event begun the day before (a night shift) has no start time here
     const time = allDay || !isSameDay(start, day) ? null : format(start, TIME);
 
     return (
       <Tag key={event.id} { ...mergeProps("event", p => ({
         ...p,
-        type: clickable ? "button" : undefined,
+        type: clickable || canMove ? "button" : undefined,
         title: isString(event.title) ? event.title : undefined,
         "data-event-id": event.id,
         "data-calendar-id": event.calendarId,
@@ -409,7 +448,11 @@ export const EventCalendar = (props) => {
         "data-all-day": allDay ? "true" : "false",
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
+        ...(canMove && dragProps(item, p, true)),
         onClick: e => {
+          if (canMove && isDropClick(e)) {
+            return;
+          }
           if (clickable) {
             onEventClick(event, e);
           }
@@ -420,8 +463,8 @@ export const EventCalendar = (props) => {
           text-left text-app-xs leading-tight
           ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
           ${allDay ? "border-l-4" : ""} ${allDay && busy ? "border-soft-text bg-strong-bg" : ""}
-          ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : "cursor-default"}
-          ${state === "done" ? "opacity-60" : ""}`,
+          ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
+          ${canMove ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
       }))}>
         {!allDay &&
           <span
@@ -455,6 +498,7 @@ export const EventCalendar = (props) => {
       <div key={day.getTime()} { ...mergeProps("monthDay", p => ({
         ...p,
         "data-date": ISOFormat(day, "date"),
+        "data-day-cell": "true",
         "data-outside-month": outside ? "true" : "false",
         "aria-current": isToday ? "date" : undefined,
         className: `@container relative flex min-w-0 flex-col gap-px overflow-hidden border-l border-border p-app-xxs first:border-l-0
@@ -475,6 +519,7 @@ export const EventCalendar = (props) => {
           {day.getDate()}
         </span>
         {shown.map(item => renderMonthEvent(item, day))}
+        {renderDayPreview(day)}
         {more > 0 &&
           <MoreTag { ...mergeProps("more", p => ({
             ...p,
@@ -499,7 +544,7 @@ export const EventCalendar = (props) => {
   };
 
   const renderMonth = () => (
-    <div className="flex min-h-full flex-col">
+    <div ref={attachDays} className="flex min-h-full flex-col">
       <div { ...mergeProps("monthHeader", p => ({
         ...p,
         className: "sticky top-0 z-20 grid grid-cols-7 border-b border-border bg-soft-bg",
@@ -794,7 +839,7 @@ export const EventCalendar = (props) => {
               })}
             </div>
 
-            <div className="flex">
+            <div ref={attachDays} className="flex">
               <div className={`${GUTTER_CLASS_NAME} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text`}>
                 {mergedLabels.allDay}
               </div>
@@ -802,6 +847,7 @@ export const EventCalendar = (props) => {
                 <div key={day.getTime()} { ...mergeProps("allDayCell", p => ({
                   ...p,
                   "data-date": ISOFormat(day, "date"),
+                  "data-day-cell": "true",
                   className: "relative flex min-h-8 min-w-0 flex-1 flex-col gap-app-xxs border-l border-border p-app-xxs",
                 }))}>
                   {slotClickable &&
@@ -813,6 +859,7 @@ export const EventCalendar = (props) => {
                     />
                   }
                   {allDayEventsOf(items, day).map(item => renderEvent(item))}
+                  {renderDayPreview(day)}
                 </div>
               )}
             </div>
@@ -886,8 +933,12 @@ export const EventCalendar = (props) => {
             )}
           </div>
 
-          {/* Read by a screen reader on a draggable event (aria-describedby) */}
-          {anyMovable && <span id={moveHintId} hidden>{mergedLabels.moveHint}</span>}
+        </>}
+
+        {/* Read by a screen reader on a draggable event (aria-describedby) */}
+        {anyMovable && <>
+          <span id={moveHintId} hidden>{mergedLabels.moveHint}</span>
+          <span id={moveDayHintId} hidden>{mergedLabels.moveDayHint}</span>
         </>}
       </div>
     </div>

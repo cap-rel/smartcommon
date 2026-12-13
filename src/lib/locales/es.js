@@ -597,6 +597,7 @@ export const es = {
         late: "Con retraso",
         noEvents: "Sin eventos",
         moveHint: "Flechas: mover un paso o un día. Mayús + flecha arriba o abajo: cambiar el final.",
+        moveDayHint: "Flecha izquierda o derecha: mover un día. Flecha arriba o abajo: una semana.",
     },
     LogoutConfirm: {
         title: "Cambios no enviados",

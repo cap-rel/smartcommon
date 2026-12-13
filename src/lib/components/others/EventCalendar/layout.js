@@ -254,3 +254,21 @@ export const dragRange = (item, { mode, day, deltaMinutes }, { firstMinute, last
   const start = Math.max(Math.min(snap(from + deltaMinutes), lastMinute - length), firstMinute);
   return { start: atMinute(day, start), end: atMinute(day, start + length) };
 };
+
+/**
+ * Whole days from one day to another (negative backwards), counted on the
+ * calendar: a DST change between them is still one day.
+ */
+export const daysBetween = (from, to) => Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86400000);
+
+/**
+ * Start and end of an event dragged by whole days (an all-day event, a line
+ * of the month grid): the same hours on the wall clock, the same length in
+ * days, all day or not as it was. Through the calendar fields: across a DST
+ * change, a 09:00 appointment stays at 09:00.
+ */
+export const dayDragRange = (item, days) => {
+  const shift = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days,
+    date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+  return { start: shift(item.start), end: shift(item.end) };
+};

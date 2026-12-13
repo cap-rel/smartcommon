@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { addDays, dragRange, isSameDay, startOfDay, toDate } from "./layout";
+import { addDays, dayDragRange, daysBetween, dragRange, isSameDay, startOfDay, toDate } from "./layout";
 
-// Drag of the events of EventCalendar's time grid: move an event, or stretch
-// it by its bottom edge, with a mouse, a finger or the keyboard.
+// Drag of the events of EventCalendar: on the time grid, move an event, or
+// stretch it by its bottom edge; in a day cell (the all-day row, a day of the
+// month grid), move it by whole days, its hours kept. With a mouse, a finger
+// or the keyboard.
 //
 // The calendar stays controlled: a gesture never changes the events. It shows
 // where the event would land (the preview), then hands the new start and end
@@ -39,6 +41,19 @@ const KEYS = {
   ArrowRight: { days: 1 },
 };
 
+// Keyboard in a day cell: left / right by one day, up / down by one week (a
+// row of the month grid).
+const DAY_KEYS = {
+  ArrowUp: { days: -7 },
+  ArrowDown: { days: 7 },
+  ArrowLeft: { days: -1 },
+  ArrowRight: { days: 1 },
+};
+
+// A cell of a whole day (all-day row, day of the month grid): the events in
+// it move by days. Its data-date is the day.
+const DAY_CELL = "[data-day-cell]";
+
 // Window listeners of a gesture, `true` in the capture phase: Escape must
 // reach the drag before a dialog around the calendar closes on it, and a
 // scrolled grid must move the preview under a pointer that stays still.
@@ -49,13 +64,14 @@ const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.
 /**
  * @param {object}   options
  * @param {boolean}  options.enabled  some event can be dragged
- * @param {object}   options.grid     { firstMinute, lastMinute, step } of the time grid
+ * @param {object}   options.grid     { firstMinute, lastMinute, step } of the time grid, step being the snap of a drag
  * @param {Date[]}   options.days     shown days: the keyboard does not move an event out of them
  * @param {Array}    options.events   events prop, to know when the app has answered a change
  * @param {Function} options.onChange (item, { start, end }, domEvent) at the end of a gesture that changed something
  */
 export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
-  // { item, mode, range } during a drag; range is null out of the grid
+  // { item, mode, kind, range } during a drag (kind: "time" on the grid,
+  // "day" in a day cell); range is null out of the grid or of the cells
   const [preview, setPreview] = useState(null);
   const gesture = useRef(null);
   const gridRef = useRef(null);
@@ -67,6 +83,15 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     latest.current = { grid, days, events, onChange };
   });
 
+  // Once a drag has started, a finger no longer scrolls what it moves on: a
+  // native listener, set before the touch begins (cf the top of this file). Reads the
+  // gesture through its ref: the same function serves every render.
+  const stopScroll = (e) => {
+    if (gesture.current?.active && e.cancelable) {
+      e.preventDefault();
+    }
+  };
+
   // Ref of the time grid, whose children with data-date are the day columns.
   const attachGrid = useCallback((element) => {
     gridRef.current = element;
@@ -74,11 +99,6 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
       return undefined;
     }
 
-    const stopScroll = (e) => {
-      if (gesture.current?.active && e.cancelable) {
-        e.preventDefault();
-      }
-    };
     element.addEventListener("touchmove", stopScroll, { passive: false });
     return () => {
       element.removeEventListener("touchmove", stopScroll);
@@ -86,11 +106,29 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     };
   }, [enabled]);
 
+  // Ref of what holds day cells (the all-day row, the month grid): it stops
+  // the scroll of a finger that drags, as the grid does. One callback for
+  // several elements: each gets its own cleanup.
+  const attachDays = useCallback((element) => {
+    if (!element || !enabled) {
+      return undefined;
+    }
+    element.addEventListener("touchmove", stopScroll, { passive: false });
+    return () => element.removeEventListener("touchmove", stopScroll);
+  }, [enabled]);
+
   // Hit test, not rectangles: the sticky header of the days covers the top
   // of the columns once the grid is scrolled, and it is not the grid.
   const columnAt = (x, y) => {
     const column = document.elementFromPoint?.(x, y)?.closest("[data-date]");
     return column && column.parentElement === gridRef.current ? column : null;
+  };
+
+  // The day cell under a point, of the same calendar as the one the drag
+  // started in (two calendars on a page do not trade events)
+  const dayCellAt = (root, x, y) => {
+    const cell = document.elementFromPoint?.(x, y)?.closest(DAY_CELL);
+    return cell && root?.contains(cell) ? cell : null;
   };
 
   const minuteAt = (column, y) => {
@@ -103,7 +141,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     // The app moves the event: React remounts it in another column (or
     // reorders it in its own), and the focus it had falls to the body.
     if (element === document.activeElement) {
-      refocus.current = { id: item.event.id, events: latest.current.events };
+      refocus.current = { id: item.event.id, events: latest.current.events, root: element.closest("[data-component='EventCalendar']") };
     }
     latest.current.onChange(item, range, domEvent);
   };
@@ -119,10 +157,26 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     setPreview(null);
   };
 
+  // Where the dragged event lands under a point: on the time grid, the
+  // column and the minute; in a day cell, the day, its hours kept
+  const rangeAt = (g, x, y) => {
+    if (g.kind === "day") {
+      const cell = dayCellAt(g.root, x, y);
+      return cell && dayDragRange(g.item, daysBetween(g.day, toDate(cell.getAttribute("data-date"))));
+    }
+    const target = columnAt(x, y);
+    return target && dragRange(g.item, {
+      mode: g.mode,
+      day: toDate(target.getAttribute("data-date")),
+      deltaMinutes: minuteAt(target, y) - g.minute,
+    }, latest.current.grid);
+  };
+
   const startDrag = (item, e) => {
     dropClickUntil.current = 0;
-    const column = e.currentTarget.closest("[data-date]");
-    if (gesture.current || e.button !== 0 || !column) {
+    const cell = e.currentTarget.closest(DAY_CELL);
+    const column = cell ? null : e.currentTarget.closest("[data-date]");
+    if (gesture.current || e.button !== 0 || (!cell && !column)) {
       return;
     }
 
@@ -130,13 +184,18 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
       item,
       pointerId: e.pointerId,
       mouse: e.pointerType === "mouse",
-      mode: e.target.closest?.("[data-resize-handle]") ? "resize" : "move",
+      kind: cell ? "day" : "time",
+      mode: !cell && e.target.closest?.("[data-resize-handle]") ? "resize" : "move",
       element: e.currentTarget,
+      root: e.currentTarget.closest("[data-component='EventCalendar']"),
       originX: e.clientX,
       originY: e.clientY,
       x: e.clientX,
       y: e.clientY,
-      minute: minuteAt(column, e.clientY),
+      // The day grabbed: an event over several days moves by the days the
+      // pointer goes, whichever of them it was taken by
+      day: cell ? toDate(cell.getAttribute("data-date")) : null,
+      minute: column ? minuteAt(column, e.clientY) : 0,
       active: false,
       canceled: false,
       range: null,
@@ -145,16 +204,11 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     const follow = (x, y, force = false) => {
       g.x = x;
       g.y = y;
-      const target = g.canceled ? null : columnAt(x, y);
-      const range = target && dragRange(g.item, {
-        mode: g.mode,
-        day: toDate(target.getAttribute("data-date")),
-        deltaMinutes: minuteAt(target, y) - g.minute,
-      }, latest.current.grid);
-      // A render per slot crossed, not per pixel
+      const range = g.canceled ? null : rangeAt(g, x, y);
+      // A render per slot or day crossed, not per pixel
       if (force || !sameRange(range, g.range)) {
         g.range = range;
-        setPreview(g.canceled ? null : { item: g.item, mode: g.mode, range });
+        setPreview(g.canceled ? null : { item: g.item, mode: g.mode, kind: g.kind, range });
       }
     };
 
@@ -234,7 +288,8 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
   };
 
   const dragByKey = (item, e) => {
-    const key = KEYS[e.key];
+    const byDay = !!e.currentTarget.closest(DAY_CELL);
+    const key = (byDay ? DAY_KEYS : KEYS)[e.key];
     if (!key || e.altKey || e.ctrlKey || e.metaKey || gesture.current) {
       return;
     }
@@ -245,7 +300,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     }
 
     e.preventDefault();
-    const range = dragRange(item, {
+    const range = byDay ? dayDragRange(item, key.days) : dragRange(item, {
       mode: e.shiftKey && !key.days ? "resize" : "move",
       day,
       deltaMinutes: (key.steps ?? 0) * latest.current.grid.step,
@@ -277,7 +332,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     if (active && active !== document.body) {
       return;
     }
-    [...(gridRef.current?.querySelectorAll("[data-event-id]") ?? [])]
+    [...(pending.root?.querySelectorAll("[data-event-id]") ?? [])]
       .find((element) => element.getAttribute("data-event-id") === String(pending.id))
       ?.focus();
   });
@@ -287,5 +342,5 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
 
   // Separate values, not one object: given to `ref`, attachGrid would make
   // a linter take the whole object for a ref.
-  return { attachGrid, dragPreview: preview, startDrag, dragByKey, preventDragMenu, isDropClick };
+  return { attachGrid, attachDays, dragPreview: preview, startDrag, dragByKey, preventDragMenu, isDropClick };
 };

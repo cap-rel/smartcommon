@@ -596,6 +596,7 @@ export const nl = {
         late: "Te laat",
         noEvents: "Geen afspraken",
         moveHint: "Pijltjestoetsen: één stap of één dag verplaatsen. Shift + pijl omhoog of omlaag: einde wijzigen.",
+        moveDayHint: "Pijl links of rechts: één dag verplaatsen. Pijl omhoog of omlaag: één week.",
     },
     LogoutConfirm: {
         title: "Niet verzonden wijzigingen",
