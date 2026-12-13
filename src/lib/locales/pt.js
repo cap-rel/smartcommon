@@ -594,6 +594,8 @@ export const pt = {
         calendars: "Calendários",
         busy: "Ocupado",
         more: "mais {count}",
+        done: "Concluído",
+        late: "Atrasado",
         moveHint: "Setas: mover um passo ou um dia. Shift + seta para cima ou para baixo: alterar o fim.",
     },
     LogoutConfirm: {

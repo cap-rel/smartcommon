@@ -94,6 +94,55 @@ describe("EventCalendar - grid", () => {
   });
 });
 
+describe("EventCalendar - state and subtitle", () => {
+  const stated = [
+    { id: "past", calendarId: "alice", title: "Past visit", done: true, late: true, subtitle: "Alpha", start: "2026-12-09T09:00", end: "2026-12-09T10:00" },
+    { id: "late", calendarId: "alice", title: "Late visit", late: true, start: "2026-12-09T11:00", end: "2026-12-09T12:00" },
+    { id: "plain", calendarId: "bob", title: "Next visit", subtitle: "Beta · Lyon", start: "2026-12-09T14:00", end: "2026-12-09T15:00" },
+    { id: "taken", calendarId: "bob", title: "Taken", busy: true, done: true, late: true, subtitle: "Hidden", start: "2026-12-10T09:00", end: "2026-12-10T10:00" },
+  ];
+
+  it("fades a done event, strikes its title through and tells it, never late as well", () => {
+    const { container } = renderCalendar({ events: stated });
+    const past = eventEl(container, "past");
+    expect(past.getAttribute("data-state")).toBe("done");
+    expect(past.className).toContain("opacity-60");
+    expect(past.querySelector(".line-through").textContent).toBe("Past visit, Done");
+    expect(past.querySelector("[data-late-dot]")).toBeNull();
+  });
+
+  it("puts a red dot in the corner of a late event and tells it", () => {
+    const { container } = renderCalendar({ events: stated });
+    const late = eventEl(container, "late");
+    expect(late.getAttribute("data-state")).toBe("late");
+    expect(late.querySelector("[data-late-dot]").className).toContain("bg-error");
+    expect(late.querySelector(".sr-only").textContent).toBe(", Late");
+    expect(late.className).not.toContain("opacity-60");
+  });
+
+  it("writes the subtitle under the hours", () => {
+    const { container } = renderCalendar({ events: stated });
+    const plain = eventEl(container, "plain");
+    expect(plain.getAttribute("data-state")).toBeNull();
+    expect([...plain.children].map(el => el.textContent).slice(0, 3)).toEqual(["Next visit", "2:00 PM - 3:00 PM", "Beta · Lyon"]);
+    expect(plain.querySelector(".sr-only")).toBeNull();
+  });
+
+  it("gives a busy block neither state nor subtitle", () => {
+    const { container } = renderCalendar({ events: stated });
+    const taken = eventEl(container, "taken");
+    expect(taken.getAttribute("data-state")).toBeNull();
+    expect(taken.textContent).not.toContain("Hidden");
+    expect(taken.querySelector("[data-late-dot]")).toBeNull();
+  });
+
+  it("tells the state with the labels given", () => {
+    const { container } = renderCalendar({ events: stated, labels: { done: "Réalisé", late: "En retard" } });
+    expect(eventEl(container, "past").querySelector(".sr-only").textContent).toBe(", Réalisé");
+    expect(eventEl(container, "late").querySelector(".sr-only").textContent).toBe(", En retard");
+  });
+});
+
 describe("EventCalendar - calendars", () => {
   it("hides the events of an unchecked calendar", () => {
     const onHiddenCalendarIdsChange = vi.fn();

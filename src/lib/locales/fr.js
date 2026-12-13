@@ -587,6 +587,8 @@ export const fr = {
         calendars: "Agendas",
         busy: "Occupé",
         more: "{count} de plus",
+        done: "Réalisé",
+        late: "En retard",
         moveHint: "Flèches : déplacer d'un pas ou d'un jour. Maj + flèche haut ou bas : changer la fin.",
     },
     LogoutConfirm: {

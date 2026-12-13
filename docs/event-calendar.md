@@ -62,6 +62,9 @@ restent visibles.
     allDay: false,
     busy: false,
     editable: true,             // facultatif : voir « Déplacer et allonger »
+    subtitle: "Alpha · Lyon",   // facultatif : seconde ligne du bloc
+    done: false,                // facultatif : voir « Réalisé, en retard »
+    late: false,
 }
 ```
 
@@ -104,6 +107,25 @@ pastille par jour couvert. Toucher la rangée hors pastille appelle
 `onEventClick`, et un toucher sur lui n'appelle pas non plus
 `onSlotClick`. Son titre est celui que donne l'application (par exemple le
 titre pour soi, « Occupé » pour un collègue) ; sans titre, `labels.busy`.
+
+### Seconde ligne
+
+`subtitle` s'écrit sous les heures d'un bloc de la grille horaire (le
+client, le lieu…), coupée si le bloc est court. La vue mois ne la montre
+pas : une ligne par événement. Un « occupé » ne l'a jamais.
+
+### Réalisé, en retard
+
+Comme dans l'agenda de DoliCal, dans toutes les vues :
+
+- `done: true` : bloc ou ligne estompés, titre barré ;
+- `late: true` : point rouge (`bg-error`) dans le coin. C'est
+  l'application qui dit ce qui est en retard (fini, pas réalisé…) :
+  le calendrier ne lit pas l'heure.
+
+`done` l'emporte sur `late` ; un « occupé » n'a ni l'un ni l'autre.
+L'état est dit aux lecteurs d'écran après le titre (`labels.done`,
+`labels.late`) et porté par `data-state` (`done` ou `late`).
 
 ## Vue mois
 
@@ -291,6 +313,8 @@ mise à jour chaque minute.
 | `calendars` | `Calendars` (nom du groupe de cases) |
 | `busy` | `Busy` (titre d'un « occupé » sans titre) |
 | `more` | `{count} more` (nom accessible de « +N », `{count}` remplacé par N) |
+| `done` | `Done` (dit après le titre d'un événement réalisé) |
+| `late` | `Late` (dit après le titre d'un événement en retard) |
 | `moveHint` | `Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.` (description d'un événement déplaçable) |
 
 Traductions : `locales.<lang>.EventCalendar` (fr, de, es, it, pl, nl, pt).
@@ -315,7 +339,7 @@ Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
 | `gutterProps` | colonne des heures |
 | `dayColumnProps` | colonne d'un jour |
 | `slotProps` | plage de la grille |
-| `eventProps` | événement, dans toutes les vues (`data-busy`, `data-all-day`, `data-calendar-id`, `data-dragging` pendant un glisser) |
+| `eventProps` | événement, dans toutes les vues (`data-busy`, `data-all-day`, `data-calendar-id`, `data-state`, `data-dragging` pendant un glisser) |
 | `resizeHandleProps` | bord bas d'un événement déplaçable (`data-resize-handle`) |
 | `dragPreviewProps` | aperçu pendant un glisser (`data-drag-preview` : `move` ou `resize`) |
 | `nowLineProps` | ligne de l'heure actuelle |

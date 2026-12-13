@@ -21,6 +21,12 @@ export const eventShape = PropTypes.shape({
   allDay: PropTypes.bool,
   /** Grey, read-only block: the time is taken, the title is the one given (labels.busy when none) */
   busy: PropTypes.bool,
+  /** Second line under the hours of a block of the time grid (the customer, the place): cut when the block is short */
+  subtitle: PropTypes.node,
+  /** Done: faded, its title struck through, in every view; told to screen readers (labels.done) */
+  done: PropTypes.bool,
+  /** Late (over and not done): a red dot in the corner of its block; told to screen readers (labels.late) */
+  late: PropTypes.bool,
   /** Can be dragged on the time grid; overrides the calendar's `editable` either way */
   editable: PropTypes.bool,
 });
@@ -96,6 +102,9 @@ export const propTypes = {
     busy: PropTypes.string,
     /** Accessible name of "+N": "{count}" is replaced by N */
     more: PropTypes.string,
+    /** Told to screen readers after the title of a done event, and of a late one */
+    done: PropTypes.string,
+    late: PropTypes.string,
     /** Accessible description of a draggable event: its keyboard keys */
     moveHint: PropTypes.string,
   }),
@@ -157,5 +166,7 @@ export const DEFAULT_LABELS = {
   calendars: "Calendars",
   busy: "Busy",
   more: "{count} more",
+  done: "Done",
+  late: "Late",
   moveHint: "Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.",
 };

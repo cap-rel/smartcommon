@@ -592,6 +592,8 @@ export const de = {
         calendars: "Kalender",
         busy: "Beschäftigt",
         more: "{count} weitere",
+        done: "Erledigt",
+        late: "Überfällig",
         moveHint: "Pfeiltasten: um einen Schritt oder einen Tag verschieben. Umschalt + Pfeil nach oben oder unten: Ende ändern.",
     },
     LogoutConfirm: {
