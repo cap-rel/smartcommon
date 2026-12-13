@@ -93,6 +93,20 @@ describe("EventCalendar - titles over several lines in the month", () => {
     expect(container.querySelector('[data-event-id="visit"] .text-medium-text')).toBeNull();
   });
 
+  it("draws a wrapped event as a tinted label edged with its colour, without its dot", () => {
+    const { container: oneLine } = renderCalendar({ defaultView: "month" });
+    const dotted = oneLine.querySelector('[data-event-id="visit"]');
+    expect(dotted.querySelector('span.rounded-full[aria-hidden="true"]')).not.toBeNull();
+    expect(dotted.style.borderColor).toBe("");
+
+    const { container } = renderCalendar({ defaultView: "month", monthEventLines: 3 });
+    const visit = container.querySelector('[data-event-id="visit"]');
+    expect(visit.querySelector('span.rounded-full[aria-hidden="true"]')).toBeNull();
+    expect(visit.className).toContain("border-l-2");
+    // Its tint (color-mix) is left out by jsdom: the colour of its edge says it
+    expect(visit.style.borderColor).toBe("var(--color-secondary)");
+  });
+
   it("wraps an all-day title too, and keeps the count between one and six", () => {
     const { container } = renderCalendar({ defaultView: "month", monthEventLines: 2 });
     expect(titleOf(container, "leave").className).toContain("line-clamp-2");

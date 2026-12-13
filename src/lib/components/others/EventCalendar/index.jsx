@@ -465,6 +465,9 @@ export const EventCalendar = (props) => {
   // One line of a month day: a bar for an all-day event, a dot of its
   // calendar colour and the start time for a timed one. A busy line stays
   // grey and lets the touch through to its day, where it shows read-only.
+  // Titles on several lines (monthEventLines): each event a tinted label
+  // edged with its colour, in a smaller text, the whole width of the day
+  // for its title (a dot would leave a narrow day a few letters per line).
   const renderMonthEvent = (item, day) => {
     const { event, start, allDay } = item;
     const busy = !!event.busy;
@@ -500,26 +503,26 @@ export const EventCalendar = (props) => {
           }
           applyFunctionIfNotNil(p.onClick, e);
         },
-        style: allDay && !busy ? { backgroundColor: tint(color), borderColor: color } : undefined,
-        className: `relative flex min-w-0 shrink-0 items-center gap-app-xxs overflow-hidden rounded-app-md px-app-xxs py-px
-          text-left text-app-xs leading-tight
+        style: (allDay || wrapsTitle) && !busy ? { backgroundColor: tint(color), borderColor: color } : undefined,
+        className: `relative flex min-w-0 shrink-0 gap-app-xxs overflow-hidden rounded-app-md px-app-xxs py-px
+          text-left text-app-xs leading-tight ${wrapsTitle ? "items-start" : "items-center"}
           ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
-          ${allDay ? "border-l-4" : ""} ${allDay && busy ? "border-soft-text bg-strong-bg" : ""}
+          ${allDay ? "border-l-4" : (wrapsTitle ? "border-l-2" : "")} ${(allDay || wrapsTitle) && busy ? "border-soft-text bg-strong-bg" : ""}
           ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
           ${canMove ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
       }))}>
-        {!allDay &&
+        {!allDay && !wrapsTitle &&
           <span
             aria-hidden="true"
             style={{ backgroundColor: busy ? "var(--color-soft-text)" : color }}
-            className={`size-2 shrink-0 rounded-full ${wrapsTitle ? "self-start mt-[0.2em]" : ""}`}
+            className="size-2 shrink-0 rounded-full"
           />
         }
         {/* A day narrower than 8rem (a phone, a tablet in portrait) keeps the
             title: the time alone would fill the line. */}
         {time && !wrapsTitle && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
         {time && wrapsTitle && <span className="sr-only">{`${time} `}</span>}
-        <span className={`${wrapsTitle ? `min-w-0 hyphens-auto [overflow-wrap:anywhere] ${TITLE_LINE_CLAMPS[titleLines]}` : "truncate"}
+        <span className={`${wrapsTitle ? `min-w-0 text-[0.85em] leading-[1.2] hyphens-auto [overflow-wrap:anywhere] ${TITLE_LINE_CLAMPS[titleLines]}` : "truncate"}
           ${allDay ? "font-app-semibold" : ""} ${state === "done" ? "line-through" : ""}`}>
           {event.title ?? (busy ? mergedLabels.busy : "")}
           {renderStateText(state)}

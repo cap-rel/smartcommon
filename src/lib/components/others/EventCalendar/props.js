@@ -74,7 +74,7 @@ export const propTypes = {
   hourHeight: PropTypes.number,
   /** Lines of events in a day of the month view; a busier day shows one less and "+N" */
   monthEventRows: PropTypes.number,
-  /** Lines of the title of an event in the month view: past one, it wraps (a phone) and its time leaves the line */
+  /** Lines of the title of an event in the month view: past one, it wraps (a phone), its time leaves the line and the event is a tinted label */
   monthEventLines: PropTypes.number,
   /** First day of the week: 0 Sunday, 1 Monday */
   weekStartsOn: PropTypes.number,

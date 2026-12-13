@@ -155,7 +155,9 @@ l'en-tête de la grille horaire.
 - `monthEventLines` (1 par défaut, 6 au plus) : au-delà d'une ligne, le titre d'un
   événement **va à la ligne**, jusqu'à ce nombre de lignes, coupé entre
   les mots (un mot trop long est coupé lui aussi), et l'heure quitte la
-  ligne (elle reste dite aux lecteurs d'écran). Pour un téléphone, dont
+  ligne (elle reste dite aux lecteurs d'écran). L'événement devient une
+  étiquette teintée bordée de sa couleur, en texte plus petit, sans la
+  pastille : le titre a toute la largeur du jour. Pour un téléphone, dont
   les jours sont trop étroits pour un titre sur une ligne :
   `monthEventLines={3}` avec `monthEventRows={2}`.
 - « Occupé » : ligne grise, en lecture seule, comme ailleurs. Un toucher
