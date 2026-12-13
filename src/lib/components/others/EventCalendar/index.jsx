@@ -43,7 +43,10 @@ const DAY_LABEL = { weekday: "long", day: "numeric", month: "long" };
 const LIST_WEEKDAY = { weekday: "long" };
 const LIST_MONTH = { month: "short", year: "numeric" };
 
-const GUTTER_CLASS_NAME = "w-14 shrink-0";
+// Column of the hours: as wide as its labels in the smallest text ("10:00",
+// the label of the all-day row) and no more, every pixel left goes to the
+// days on a phone. A longer all-day label breaks over two lines.
+const GUTTER_CLASS_NAME = "w-10 shrink-0";
 
 // Height of a month day: its number, then one line per event row. Keeps the
 // weeks of a month even, and scrolls the month rather than squash it on a
@@ -857,7 +860,10 @@ export const EventCalendar = (props) => {
             </div>
 
             <div ref={attachDays} className="flex">
-              <div className={`${GUTTER_CLASS_NAME} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text`}>
+              <div
+                lang={locale === "default" ? undefined : locale}
+                className={`${GUTTER_CLASS_NAME} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text hyphens-auto [overflow-wrap:anywhere]`}
+              >
                 {mergedLabels.allDay}
               </div>
               {days.map(day =>
