@@ -112,9 +112,11 @@ titre pour soi, « Occupé » pour un collègue) ; sans titre, `labels.busy`.
 
 ### Seconde ligne
 
-`subtitle` s'écrit sous les heures d'un bloc de la grille horaire (le
-client, le lieu…), coupée si le bloc est court. La vue mois ne la montre
-pas : une ligne par événement. Un « occupé » ne l'a jamais.
+`subtitle` s'écrit sous le titre d'un bloc de la grille horaire (le
+client, le lieu…), avant ses heures, que la grille donne déjà. Chaque
+ligne garde sa hauteur : un bloc court coupe celles qui n'y tiennent pas,
+sans les tasser l'une sur l'autre. La vue mois ne la montre pas : une ligne
+par événement. Un « occupé » ne l'a jamais.
 
 ### Réalisé, en retard
 
