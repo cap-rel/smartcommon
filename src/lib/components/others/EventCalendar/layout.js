@@ -70,14 +70,15 @@ export const isSameDay = (a, b) => a.getFullYear() === b.getFullYear()
 
 // Number of days each view lays on the time grid, and the step of the
 // previous / next buttons.
-export const VIEW_DAYS = { day: 1, threeDays: 3, week: 7 };
+export const VIEW_DAYS = { day: 1, threeDays: 3, week: 7, list: 14 };
 
 /**
  * Days shown by a view around an anchor date.
  *
  * `day` and `threeDays` start on the anchor (the "3 days" of a phone are
  * today and the next two, not a slice of the week); `week` starts on the
- * `weekStartsOn` day (0 = Sunday, 1 = Monday) of the anchor's week; `month`
+ * `weekStartsOn` day (0 = Sunday, 1 = Monday) of the anchor's week, and so
+ * does `list`, two weeks long (as the list of the agenda of DoliCal); `month`
  * is the whole weeks that hold the anchor's month (monthGridDays, the grid
  * PlainCalendar draws).
  */
@@ -89,7 +90,7 @@ export const getVisibleDays = (view, anchor, weekStartsOn = 1) => {
   const count = VIEW_DAYS[view] ?? VIEW_DAYS.week;
   let first = startOfDay(anchor);
 
-  if (count === VIEW_DAYS.week) {
+  if (view === "list" || count === VIEW_DAYS.week) {
     const offset = (first.getDay() - weekStartsOn + 7) % 7;
     first = addDays(first, -offset);
   }

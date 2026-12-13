@@ -1,7 +1,12 @@
 import PropTypes from "prop-types";
 
-// Views in the order of the view switch: the time grid ones, then the month.
-export const VIEWS = ["day", "threeDays", "week", "month"];
+// Views in the order of the view switch: the time grid ones, the month, then
+// the list.
+export const VIEWS = ["day", "threeDays", "week", "month", "list"];
+
+// Offered when the app gives no `views`: the list came later, an app that
+// wants it asks for it (its view switch would grow a button otherwise).
+export const DEFAULT_VIEWS = ["day", "threeDays", "week", "month"];
 
 const dateType = PropTypes.oneOfType([
   PropTypes.instanceOf(Date),
@@ -97,6 +102,7 @@ export const propTypes = {
     threeDays: PropTypes.string,
     week: PropTypes.string,
     month: PropTypes.string,
+    list: PropTypes.string,
     allDay: PropTypes.string,
     calendars: PropTypes.string,
     busy: PropTypes.string,
@@ -105,6 +111,8 @@ export const propTypes = {
     /** Told to screen readers after the title of a done event, and of a late one */
     done: PropTypes.string,
     late: PropTypes.string,
+    /** Written in the list view when none of its days has an event */
+    noEvents: PropTypes.string,
     /** Accessible description of a draggable event: its keyboard keys */
     moveHint: PropTypes.string,
   }),
@@ -135,6 +143,9 @@ export const propTypes = {
   weekProps: PropTypes.object,
   monthDayProps: PropTypes.object,
   moreProps: PropTypes.object,
+  listDayProps: PropTypes.object,
+  listDateProps: PropTypes.object,
+  emptyProps: PropTypes.object,
 };
 
 export const defaultProps = {
@@ -142,7 +153,7 @@ export const defaultProps = {
   events: [],
   calendars: [],
   defaultView: "week",
-  views: VIEWS,
+  views: DEFAULT_VIEWS,
   defaultHiddenCalendarIds: [],
   startHour: 7,
   endHour: 20,
@@ -162,11 +173,13 @@ export const DEFAULT_LABELS = {
   threeDays: "3 days",
   week: "Week",
   month: "Month",
+  list: "List",
   allDay: "All day",
   calendars: "Calendars",
   busy: "Busy",
   more: "{count} more",
   done: "Done",
   late: "Late",
+  noEvents: "No events",
   moveHint: "Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.",
 };

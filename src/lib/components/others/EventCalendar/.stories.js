@@ -10,6 +10,7 @@ const elements = [
   "dayHeaderProps", "allDayCellProps", "gutterProps", "dayColumnProps", "slotProps", "eventProps",
   "resizeHandleProps", "dragPreviewProps", "nowLineProps",
   "monthHeaderProps", "weekdayProps", "weekProps", "monthDayProps", "moreProps",
+  "listDayProps", "listDateProps", "emptyProps",
 ];
 
 export default {
@@ -31,8 +32,8 @@ export default {
     },
     events: { table: { category: "Main" } },
     calendars: { table: { category: "Main" } },
-    view: { control: "select", options: ["day", "threeDays", "week", "month"], table: { category: "Main" } },
-    defaultView: { control: "select", options: ["day", "threeDays", "week", "month"], table: { category: "Main" } },
+    view: { control: "select", options: ["day", "threeDays", "week", "month", "list"], table: { category: "Main" } },
+    defaultView: { control: "select", options: ["day", "threeDays", "week", "month", "list"], table: { category: "Main" } },
     views: { table: { category: "Main" } },
     date: { control: false, table: { category: "Main" } },
     defaultDate: { control: false, table: { category: "Main" } },

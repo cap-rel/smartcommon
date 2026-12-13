@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
+import { FaChevronLeft, FaChevronRight, FaRegCalendar } from "react-icons/fa6";
 import { chunk, isBoolean, isFunction, isNil, isString } from "lodash";
 
 import { applyFunctionIfNotNil, datetimeFormat, ISOFormat } from "lib/utils";
 import { useVariantMerger } from "lib/hooks";
 import { Button } from "lib/components";
 
-import { propTypes, defaultProps, DEFAULT_LABELS, VIEWS } from "./props";
+import { propTypes, defaultProps, DEFAULT_LABELS, DEFAULT_VIEWS, VIEWS } from "./props";
 import {
   VIEW_DAYS,
   addDays,
@@ -40,6 +40,8 @@ const DAY_TITLE = { weekday: "short", day: "numeric", month: "long", year: "nume
 const MONTH_TITLE = { month: "long", year: "numeric" };
 const SLOT_LABEL = { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" };
 const DAY_LABEL = { weekday: "long", day: "numeric", month: "long" };
+const LIST_WEEKDAY = { weekday: "long" };
+const LIST_MONTH = { month: "short", year: "numeric" };
 
 const GUTTER_CLASS_NAME = "w-14 shrink-0";
 
@@ -56,7 +58,8 @@ const today = () => startOfDay(new Date());
 
 /**
  * Time grid of events, Google Calendar style: day, 3 days or week, one colour
- * per calendar, a checkable list of calendars, read-only "busy" blocks.
+ * per calendar, a checkable list of calendars, read-only "busy" blocks; a
+ * month grid, and a list of two weeks (as the agenda of DoliCal).
  *
  * Display only: the events come in through props, and every touch is handed
  * back through a callback (onEventClick, onSlotClick, onRangeChange to load
@@ -72,7 +75,7 @@ export const EventCalendar = (props) => {
     calendars = [],
     view: viewProp,
     defaultView = "week",
-    views = VIEWS,
+    views = DEFAULT_VIEWS,
     date: dateProp,
     defaultDate,
     hiddenCalendarIds: hiddenProp,
@@ -178,7 +181,7 @@ export const EventCalendar = (props) => {
   const title = titles[view] ?? (firstMonth === lastMonth ? firstMonth : `${firstMonth} - ${lastMonth}`);
 
   // Previous / next: by calendar month in the month view, by the number of
-  // days shown in the others.
+  // days shown in the others (two weeks in the list).
   const stepDate = (direction) => (view === "month"
     ? addMonths(anchor, direction)
     : addDays(anchor, direction * VIEW_DAYS[view]));
@@ -523,6 +526,139 @@ export const EventCalendar = (props) => {
     </div>
   );
 
+  // When a line of the list is: its hours on its only day, else where it
+  // starts or ends, all day in between. `end` is exclusive: an event that
+  // ends at midnight ends on its own day.
+  const listTimeOf = ({ start, end, allDay }, day) => {
+    const starts = isSameDay(start, day);
+    const ends = end <= addDays(day, 1);
+    if (allDay || (!starts && !ends)) {
+      return mergedLabels.allDay;
+    }
+    if (starts && ends) {
+      return `${format(start, TIME)} - ${format(end, TIME)}`;
+    }
+    return starts ? `${format(start, TIME)} →` : `→ ${format(end, TIME)}`;
+  };
+
+  // One line of the list: when, a bar of its calendar colour, the title and
+  // the subtitle. A busy line stays grey and read-only.
+  const renderListEvent = (item, day) => {
+    const { event } = item;
+    const busy = !!event.busy;
+    const state = stateOf(event);
+    const clickable = !busy && isFunction(onEventClick);
+    const Tag = clickable ? "button" : "div";
+
+    return (
+      <Tag key={event.id} { ...mergeProps("event", p => ({
+        ...p,
+        type: clickable ? "button" : undefined,
+        title: isString(event.title) ? event.title : undefined,
+        "data-event-id": event.id,
+        "data-calendar-id": event.calendarId,
+        "data-busy": busy ? "true" : "false",
+        "data-all-day": item.allDay ? "true" : "false",
+        "data-state": state ?? undefined,
+        "aria-disabled": busy ? "true" : undefined,
+        onClick: e => {
+          if (clickable) {
+            onEventClick(event, e);
+          }
+          applyFunctionIfNotNil(p.onClick, e);
+        },
+        className: `relative flex w-full min-w-0 items-stretch gap-app-xs rounded-app-md px-app-xs py-app-xxs text-left text-app-sm leading-tight
+          ${busy ? "text-medium-text" : "text-strong-text"}
+          ${clickable ? "cursor-pointer hover:bg-medium-bg active:bg-strong-bg" : "cursor-default"}
+          ${state === "done" ? "opacity-60" : ""}`,
+      }))}>
+        <span className="w-24 shrink-0 text-medium-text">{listTimeOf(item, day)}</span>
+        <span
+          aria-hidden="true"
+          style={{ backgroundColor: busy ? "var(--color-soft-text)" : colorOf(event.calendarId) }}
+          className="w-1 shrink-0 rounded-full"
+        />
+        <span className="flex min-w-0 flex-col">
+          <span className={`truncate font-app-semibold ${state === "done" ? "line-through" : ""}`}>
+            {event.title ?? (busy ? mergedLabels.busy : "")}
+            {renderStateText(state)}
+          </span>
+          {!busy && !isNil(event.subtitle) && <span className="truncate text-app-xs text-medium-text">{event.subtitle}</span>}
+        </span>
+        {renderLateDot(state)}
+      </Tag>
+    );
+  };
+
+  // List view: the days of the two weeks that have events, their date beside
+  // their lines (above them when the calendar is narrow), as the list of the
+  // agenda of DoliCal. A touched date opens its day, as a month day does.
+  const renderList = () => {
+    const listDays = days
+      .map(day => ({ day, dayItems: dayEventsOf(items, day) }))
+      .filter(({ dayItems }) => dayItems.length > 0);
+
+    if (listDays.length === 0) {
+      return (
+        <div { ...mergeProps("empty", p => ({
+          ...p,
+          "data-empty": "true",
+          className: "flex flex-col items-center gap-app-xs p-app-lg text-app-sm text-soft-text",
+        }))}>
+          <FaRegCalendar aria-hidden="true" className="size-6" />
+          {mergedLabels.noEvents}
+        </div>
+      );
+    }
+
+    return (
+      <div className="@container flex flex-col">
+        {listDays.map(({ day, dayItems }) => {
+          const isToday = isSameDay(day, now);
+          const dayLabel = format(day, DAY_LABEL);
+          const DateTag = dayClickable ? "button" : "div";
+          return (
+            <div key={day.getTime()} { ...mergeProps("listDay", p => ({
+              ...p,
+              "data-date": ISOFormat(day, "date"),
+              "aria-current": isToday ? "date" : undefined,
+              className: "flex flex-col border-b border-border @min-[36rem]:flex-row",
+            }))}>
+              <DateTag { ...mergeProps("listDate", p => ({
+                ...p,
+                type: dayClickable ? "button" : undefined,
+                "aria-label": dayClickable ? dayLabel : undefined,
+                onClick: e => {
+                  if (dayClickable) {
+                    openDay(day, e);
+                  }
+                  applyFunctionIfNotNil(p.onClick, e);
+                },
+                className: `flex shrink-0 items-center gap-app-xs px-app-xs pt-app-xs text-left
+                  @min-[36rem]:w-48 @min-[36rem]:items-start @min-[36rem]:pb-app-xs
+                  ${dayClickable ? "cursor-pointer hover:bg-medium-bg" : ""}`,
+              }))}>
+                <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-app-md
+                  ${isToday ? "bg-primary font-app-semibold text-white" : ""}`}>
+                  {day.getDate()}
+                </span>
+                <span className="flex min-w-0 flex-col leading-tight">
+                  <span className="truncate text-app-sm font-app-semibold first-letter:uppercase">{format(day, LIST_WEEKDAY)}</span>
+                  <span className="truncate text-app-xs text-soft-text">{format(day, LIST_MONTH)}</span>
+                </span>
+              </DateTag>
+              <div className="flex min-w-0 flex-1 flex-col gap-px p-app-xxs">
+                {dayItems.map(item => renderListEvent(item, day))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const onGrid = view !== "month" && view !== "list";
+
   return (
     <div { ...mergeProps("container", p => ({
       ...p,
@@ -627,8 +763,9 @@ export const EventCalendar = (props) => {
         className: "relative min-h-0 flex-1 overflow-y-auto",
       }))}>
         {view === "month" && renderMonth()}
+        {view === "list" && renderList()}
 
-        {view !== "month" && <>
+        {onGrid && <>
           <div { ...mergeProps("header", p => ({
             ...p,
             className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
