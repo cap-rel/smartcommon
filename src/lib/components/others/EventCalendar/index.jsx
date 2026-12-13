@@ -64,7 +64,8 @@ const today = () => startOfDay(new Date());
  * Display only: the events come in through props, and every touch is handed
  * back through a callback (onEventClick, onSlotClick, onRangeChange to load
  * the shown days, onEventChange for an event dragged when `editable`: on the
- * time grid, or by whole days in the all-day row and the month grid). See
+ * time grid, or by whole days in the all-day row and the month grid,
+ * onEventMenu on a right click or a finger that holds an event). See
  * docs/event-calendar.md.
  */
 export const EventCalendar = (props) => {
@@ -92,6 +93,7 @@ export const EventCalendar = (props) => {
     editable = false,
     onEventClick,
     onEventChange,
+    onEventMenu,
     onSlotClick,
     onDayClick,
     onViewChange,
@@ -164,6 +166,7 @@ export const EventCalendar = (props) => {
     days,
     events,
     onChange: (item, { start, end }, e) => onEventChange({ event: item.event, start, end }, e),
+    onMenu: isFunction(onEventMenu) ? (item, e) => onEventMenu(item.event, e) : null,
   });
   const moveHintId = `${id}-move-hint`;
   const moveDayHintId = `${id}-move-day-hint`;
@@ -282,8 +285,19 @@ export const EventCalendar = (props) => {
       dragByKey(item, e);
       applyFunctionIfNotNil(p.onKeyDown, e);
     },
+  });
+
+  // The menu of an event (onEventMenu): a right click, the key of the menu,
+  // or the long press of a finger on an event that does not drag (the
+  // browser sends it a contextmenu). During a drag, nothing: the menu of a
+  // held event comes when the finger lifts (useEventDrag). Never on a busy
+  // one; without onEventMenu, the menu of the browser.
+  const menuProps = (event, p) => ({
     onContextMenu: e => {
-      preventDragMenu(e);
+      if (!preventDragMenu(e) && !event.busy && isFunction(onEventMenu)) {
+        e.preventDefault();
+        onEventMenu(event, e);
+      }
       applyFunctionIfNotNil(p.onContextMenu, e);
     },
   });
@@ -315,6 +329,7 @@ export const EventCalendar = (props) => {
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, !placement)),
+        ...menuProps(event, p),
         onClick: e => {
           if (canMove && isDropClick(e)) {
             return;
@@ -449,6 +464,7 @@ export const EventCalendar = (props) => {
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, true)),
+        ...menuProps(event, p),
         onClick: e => {
           if (canMove && isDropClick(e)) {
             return;
@@ -606,6 +622,7 @@ export const EventCalendar = (props) => {
         "data-all-day": item.allDay ? "true" : "false",
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
+        ...menuProps(event, p),
         onClick: e => {
           if (clickable) {
             onEventClick(event, e);

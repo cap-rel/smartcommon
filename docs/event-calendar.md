@@ -312,12 +312,34 @@ du doigt, Échap, clic du relâchement), avec ces différences :
   rangée de la vue mois), jamais hors des jours affichés.
   `labels.moveDayHint` décrit ces touches au lecteur d'écran.
 
+## Menu d'un événement
+
+Avec `onEventMenu`, un **clic droit** sur un événement (ou la touche
+« menu » du clavier) appelle `onEventMenu(event, domEvent)` à la place du
+menu du navigateur, dans toutes les vues : l'application ouvre son menu
+(ouvrir, modifier, supprimer…) à `domEvent.clientX` / `clientY`.
+
+Au doigt, comme l'agenda de DoliCal : un **appui long** sur un événement
+qui se déplace le soulève ; **relâché sans bouger**, il ouvre le menu (le
+clic qui suit n'appelle pas `onEventClick`) ; bougé, c'est un glisser. Sur
+un événement qui ne se déplace pas, l'appui long d'Android envoie de
+lui-même le clic droit. Jamais pour un « occupé » ; sans `onEventMenu`, le
+menu du navigateur.
+
+```jsx
+<EventCalendar
+    events={events}
+    onEventMenu={(event, e) => openMenu(event, { x: e.clientX, y: e.clientY })}
+/>
+```
+
 ## Rappels
 
 | Rappel | Reçoit | Quand |
 |--------|--------|-------|
 | `onEventClick` | `(event, domEvent)` | toucher d'un événement (jamais un « occupé ») |
 | `onEventChange` | `({ event, start, end }, domEvent)` | fin d'un glisser ou touche fléchée sur un événement déplaçable (voir « Déplacer et allonger ») |
+| `onEventMenu` | `(event, domEvent)` | clic droit sur un événement, ou appui long du doigt relâché sans bouger (voir « Menu d'un événement ») ; jamais un « occupé » |
 | `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée « journée entière » (pas dans la vue mois) |
 | `onDayClick` | `(date, domEvent)` | vue mois, toucher d'un jour ou de « +N » quand `views` n'offre pas `day` |
 | `onRangeChange` | `({ start, end, view })` | au montage, puis à chaque changement des jours affichés (vue mois : ses semaines entières) ; `end` exclu |

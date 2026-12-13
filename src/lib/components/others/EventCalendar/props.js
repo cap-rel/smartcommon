@@ -86,6 +86,8 @@ export const propTypes = {
   onEventClick: PropTypes.func,
   /** ({ event, start, end }, domEvent) at the end of a drag: the app updates its events, or not */
   onEventChange: PropTypes.func,
+  /** (event, domEvent) on a right click of an event, or a finger that holds it (lifted without moving when it drags): the app opens its menu at domEvent's clientX / clientY; busy events never call it */
+  onEventMenu: PropTypes.func,
   /** ({ start, end, allDay }, domEvent) on a touched free slot or all-day cell */
   onSlotClick: PropTypes.func,
   /** (date, domEvent) on a touched day or "+N" of the month view, when the day view is not offered */

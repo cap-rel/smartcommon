@@ -16,7 +16,9 @@ import { addDays, dayDragRange, daysBetween, dragRange, isSameDay, startOfDay, t
 // - mouse: a click that moves more than MOUSE_SLOP pixels becomes a drag, a
 //   click that does not stays a click (onEventClick);
 // - finger and pen: the drag starts after a LONG_PRESS_MS rest. Before it,
-//   the grid scrolls as usual and a tap stays a tap. Once started, the
+//   the grid scrolls as usual and a tap stays a tap. Held, then lifted
+//   without moving: the menu of the event (onMenu), as a right click, as
+//   the agenda of DoliCal does on a phone. Once started, the
 //   touchmove listener of the grid stops the scroll: a native listener, set
 //   before the touch begins and not passive, because React's touch listeners
 //   are passive and the browser ignores their preventDefault.
@@ -68,8 +70,9 @@ const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.
  * @param {Date[]}   options.days     shown days: the keyboard does not move an event out of them
  * @param {Array}    options.events   events prop, to know when the app has answered a change
  * @param {Function} options.onChange (item, { start, end }, domEvent) at the end of a gesture that changed something
+ * @param {Function} [options.onMenu] (item, domEvent) when a finger holds an event, then lifts without moving
  */
-export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
+export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) => {
   // { item, mode, kind, range } during a drag (kind: "time" on the grid,
   // "day" in a day cell); range is null out of the grid or of the cells
   const [preview, setPreview] = useState(null);
@@ -80,7 +83,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
   // Read by the window listeners, which outlive the render that added them.
   const latest = useRef(null);
   useLayoutEffect(() => {
-    latest.current = { grid, days, events, onChange };
+    latest.current = { grid, days, events, onChange, onMenu };
   });
 
   // Once a drag has started, a finger no longer scrolls what it moves on: a
@@ -197,6 +200,9 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
       day: cell ? toDate(cell.getAttribute("data-date")) : null,
       minute: column ? minuteAt(column, e.clientY) : 0,
       active: false,
+      // A finger that went further than TOUCH_SLOP once the drag started:
+      // not a hold for the menu
+      moved: false,
       canceled: false,
       range: null,
     };
@@ -240,6 +246,9 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
           activate();
           return;
         }
+        if (Math.hypot(event.clientX - g.originX, event.clientY - g.originY) > TOUCH_SLOP) {
+          g.moved = true;
+        }
         follow(event.clientX, event.clientY);
       },
       pointerup: (event) => {
@@ -251,6 +260,11 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
           dropClickUntil.current = event.timeStamp + DROP_CLICK_MS;
           if (g.range && !sameRange(g.range, g.item)) {
             commit(g.item, g.range, event, g.element);
+          } else if (!g.mouse && !g.moved && !g.canceled) {
+            // Held, lifted where it was: the menu, as a right click
+            finish();
+            latest.current.onMenu?.(g.item, event);
+            return;
           }
         }
         finish();
@@ -310,11 +324,15 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange }) => {
     }
   };
 
-  // Android opens its menu on a long press: not while it starts a drag.
+  // Android opens its menu on a long press: not while it starts a drag (the
+  // menu of the event comes when the finger lifts, see onMenu). True when
+  // the menu of the browser was stopped for a gesture.
   const preventDragMenu = (e) => {
-    if (gesture.current) {
-      e.preventDefault();
+    if (!gesture.current) {
+      return false;
     }
+    e.preventDefault();
+    return true;
   };
 
   const isDropClick = (e) => e.timeStamp < dropClickUntil.current;
