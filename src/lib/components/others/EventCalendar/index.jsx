@@ -59,6 +59,17 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 // past midnight.
 const today = () => startOfDay(new Date());
 
+// Lines a title of the month grid may take (monthEventLines), each written
+// whole for Tailwind to find it
+const MAX_TITLE_LINES = 6;
+const TITLE_LINE_CLAMPS = {
+  2: "line-clamp-2",
+  3: "line-clamp-3",
+  4: "line-clamp-4",
+  5: "line-clamp-5",
+  6: "line-clamp-6",
+};
+
 /**
  * Time grid of events: day, 3 days or week, one colour
  * per calendar, a checkable list of calendars, read-only "busy" blocks; a
@@ -91,9 +102,12 @@ export const EventCalendar = (props) => {
     dragStep,
     hourHeight = 48,
     monthEventRows = 3,
+    monthEventLines = 1,
     weekStartsOn = 1,
     locale = "default",
     editable = false,
+    hideToolbar = false,
+    hideCalendarList = false,
     onEventClick,
     onEventChange,
     onEventMenu,
@@ -433,6 +447,11 @@ export const EventCalendar = (props) => {
   const opensDay = viewChoices.includes("day");
   const dayClickable = opensDay || isFunction(onDayClick);
   const eventRows = Number.isFinite(monthEventRows) ? Math.max(Math.floor(monthEventRows), 1) : 3;
+  // Lines of a title in a day of the month grid: past one, it wraps (a phone,
+  // whose days are too narrow for a title on one line) and the time leaves
+  // the line, kept for screen readers
+  const titleLines = Number.isFinite(monthEventLines) ? clamp(Math.floor(monthEventLines), 1, MAX_TITLE_LINES) : 1;
+  const wrapsTitle = titleLines > 1;
 
   const openDay = (day, e) => {
     if (opensDay) {
@@ -493,13 +512,15 @@ export const EventCalendar = (props) => {
           <span
             aria-hidden="true"
             style={{ backgroundColor: busy ? "var(--color-soft-text)" : color }}
-            className="size-2 shrink-0 rounded-full"
+            className={`size-2 shrink-0 rounded-full ${wrapsTitle ? "self-start mt-[0.2em]" : ""}`}
           />
         }
         {/* A day narrower than 8rem (a phone, a tablet in portrait) keeps the
             title: the time alone would fill the line. */}
-        {time && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
-        <span className={`truncate ${allDay ? "font-app-semibold" : ""} ${state === "done" ? "line-through" : ""}`}>
+        {time && !wrapsTitle && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
+        {time && wrapsTitle && <span className="sr-only">{`${time} `}</span>}
+        <span className={`${wrapsTitle ? `min-w-0 hyphens-auto [overflow-wrap:anywhere] ${TITLE_LINE_CLAMPS[titleLines]}` : "truncate"}
+          ${allDay ? "font-app-semibold" : ""} ${state === "done" ? "line-through" : ""}`}>
           {event.title ?? (busy ? mergedLabels.busy : "")}
           {renderStateText(state)}
         </span>
@@ -739,7 +760,9 @@ export const EventCalendar = (props) => {
       className: "flex h-full min-h-0 flex-col bg-soft-bg text-strong-text",
     }))}>
 
-      <div { ...mergeProps("toolbar", p => ({
+      {/* Without its toolbar (hideToolbar), the app moves it, its days and
+          its view by the props: its own bar, a swipe */}
+      {!hideToolbar && <div { ...mergeProps("toolbar", p => ({
         ...p,
         className: "flex flex-wrap items-center gap-app-xs p-app-xs",
       }))}>
@@ -797,9 +820,11 @@ export const EventCalendar = (props) => {
             )}
           </div>
         }
-      </div>
+      </div>}
 
-      {calendarList.length > 0 &&
+      {/* Without its list (hideCalendarList), the calendars still give their
+          colours, the app checks them by hiddenCalendarIds */}
+      {calendarList.length > 0 && !hideCalendarList &&
         <div { ...mergeProps("calendarList", p => ({
           ...p,
           role: "group",

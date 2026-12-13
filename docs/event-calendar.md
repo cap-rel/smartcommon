@@ -152,6 +152,12 @@ l'en-tête de la grille horaire.
   Un jour qui a plus d'événements en montre une de moins et écrit
   **« +N »** sur la dernière ligne : toutes les semaines gardent la même
   hauteur. N ne compte que les agendas cochés.
+- `monthEventLines` (1 par défaut, 6 au plus) : au-delà d'une ligne, le titre d'un
+  événement **va à la ligne**, jusqu'à ce nombre de lignes, coupé entre
+  les mots (un mot trop long est coupé lui aussi), et l'heure quitte la
+  ligne (elle reste dite aux lecteurs d'écran). Pour un téléphone, dont
+  les jours sont trop étroits pour un titre sur une ligne :
+  `monthEventLines={3}` avec `monthEventRows={2}`.
 - « Occupé » : ligne grise, en lecture seule, comme ailleurs. Un toucher
   sur elle va à son jour (voir ci-dessous), où elle s'affiche dans la
   grille horaire.
@@ -232,6 +238,17 @@ gardés par le composant sinon.
 d'elle, la vue semaine montre sa semaine (`weekStartsOn`, lundi par
 défaut), la vue mois son mois. Précédent / suivant la décalent du nombre
 de jours de la vue, ou d'un mois dans la vue mois.
+
+## Sans barre ni liste
+
+Une application qui a sa propre barre (son titre, ses flèches, son choix
+de vue, ses cases dans un menu) retire celles du calendrier :
+
+- `hideToolbar` : ni précédent / suivant, ni « Aujourd'hui », ni titre, ni
+  sélecteur de vue. L'application change les jours et la vue par `date` et
+  `view` (contrôlés), et lit les jours affichés par `onRangeChange`.
+- `hideCalendarList` : pas de liste à cocher. Les agendas donnent toujours
+  leur couleur ; l'application les masque par `hiddenCalendarIds`.
 
 ## Déplacer et allonger
 
@@ -366,6 +383,9 @@ grille est alors en lecture seule.
 | `dragStep` | `step` | minutes sur lesquelles un glisser de la grille horaire se pose (15 sur une grille de 30) |
 | `hourHeight` | `48` | hauteur d'une heure, en pixels |
 | `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : « +N ») |
+| `monthEventLines` | `1` | lignes du titre d'un événement de la vue mois (au-delà d'une : il va à la ligne, sans l'heure) |
+| `hideToolbar` | `false` | sans la barre (précédent, aujourd'hui, suivant, titre, vues) |
+| `hideCalendarList` | `false` | sans la liste des agendas à cocher |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi) |
 | `editable` | `false` | événements déplaçables (grille horaire, rangée « journée entière », vue mois), sauf `event.editable: false` |
 | `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) ; `"list"` seulement si on la demande |
