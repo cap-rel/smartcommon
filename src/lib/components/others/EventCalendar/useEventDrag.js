@@ -22,6 +22,11 @@ import { addDays, dayDragRange, daysBetween, dragRange, isSameDay, startOfDay, t
 //   touchmove listener of the grid stops the scroll: a native listener, set
 //   before the touch begins and not passive, because React's touch listeners
 //   are passive and the browser ignores their preventDefault.
+//
+// An event that does not move can still be followed, when the app wants to
+// say why (onRefuse): the same gesture, without a preview, tells the app at
+// its first move, once. The browser's own menu of a long press stays shut
+// for it too, as for an event that drags.
 
 // Finger: rest on an event before it can be dragged (Android's own long press is 400-500 ms).
 export const LONG_PRESS_MS = 450;
@@ -71,8 +76,9 @@ const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.
  * @param {Array}    options.events   events prop, to know when the app has answered a change
  * @param {Function} options.onChange (item, { start, end }, domEvent) at the end of a gesture that changed something
  * @param {Function} [options.onMenu] (item, domEvent) when a finger holds an event, then lifts without moving
+ * @param {Function} [options.onRefuse] (item, domEvent) when a gesture or an arrow key tries to move an event that does not move
  */
-export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) => {
+export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, onRefuse }) => {
   // { item, mode, kind, range } during a drag (kind: "time" on the grid,
   // "day" in a day cell); range is null out of the grid or of the cells
   const [preview, setPreview] = useState(null);
@@ -83,7 +89,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) 
   // Read by the window listeners, which outlive the render that added them.
   const latest = useRef(null);
   useLayoutEffect(() => {
-    latest.current = { grid, days, events, onChange, onMenu };
+    latest.current = { grid, days, events, onChange, onMenu, onRefuse };
   });
 
   // Once a drag has started, a finger no longer scrolls what it moves on: a
@@ -175,7 +181,8 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) 
     }, latest.current.grid);
   };
 
-  const startDrag = (item, e) => {
+  // fixed: the event does not move, the gesture only tells the app (onRefuse)
+  const startDrag = (item, e, fixed = false) => {
     dropClickUntil.current = 0;
     const cell = e.currentTarget.closest(DAY_CELL);
     const column = cell ? null : e.currentTarget.closest("[data-date]");
@@ -204,12 +211,18 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) 
       // not a hold for the menu
       moved: false,
       canceled: false,
+      fixed,
+      refused: false,
       range: null,
     };
 
     const follow = (x, y, force = false) => {
       g.x = x;
       g.y = y;
+      // An event that does not move has no preview: see refuse
+      if (g.fixed) {
+        return;
+      }
       const range = g.canceled ? null : rangeAt(g, x, y);
       // A render per slot or day crossed, not per pixel
       if (force || !sameRange(range, g.range)) {
@@ -223,13 +236,23 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) 
       follow(g.x, g.y, true);
     };
 
+    // The first move of a gesture that would drag an event that does not
+    // move: the app hears of it once, to say why (a colleague's slot, a
+    // busy time...).
+    const refuse = (event) => {
+      if (g.fixed && !g.refused && !g.canceled) {
+        g.refused = true;
+        latest.current.onRefuse?.(g.item, event);
+      }
+    };
+
     g.listeners = {
       pointermove: (event) => {
         if (event.pointerId !== g.pointerId) {
           return;
         }
+        const distance = Math.hypot(event.clientX - g.originX, event.clientY - g.originY);
         if (!g.active) {
-          const distance = Math.hypot(event.clientX - g.originX, event.clientY - g.originY);
           if (!g.mouse) {
             // Moved before the long press: a scroll, which the browser takes
             // over (pointercancel), not a drag.
@@ -244,10 +267,19 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) 
           g.x = event.clientX;
           g.y = event.clientY;
           activate();
+          refuse(event);
           return;
         }
-        if (Math.hypot(event.clientX - g.originX, event.clientY - g.originY) > TOUCH_SLOP) {
+        if (distance > TOUCH_SLOP) {
           g.moved = true;
+        }
+        // A finger held on an event that does not move, then moved: no
+        // menu when it lifts, the move is refused
+        if (g.fixed) {
+          if (g.moved) {
+            refuse(event);
+          }
+          return;
         }
         follow(event.clientX, event.clientY);
       },
@@ -324,6 +356,16 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) 
     }
   };
 
+  // An arrow key on an event that does not move: the app hears of it, as
+  // for a gesture, and the key does not scroll the grid instead.
+  const refuseByKey = (item, e) => {
+    if (!KEYS[e.key] || e.altKey || e.ctrlKey || e.metaKey || gesture.current || !latest.current.onRefuse) {
+      return;
+    }
+    e.preventDefault();
+    latest.current.onRefuse(item, e);
+  };
+
   // Android opens its menu on a long press: not while it starts a drag (the
   // menu of the event comes when the finger lifts, see onMenu). True when
   // the menu of the browser was stopped for a gesture.
@@ -363,5 +405,5 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu }) 
   // An event is being dragged: a swipe of the calendar leaves it alone
   const isDragging = () => gesture.current?.active === true;
 
-  return { attachGrid, attachDays, dragPreview: preview, startDrag, dragByKey, preventDragMenu, isDropClick, isDragging };
+  return { attachGrid, attachDays, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, isDropClick, isDragging };
 };
