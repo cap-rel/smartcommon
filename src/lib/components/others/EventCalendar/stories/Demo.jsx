@@ -33,6 +33,12 @@ export const EventCalendarDemo = (args) => {
           args.onEventChange?.(change, e);
           setLastTouch(`onEventChange: ${change.event.title}, ${datetimeFormat(change.start, TIME)} - ${datetimeFormat(change.end, TIME)}`);
         }}
+        // Only for the stories that pass it: the others keep the browser's
+        // menu of a long press, as an app without it
+        onEventMoveRefused={args.onEventMoveRefused && ((event, e) => {
+          args.onEventMoveRefused(event, e);
+          setLastTouch(`onEventMoveRefused: ${event.title ?? "Busy"}`);
+        })}
       />
       <div data-testid="last-touch" className="border-t border-border bg-medium-bg p-app-xs text-app-sm text-soft-text">
         {lastTouch ?? "Touch an event or a free slot"}

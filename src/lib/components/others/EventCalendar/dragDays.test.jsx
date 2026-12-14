@@ -234,6 +234,35 @@ describe("EventCalendar - drag by days in the month grid", () => {
   });
 });
 
+describe("EventCalendar - drag by days, an event that does not move", () => {
+  it("tells the app once, in the all-day row and in the month grid, with no preview", () => {
+    const onEventChange = vi.fn();
+    const onEventClick = vi.fn();
+    const onEventMoveRefused = vi.fn();
+    const fixedLeave = events.map(event => (event.id === "leave" ? { ...event, editable: false } : event));
+    const { container } = renderCalendar({ events: fixedLeave, onEventChange, onEventClick, onEventMoveRefused });
+    layOutCells(container);
+
+    const leave = eventEl(container, "leave");
+    drag(leave, cell(4), cell(6));
+    expect(previewsOf(container)).toEqual([]);
+    fireEvent.click(leave);
+
+    const { container: month } = renderCalendar({ id: "month", defaultView: "month", onEventChange, onEventClick, onEventMoveRefused });
+    layOutCells(month);
+    const repair = eventEl(month, "repair");
+    down(repair, cell(1, 1));
+    move(cell(3, 1));
+    move(cell(5, 1));
+    up(cell(5, 1));
+    fireEvent.click(repair);
+
+    expect(onEventMoveRefused.mock.calls.map(([event]) => event.id)).toEqual(["leave", "repair"]);
+    expect(onEventChange).not.toHaveBeenCalled();
+    expect(onEventClick).not.toHaveBeenCalled();
+  });
+});
+
 describe("EventCalendar - dragStep", () => {
   // The time grid of drag.test.jsx: columns 100 px wide, 600 px high for 08:00-18:00
   const columnsOf = (container) => [...container.querySelectorAll("[data-date]")].filter(el => el.parentElement?.style?.height);
