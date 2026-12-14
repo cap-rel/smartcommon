@@ -171,19 +171,43 @@ describe("dayEventsOf", () => {
 
 describe("fitDayEvents", () => {
   const list = (count) => Array.from({ length: count }, (_, index) => index);
+  // Items as normalizeEvents gives them, the highlighted ones marked
+  const items = (count, ...highlighted) => Array.from({ length: count }, (_, index) => ({
+    event: { id: index, highlighted: highlighted.includes(index) },
+  }));
+  const idsOf = (fitted) => fitted.shown.map((item) => item.event.id);
 
   it("shows every event that fits the rows", () => {
-    expect(fitDayEvents(list(3), 3)).toEqual({ shown: [0, 1, 2], more: 0 });
+    expect(fitDayEvents(list(3), 3)).toEqual({ shown: [0, 1, 2], more: 0, hidesHighlighted: false });
   });
 
   it("gives the last row to \"+N\" when the events do not fit", () => {
-    expect(fitDayEvents(list(4), 3)).toEqual({ shown: [0, 1], more: 2 });
-    expect(fitDayEvents(list(9), 1)).toEqual({ shown: [], more: 9 });
+    expect(fitDayEvents(list(4), 3)).toEqual({ shown: [0, 1], more: 2, hidesHighlighted: false });
+    expect(fitDayEvents(list(9), 1)).toEqual({ shown: [], more: 9, hidesHighlighted: false });
   });
 
   it("keeps at least one row whatever the number given", () => {
-    expect(fitDayEvents(list(2), 0)).toEqual({ shown: [], more: 2 });
-    expect(fitDayEvents(list(1), Number.NaN)).toEqual({ shown: [0], more: 0 });
+    expect(fitDayEvents(list(2), 0)).toEqual({ shown: [], more: 2, hidesHighlighted: false });
+    expect(fitDayEvents(list(1), Number.NaN)).toEqual({ shown: [0], more: 0, hidesHighlighted: false });
+  });
+
+  it("never hides a highlighted event behind \"+N\": it takes the last line, the order kept", () => {
+    const fitted = fitDayEvents(items(6, 4), 3);
+    expect(idsOf(fitted)).toEqual([0, 4]);
+    expect(fitted.more).toBe(4);
+    expect(fitted.hidesHighlighted).toBe(false);
+    // Already shown: nothing changes
+    expect(idsOf(fitDayEvents(items(6, 1), 3))).toEqual([0, 1]);
+    // Two of them on two lines, the earlier first
+    expect(idsOf(fitDayEvents(items(6, 5, 3), 3))).toEqual([3, 5]);
+  });
+
+  it("says when the \"+N\" hides a highlighted event the day has no line for", () => {
+    expect(fitDayEvents(items(3, 2), 1)).toEqual({ shown: [], more: 3, hidesHighlighted: true });
+    // Three highlighted on two lines: the third is behind the "+N"
+    const fitted = fitDayEvents(items(5, 1, 2, 3), 3);
+    expect(idsOf(fitted)).toEqual([1, 2]);
+    expect(fitted.hidesHighlighted).toBe(true);
   });
 });
 

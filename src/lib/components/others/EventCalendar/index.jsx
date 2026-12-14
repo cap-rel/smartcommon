@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaChevronLeft, FaChevronRight, FaRegCalendar } from "react-icons/fa6";
 import { chunk, isBoolean, isFunction, isNil, isString } from "lodash";
 
@@ -17,6 +17,7 @@ import {
   fitDayEvents,
   fitsOneDay,
   getVisibleDays,
+  isHighlighted,
   isSameDay,
   layoutDayEvents,
   minutesOfDay,
@@ -56,6 +57,27 @@ const GUTTER_CLASS_NAME = "w-10 shrink-0";
 const monthWeekHeight = (rows) => `calc(2rem + ${rows} * 1.25rem)`;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+// An event the app points at (`highlighted`): a ring of the strongest text
+// colour, inside its edge (an outer ring would be cut by the day that holds
+// it), seen on any calendar colour, light or dark.
+const HIGHLIGHT_CLASS_NAME = "ring-2 ring-inset ring-strong-text";
+
+// Brings an element into the middle of what the body shows, unless it is
+// already wholly seen there, under the sticky header of the time grid. An
+// element of the header itself (the all-day row) is always seen.
+const revealIn = (body, element, header) => {
+  if (header?.contains(element)) {
+    return;
+  }
+  const bodyBox = body.getBoundingClientRect();
+  const top = bodyBox.top + (header?.offsetHeight ?? 0);
+  const box = element.getBoundingClientRect();
+  if (box.top >= top && box.bottom <= bodyBox.bottom) {
+    return;
+  }
+  body.scrollTop += box.top - (top + bodyBox.bottom - box.height) / 2;
+};
 
 // Read when the button is touched, not at render: the page may stay open
 // past midnight.
@@ -172,6 +194,30 @@ export const EventCalendar = (props) => {
 
   const items = normalizeEvents(events, slotMinutes)
     .filter((item) => !hidden.includes(item.event?.calendarId));
+
+  // A highlighted event is scrolled into view once, when it shows: again
+  // when the shown days, the view or the highlighted events change, never
+  // when the app gives its events anew (a reading of its data), which would
+  // take the user back from where he scrolled.
+  const bodyRef = useRef(null);
+  const headerRef = useRef(null);
+  const revealedKey = useRef("");
+  const highlightedIds = items.filter(isHighlighted).map((item) => String(item.event.id));
+  const highlightKey = highlightedIds.length > 0 ? `${rangeKey}|${highlightedIds.join(",")}` : "";
+  useEffect(() => {
+    const body = bodyRef.current;
+    const element = highlightKey === "" ? null : body?.querySelector("[data-highlighted='true']");
+    // Not among the shown days: brought into view when they show it again
+    if (!element) {
+      revealedKey.current = "";
+      return;
+    }
+    if (highlightKey === revealedKey.current) {
+      return;
+    }
+    revealedKey.current = highlightKey;
+    revealIn(body, element, headerRef.current);
+  }, [highlightKey]);
 
   // Draggable: an event not busy, when the app takes the change
   // (onEventChange) and allows it: the event's own `editable` when it is a
@@ -376,6 +422,7 @@ export const EventCalendar = (props) => {
     const followed = canMove || canRefuse;
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
+    const highlighted = isHighlighted(item);
     const Tag = clickable || canMove ? "button" : "div";
     const time = allDay ? null : `${format(start, TIME)} - ${format(end, TIME)}`;
     const position = placement
@@ -392,6 +439,8 @@ export const EventCalendar = (props) => {
         "data-busy": busy ? "true" : "false",
         "data-all-day": allDay ? "true" : "false",
         "data-state": state ?? undefined,
+        "data-highlighted": highlighted ? "true" : undefined,
+        "aria-current": highlighted ? "true" : undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, !placement)),
         ...(canRefuse && refuseProps(item, p)),
@@ -410,7 +459,8 @@ export const EventCalendar = (props) => {
           rounded-app-md border-l-4 px-app-xxs text-left text-app-xs leading-tight
           ${busy ? "border-soft-text bg-strong-bg text-medium-text" : "text-strong-text"}
           ${clickable ? "cursor-pointer active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
-          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}
+          ${highlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
       }))}>
         <span className={`shrink-0 truncate font-app-semibold ${state === "done" ? "line-through" : ""}`}>
           {event.title ?? (busy ? mergedLabels.busy : "")}
@@ -528,6 +578,7 @@ export const EventCalendar = (props) => {
     const followed = canMove || canRefuse;
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
+    const highlighted = isHighlighted(item);
     const Tag = clickable || canMove ? "button" : "div";
     // An event begun the day before (a night shift) has no start time here
     const time = allDay || !isSameDay(start, day) ? null : format(start, TIME);
@@ -542,6 +593,8 @@ export const EventCalendar = (props) => {
         "data-busy": busy ? "true" : "false",
         "data-all-day": allDay ? "true" : "false",
         "data-state": state ?? undefined,
+        "data-highlighted": highlighted ? "true" : undefined,
+        "aria-current": highlighted ? "true" : undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, true)),
         ...(canRefuse && refuseProps(item, p)),
@@ -561,7 +614,8 @@ export const EventCalendar = (props) => {
           ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
           ${allDay ? "border-l-4" : (wrapsTitle ? "border-l-2" : "")} ${(allDay || wrapsTitle) && busy ? "border-soft-text bg-strong-bg" : ""}
           ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
-          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}
+          ${highlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
       }))}>
         {!allDay && !wrapsTitle &&
           <span
@@ -587,7 +641,7 @@ export const EventCalendar = (props) => {
   const renderMonthDay = (day) => {
     const isToday = isSameDay(day, now);
     const outside = day.getMonth() !== anchor.getMonth();
-    const { shown, more } = fitDayEvents(dayEventsOf(items, day), eventRows);
+    const { shown, more, hidesHighlighted } = fitDayEvents(dayEventsOf(items, day), eventRows);
     const dayLabel = format(day, DAY_LABEL);
     const moreTemplate = isString(mergedLabels.more) ? mergedLabels.more : DEFAULT_LABELS.more;
     const moreLabel = `${moreTemplate.replace("{count}", String(more))}, ${dayLabel}`;
@@ -624,6 +678,8 @@ export const EventCalendar = (props) => {
             ...p,
             type: dayClickable ? "button" : undefined,
             "data-more": more,
+            // The day has no line for a highlighted event: its "+N" is ringed
+            "data-highlighted": hidesHighlighted ? "true" : undefined,
             title: moreLabel,
             "aria-label": dayClickable ? moreLabel : undefined,
             onClick: e => {
@@ -633,7 +689,7 @@ export const EventCalendar = (props) => {
               applyFunctionIfNotNil(p.onClick, e);
             },
             className: `relative shrink-0 rounded-app-md px-app-xxs text-left text-app-xs font-app-semibold leading-tight text-medium-text
-              ${dayClickable ? "cursor-pointer hover:bg-medium-bg" : "pointer-events-none"}`,
+              ${dayClickable ? "cursor-pointer hover:bg-medium-bg" : "pointer-events-none"} ${hidesHighlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
           }))}>
             +{more}
           </MoreTag>
@@ -692,6 +748,7 @@ export const EventCalendar = (props) => {
     const busy = !!event.busy;
     const state = stateOf(event);
     const clickable = !busy && isFunction(onEventClick);
+    const highlighted = isHighlighted(item);
     const Tag = clickable ? "button" : "div";
 
     return (
@@ -704,6 +761,8 @@ export const EventCalendar = (props) => {
         "data-busy": busy ? "true" : "false",
         "data-all-day": item.allDay ? "true" : "false",
         "data-state": state ?? undefined,
+        "data-highlighted": highlighted ? "true" : undefined,
+        "aria-current": highlighted ? "true" : undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...menuProps(event, p),
         onClick: e => {
@@ -715,7 +774,7 @@ export const EventCalendar = (props) => {
         className: `relative flex w-full min-w-0 items-stretch gap-app-xs rounded-app-md px-app-xs py-app-xxs text-left text-app-sm leading-tight
           ${busy ? "text-medium-text" : "text-strong-text"}
           ${clickable ? "cursor-pointer hover:bg-medium-bg active:bg-strong-bg" : "cursor-default"}
-          ${state === "done" ? "opacity-60" : ""}`,
+          ${state === "done" ? "opacity-60" : ""} ${highlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
       }))}>
         <span className="w-24 shrink-0 text-medium-text">{listTimeOf(item, day)}</span>
         <span
@@ -911,6 +970,7 @@ export const EventCalendar = (props) => {
 
       <div { ...mergeProps("body", p => ({
         ...p,
+        ref: bodyRef,
         ...(swipeable && swipeProps(p)),
         "data-swipeable": swipeable ? "true" : undefined,
         className: `relative min-h-0 flex-1 overflow-y-auto ${swipeable ? "touch-pan-y touch-pinch-zoom" : ""}`,
@@ -921,6 +981,7 @@ export const EventCalendar = (props) => {
         {onGrid && <>
           <div { ...mergeProps("header", p => ({
             ...p,
+            ref: headerRef,
             className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
           }))}>
             <div className="flex">
