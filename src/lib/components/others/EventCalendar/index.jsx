@@ -79,7 +79,8 @@ const TITLE_LINE_CLAMPS = {
  * back through a callback (onEventClick, onSlotClick, onRangeChange to load
  * the shown days, onEventChange for an event dragged when `editable`: on the
  * time grid, or by whole days in the all-day row and the month grid,
- * onEventMenu on a right click or a finger that holds an event). See
+ * onEventMenu on a right click or a finger that holds an event,
+ * onEventMoveRefused when one that does not move is tried). See
  * docs/event-calendar.md.
  */
 export const EventCalendar = (props) => {
@@ -111,6 +112,7 @@ export const EventCalendar = (props) => {
     onEventClick,
     onEventChange,
     onEventMenu,
+    onEventMoveRefused,
     onSlotClick,
     onDayClick,
     onViewChange,
@@ -177,13 +179,24 @@ export const EventCalendar = (props) => {
   const movable = (item) => changeable(item) && fitsOneDay(item);
 
   const anyMovable = items.some(changeable);
-  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, preventDragMenu, isDropClick } = useEventDrag({
-    enabled: anyMovable,
+  // The app wants to say why an event does not move (not its slot, busy...):
+  // the events that do not move follow the gesture too.
+  const refusesMoves = isFunction(onEventMoveRefused);
+  // The menu of an event held by a finger, when it lifts: never a busy one,
+  // which a finger holds too when the app says why it does not move.
+  const openMenu = (item, e) => {
+    if (!item.event.busy) {
+      onEventMenu(item.event, e);
+    }
+  };
+  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, isDropClick } = useEventDrag({
+    enabled: anyMovable || refusesMoves,
     grid: dragGrid,
     days,
     events,
     onChange: (item, { start, end }, e) => onEventChange({ event: item.event, start, end }, e),
-    onMenu: isFunction(onEventMenu) ? (item, e) => onEventMenu(item.event, e) : null,
+    onMenu: isFunction(onEventMenu) ? openMenu : null,
+    onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
   });
   const moveHintId = `${id}-move-hint`;
   const moveDayHintId = `${id}-move-day-hint`;
@@ -319,6 +332,19 @@ export const EventCalendar = (props) => {
     },
   });
 
+  // An event that does not move, when the app wants to say why
+  // (onEventMoveRefused): the same gesture, which only tells the app
+  const refuseProps = (item, p) => ({
+    onPointerDown: e => {
+      startDrag(item, e, true);
+      applyFunctionIfNotNil(p.onPointerDown, e);
+    },
+    onKeyDown: e => {
+      refuseByKey(item, e);
+      applyFunctionIfNotNil(p.onKeyDown, e);
+    },
+  });
+
   const renderEvent = (item, placement) => {
     const { event, start, end, allDay } = item;
     const busy = !!event.busy;
@@ -326,6 +352,8 @@ export const EventCalendar = (props) => {
     const clickable = !busy && isFunction(onEventClick);
     // On the time grid, by minutes; in the all-day row, by whole days
     const canMove = placement ? movable(item) : changeable(item);
+    const canRefuse = !canMove && refusesMoves;
+    const followed = canMove || canRefuse;
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
     const Tag = clickable || canMove ? "button" : "div";
@@ -346,9 +374,10 @@ export const EventCalendar = (props) => {
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, !placement)),
+        ...(canRefuse && refuseProps(item, p)),
         ...menuProps(event, p),
         onClick: e => {
-          if (canMove && isDropClick(e)) {
+          if (followed && isDropClick(e)) {
             return;
           }
           if (clickable) {
@@ -361,7 +390,7 @@ export const EventCalendar = (props) => {
           rounded-app-md border-l-4 px-app-xxs text-left text-app-xs leading-tight
           ${busy ? "border-soft-text bg-strong-bg text-medium-text" : "text-strong-text"}
           ${clickable ? "cursor-pointer active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
-          ${canMove ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
       }))}>
         <span className={`shrink-0 truncate font-app-semibold ${state === "done" ? "line-through" : ""}`}>
           {event.title ?? (busy ? mergedLabels.busy : "")}
@@ -475,6 +504,8 @@ export const EventCalendar = (props) => {
     const clickable = !busy && isFunction(onEventClick);
     // By whole days, its hours kept
     const canMove = changeable(item);
+    const canRefuse = !canMove && refusesMoves;
+    const followed = canMove || canRefuse;
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
     const Tag = clickable || canMove ? "button" : "div";
@@ -493,9 +524,10 @@ export const EventCalendar = (props) => {
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, true)),
+        ...(canRefuse && refuseProps(item, p)),
         ...menuProps(event, p),
         onClick: e => {
-          if (canMove && isDropClick(e)) {
+          if (followed && isDropClick(e)) {
             return;
           }
           if (clickable) {
@@ -509,7 +541,7 @@ export const EventCalendar = (props) => {
           ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
           ${allDay ? "border-l-4" : (wrapsTitle ? "border-l-2" : "")} ${(allDay || wrapsTitle) && busy ? "border-soft-text bg-strong-bg" : ""}
           ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
-          ${canMove ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
       }))}>
         {!allDay && !wrapsTitle &&
           <span

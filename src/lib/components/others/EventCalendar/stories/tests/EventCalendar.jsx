@@ -17,7 +17,7 @@ export const EventCalendar = setTestStory({
   props: propTypes,
   hidden: [
     "id", "view", "date", "defaultDate", "hiddenCalendarIds", "defaultHiddenCalendarIds",
-    "onEventClick", "onEventChange", "onSlotClick", "onDayClick", "onViewChange", "onDateChange", "onRangeChange", "onHiddenCalendarIdsChange",
+    "onEventClick", "onEventChange", "onEventMoveRefused", "onSlotClick", "onDayClick", "onViewChange", "onDateChange", "onRangeChange", "onHiddenCalendarIdsChange",
     "labels", "locale",
     "containerProps", "toolbarProps", "PreviousButton", "TodayButton", "NextButton", "titleProps",
     "viewSwitchProps", "ViewButton", "calendarListProps", "calendarItemProps", "bodyProps", "headerProps",
