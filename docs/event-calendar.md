@@ -261,6 +261,11 @@ et **s'allonge ou se raccourcit** en tirant son bord bas. Vues jour,
   droit de planifier » : `editable={canPlan}`. Ne bougent jamais : les
   « occupé », les journées entières et un événement qui passe minuit
   (affiché en deux morceaux). Sans `onEventChange`, rien ne bouge.
+- **À l'écran**, seul le bord bas distingue un événement déplaçable :
+  curseur de redimensionnement à la souris, petit trait au doigt. Sur un
+  écran tactile, l'appui long sur un événement qui ne bouge pas ouvre le
+  menu du navigateur, sauf avec `onEventMoveRefused` (plus bas), qui
+  permet à l'application de dire pourquoi il ne bouge pas.
 - **Aimantation** : le début (déplacement) ou la fin (allongement) se pose
   sur une ligne de la grille (`startHour` + n × `step`), dans les heures
   affichées ; un événement dure au moins un pas. Un geste de moins d'un
@@ -269,9 +274,11 @@ et **s'allonge ou se raccourcit** en tirant son bord bas. Vues jour,
 - **Souris** : le glisser commence dès que le pointeur a bougé de quelques
   pixels, bouton enfoncé ; un clic sans mouvement reste un clic
   (`onEventClick`). Le bord bas montre le curseur de redimensionnement.
-- **Doigt** : **appui long** (450 ms) sur l'événement, puis glisser ;
-  sur son bord bas (zone plus haute qu'à la souris, marquée d'un trait),
-  pour l'allonger. Avant l'appui long, la grille défile comme d'habitude
+- **Doigt** : **appui long** (450 ms) sur l'événement, jusqu'à ce que son
+  aperçu apparaisse, puis glisser ; sur son bord bas (zone plus haute qu'à
+  la souris, marquée d'un trait), pour l'allonger. Dans les outils de
+  développement d'un navigateur, la simulation tactile fait de la souris
+  un doigt : appui long là aussi. Avant l'appui long, la grille défile comme d'habitude
   et un toucher simple appelle `onEventClick`.
 - **Pendant le geste** : un aperçu montre la nouvelle place et les
   nouvelles heures ; l'événement reste à la sienne, estompé
@@ -288,12 +295,41 @@ et **s'allonge ou se raccourcit** en tirant son bord bas. Vues jour,
 - Pas de défilement automatique au bord de la grille pendant le geste :
   pour aller vers une heure cachée, lâcher, faire défiler, reprendre.
 
+### Événement qui ne se déplace pas
+
+Avec `onEventMoveRefused`, essayer de déplacer un événement de la grille
+horaire qui ne bouge pas (pas le sien, « occupé », sur deux jours…)
+appelle `onEventMoveRefused(event, domEvent)` : l'application dit
+pourquoi, le composant ne connaît pas ses règles.
+
+```jsx
+<EventCalendar
+    events={slots.map(s => ({ ...s, editable: s.technicianId === me.id }))}
+    onEventChange={moveSlot}
+    onEventMoveRefused={(event) => showMessage(event.busy ? t("planning.busy") : t("planning.notYourSlot"))}
+/>
+```
+
+- **Quand** : souris enfoncée qui bouge de quelques pixels ; doigt qui
+  bouge après l'appui long ; flèche du clavier sur l'événement focalisé.
+  Une fois par geste, sans aperçu ; le clic du relâchement n'appelle pas
+  `onEventClick`.
+- **Rien ne change** pour un clic, un toucher simple, un balayage (la
+  grille défile) ; un appui long relâché sans bouger ne fait rien.
+- Pendant le geste, le menu du navigateur de l'appui long reste fermé,
+  comme pour un événement qui se déplace.
+- Seulement sur la grille horaire : jamais dans la rangée « journée
+  entière » ni dans la vue mois, qui ne déplacent rien. Sans
+  `onEventMoveRefused`, ces événements restent tels quels (menu du
+  navigateur à l'appui long).
+
 ## Rappels
 
 | Rappel | Reçoit | Quand |
 |--------|--------|-------|
 | `onEventClick` | `(event, domEvent)` | toucher d'un événement (jamais un « occupé ») |
 | `onEventChange` | `({ event, start, end }, domEvent)` | fin d'un glisser ou touche fléchée sur un événement déplaçable (voir « Déplacer et allonger ») |
+| `onEventMoveRefused` | `(event, domEvent)` | glisser ou touche fléchée sur un événement de la grille horaire qui ne se déplace pas, une fois par geste (voir « Événement qui ne se déplace pas ») |
 | `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée « journée entière » (pas dans la vue mois) |
 | `onDayClick` | `(date, domEvent)` | vue mois, toucher d'un jour ou de « +N » quand `views` n'offre pas `day` |
 | `onRangeChange` | `({ start, end, view })` | au montage, puis à chaque changement des jours affichés (vue mois : ses semaines entières) ; `end` exclu |

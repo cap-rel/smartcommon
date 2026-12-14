@@ -84,6 +84,8 @@ export const propTypes = {
   onEventClick: PropTypes.func,
   /** ({ event, start, end }, domEvent) at the end of a drag: the app updates its events, or not */
   onEventChange: PropTypes.func,
+  /** (event, domEvent) when an event of the time grid that does not move is dragged (a mouse that moves, a finger held then moved) or gets an arrow key: the app says why; the browser's menu of a long press then stays shut */
+  onEventMoveRefused: PropTypes.func,
   /** ({ start, end, allDay }, domEvent) on a touched free slot or all-day cell */
   onSlotClick: PropTypes.func,
   /** (date, domEvent) on a touched day or "+N" of the month view, when the day view is not offered */

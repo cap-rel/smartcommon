@@ -50,6 +50,7 @@ export default {
     editable: { table: { category: "Main" } },
     onEventClick: { table: { category: "Events" } },
     onEventChange: { table: { category: "Events" } },
+    onEventMoveRefused: { table: { category: "Events" } },
     onSlotClick: { table: { category: "Events" } },
     onDayClick: { table: { category: "Events" } },
     onViewChange: { table: { category: "Events" } },
