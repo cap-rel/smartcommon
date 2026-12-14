@@ -150,3 +150,49 @@ describe("EventCalendar - menu of an event", () => {
     expect(onEventChange).not.toHaveBeenCalled();
   });
 });
+
+describe("EventCalendar - menu of an event that does not move, with onEventMoveRefused", () => {
+  it("opens the menu when a finger held on it lifts where it was, refuses the move when it moves", () => {
+    vi.useFakeTimers();
+    const onEventMenu = vi.fn();
+    const onEventMoveRefused = vi.fn();
+    const onEventClick = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventMenu, onEventMoveRefused, onEventClick });
+    layOut(container);
+    const repair = eventEl(container, "repair");
+
+    // Held: the long press menu of the browser stays shut, no menu yet
+    down(repair, at(1, 10 * 60 + 10), "touch");
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    expect(contextMenu(repair)).toBe(true);
+    expect(onEventMenu).not.toHaveBeenCalled();
+    up(at(1, 10 * 60 + 10));
+    fireEvent.click(repair);
+    expect(onEventMenu).toHaveBeenCalledTimes(1);
+    expect(onEventMenu.mock.calls[0][0]).toBe(events[1]);
+    expect(onEventMoveRefused).not.toHaveBeenCalled();
+
+    // Held, then moved: refused, no menu
+    down(repair, at(1, 10 * 60 + 10), "touch");
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    move(at(2, 11 * 60 + 10));
+    up(at(2, 11 * 60 + 10));
+    expect(onEventMoveRefused).toHaveBeenCalledTimes(1);
+    expect(onEventMenu).toHaveBeenCalledTimes(1);
+    expect(onEventClick).not.toHaveBeenCalled();
+  });
+
+  it("never opens it for a busy event a finger holds", () => {
+    vi.useFakeTimers();
+    const onEventMenu = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventMenu, onEventMoveRefused: vi.fn() });
+    layOut(container);
+    const meeting = eventEl(container, "meeting");
+
+    down(meeting, at(3, 14 * 60 + 10), "touch");
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    up(at(3, 14 * 60 + 10));
+
+    expect(onEventMenu).not.toHaveBeenCalled();
+  });
+});
