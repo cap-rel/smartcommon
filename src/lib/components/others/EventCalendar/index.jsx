@@ -154,7 +154,7 @@ export const EventCalendar = (props) => {
   // The app wants to say why an event does not move (not its slot, busy...):
   // the events of the time grid that do not move follow the gesture too.
   const refusesMoves = isFunction(onEventMoveRefused);
-  const { attachGrid, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, isDropClick } = useEventDrag({
+  const { attachGrid, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid,
     days,
@@ -308,6 +308,10 @@ export const EventCalendar = (props) => {
             preventDragMenu(e);
             applyFunctionIfNotNil(p.onContextMenu, e);
           },
+          onDragStart: e => {
+            stopNativeDrag(e);
+            applyFunctionIfNotNil(p.onDragStart, e);
+          },
         }),
         ...(canRefuse && {
           onPointerDown: e => {
@@ -321,6 +325,10 @@ export const EventCalendar = (props) => {
           onContextMenu: e => {
             preventDragMenu(e);
             applyFunctionIfNotNil(p.onContextMenu, e);
+          },
+          onDragStart: e => {
+            stopNativeDrag(e);
+            applyFunctionIfNotNil(p.onDragStart, e);
           },
         }),
         onClick: e => {

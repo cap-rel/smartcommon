@@ -393,6 +393,23 @@ describe("EventCalendar - what can be dragged", () => {
   });
 });
 
+describe("EventCalendar - the browser's own drag", () => {
+  it("never drags an event the calendar follows as selected text", () => {
+    // A mouse drag over a block that does not move selects the text around
+    // it: pressed inside that selection, the browser would drag the text
+    // (pointercancel) instead of the calendar dragging the event.
+    const { container, rerender } = renderCalendar({ onEventChange: vi.fn(), onEventMoveRefused: vi.fn() });
+
+    expect(fireEvent.dragStart(eventEl(container, "visit"))).toBe(false);
+    expect(fireEvent.dragStart(eventEl(container, "repair"))).toBe(false);
+
+    // Not followed without onEventMoveRefused: the browser's as before
+    rerender(<EventCalendar defaultDate={DATE} locale="en-US" startHour={8} endHour={18} events={events} editable onEventChange={vi.fn()} />);
+    expect(fireEvent.dragStart(eventEl(container, "visit"))).toBe(false);
+    expect(fireEvent.dragStart(eventEl(container, "repair"))).toBe(true);
+  });
+});
+
 describe("EventCalendar - an event that does not move", () => {
   it("tells the app once when a mouse drags it, with no preview and no touch after", () => {
     const onEventChange = vi.fn();
