@@ -193,7 +193,7 @@ export const EventCalendar = (props) => {
       onEventMenu(item.event, e);
     }
   };
-  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, isDropClick, isDragging } = useEventDrag({
+  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid: dragGrid,
     days,
@@ -327,6 +327,10 @@ export const EventCalendar = (props) => {
       dragByKey(item, e);
       applyFunctionIfNotNil(p.onKeyDown, e);
     },
+    onDragStart: e => {
+      stopNativeDrag(e);
+      applyFunctionIfNotNil(p.onDragStart, e);
+    },
   });
 
   // The menu of an event (onEventMenu): a right click, the key of the menu,
@@ -354,6 +358,10 @@ export const EventCalendar = (props) => {
     onKeyDown: e => {
       refuseByKey(item, e);
       applyFunctionIfNotNil(p.onKeyDown, e);
+    },
+    onDragStart: e => {
+      stopNativeDrag(e);
+      applyFunctionIfNotNil(p.onDragStart, e);
     },
   });
 
