@@ -264,6 +264,12 @@ mois, il se déplace **par jours entiers** (voir « Par jours entiers »).
   « occupé ». Sur la grille horaire, un événement qui passe minuit
   (affiché en deux morceaux) ne bouge pas, et une journée entière n'y
   entre pas. Sans `onEventChange`, rien ne bouge.
+- **À l'écran**, seul le bord bas distingue un événement déplaçable de la
+  grille horaire : curseur de redimensionnement à la souris, petit trait
+  au doigt ; dans la rangée « journée entière » et la vue mois, rien. Sur
+  un écran tactile, l'appui long sur un événement qui ne bouge pas ouvre
+  le menu du navigateur, sauf avec `onEventMoveRefused` (plus bas), qui
+  permet à l'application de dire pourquoi il ne bouge pas.
 - **Aimantation** : le début (déplacement) ou la fin (allongement) se pose
   sur une ligne d'aimantation (`startHour` + n × `dragStep`, `step` par
   défaut), dans les heures affichées ; un événement dure au moins un pas.
@@ -274,9 +280,11 @@ mois, il se déplace **par jours entiers** (voir « Par jours entiers »).
 - **Souris** : le glisser commence dès que le pointeur a bougé de quelques
   pixels, bouton enfoncé ; un clic sans mouvement reste un clic
   (`onEventClick`). Le bord bas montre le curseur de redimensionnement.
-- **Doigt** : **appui long** (450 ms) sur l'événement, puis glisser ;
-  sur son bord bas (zone plus haute qu'à la souris, marquée d'un trait),
-  pour l'allonger. Avant l'appui long, la grille défile comme d'habitude
+- **Doigt** : **appui long** (450 ms) sur l'événement, jusqu'à ce que son
+  aperçu apparaisse, puis glisser ; sur son bord bas (zone plus haute qu'à
+  la souris, marquée d'un trait), pour l'allonger. Dans les outils de
+  développement d'un navigateur, la simulation tactile fait de la souris
+  un doigt : appui long là aussi. Avant l'appui long, la grille défile comme d'habitude
   et un toucher simple appelle `onEventClick`.
 - **Pendant le geste** : un aperçu montre la nouvelle place et les
   nouvelles heures ; l'événement reste à la sienne, estompé
@@ -312,6 +320,36 @@ du doigt, Échap, clic du relâchement), avec ces différences :
   rangée de la vue mois), jamais hors des jours affichés.
   `labels.moveDayHint` décrit ces touches au lecteur d'écran.
 
+### Événement qui ne se déplace pas
+
+Avec `onEventMoveRefused`, essayer de déplacer un événement qui ne bouge
+pas (pas le sien, « occupé », sur deux jours…)
+appelle `onEventMoveRefused(event, domEvent)` : l'application dit
+pourquoi, le composant ne connaît pas ses règles.
+
+```jsx
+<EventCalendar
+    events={slots.map(s => ({ ...s, editable: s.technicianId === me.id }))}
+    onEventChange={moveSlot}
+    onEventMoveRefused={(event) => showMessage(event.busy ? t("planning.busy") : t("planning.notYourSlot"))}
+/>
+```
+
+- **Quand** : souris enfoncée qui bouge de quelques pixels ; doigt qui
+  bouge après l'appui long ; flèche du clavier sur l'événement focalisé.
+  Une fois par geste, sans aperçu ; le clic du relâchement n'appelle pas
+  `onEventClick`.
+- **Rien ne change** pour un clic, un toucher simple, un balayage (la
+  grille défile) ; un appui long relâché sans bouger ouvre le menu de
+  l'événement avec `onEventMenu` (voir « Menu d'un événement »), sinon ne
+  fait rien.
+- Pendant le geste, le menu du navigateur de l'appui long reste fermé,
+  comme pour un événement qui se déplace.
+- Partout où un événement peut glisser : grille horaire, rangée
+  « journée entière », vue mois (un « occupé » de la vue mois laisse
+  passer le toucher vers son jour). Sans `onEventMoveRefused`, ces
+  événements restent tels quels (menu du navigateur à l'appui long).
+
 ## Menu d'un événement
 
 Avec `onEventMenu`, un **clic droit** sur un événement (ou la touche
@@ -323,8 +361,9 @@ Au doigt, comme l'agenda de DoliCal : un **appui long** sur un événement
 qui se déplace le soulève ; **relâché sans bouger**, il ouvre le menu (le
 clic qui suit n'appelle pas `onEventClick`) ; bougé, c'est un glisser. Sur
 un événement qui ne se déplace pas, l'appui long d'Android envoie de
-lui-même le clic droit. Jamais pour un « occupé » ; sans `onEventMenu`, le
-menu du navigateur.
+lui-même le clic droit ; avec `onEventMoveRefused`, il se comporte comme un
+événement qui se déplace : relâché sans bouger, le menu ; bougé, le refus.
+Jamais pour un « occupé » ; sans `onEventMenu`, le menu du navigateur.
 
 ```jsx
 <EventCalendar
@@ -340,6 +379,7 @@ menu du navigateur.
 | `onEventClick` | `(event, domEvent)` | toucher d'un événement (jamais un « occupé ») |
 | `onEventChange` | `({ event, start, end }, domEvent)` | fin d'un glisser ou touche fléchée sur un événement déplaçable (voir « Déplacer et allonger ») |
 | `onEventMenu` | `(event, domEvent)` | clic droit sur un événement, ou appui long du doigt relâché sans bouger (voir « Menu d'un événement ») ; jamais un « occupé » |
+| `onEventMoveRefused` | `(event, domEvent)` | glisser ou touche fléchée sur un événement qui ne se déplace pas, une fois par geste (voir « Événement qui ne se déplace pas ») |
 | `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée « journée entière » (pas dans la vue mois) |
 | `onDayClick` | `(date, domEvent)` | vue mois, toucher d'un jour ou de « +N » quand `views` n'offre pas `day` |
 | `onRangeChange` | `({ start, end, view })` | au montage, puis à chaque changement des jours affichés (vue mois : ses semaines entières) ; `end` exclu |

@@ -394,6 +394,130 @@ describe("EventCalendar - what can be dragged", () => {
   });
 });
 
+describe("EventCalendar - an event that does not move", () => {
+  it("tells the app once when a mouse drags it, with no preview and no touch after", () => {
+    const onEventChange = vi.fn();
+    const onEventClick = vi.fn();
+    const onEventMoveRefused = vi.fn();
+    const { container } = renderCalendar({ onEventChange, onEventClick, onEventMoveRefused });
+    layOut(container);
+
+    // Bob's repair (editable: false), a busy meeting, a night over midnight
+    [["repair", 1, 10], ["meeting", 3, 14], ["night", 4, 16]].forEach(([id, column, hour]) => {
+      const fixed = eventEl(container, id);
+      // One move: the one past the slop of a click tells the app
+      down(fixed, at(column, hour * 60 + 10));
+      move(at(column + 1, hour * 60 + 70));
+      expect(previewOf(container)).toBeNull();
+      up(at(column + 1, hour * 60 + 70));
+      fireEvent.click(fixed);
+    });
+
+    expect(onEventMoveRefused.mock.calls.map(([event]) => event.id)).toEqual(["repair", "meeting", "night"]);
+    expect(onEventMoveRefused.mock.calls[0][0]).toBe(events[2]);
+    expect(onEventMoveRefused.mock.calls[0][1].type).toBe("pointermove");
+    expect(onEventChange).not.toHaveBeenCalled();
+    expect(onEventClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps a click a click", () => {
+    const onEventClick = vi.fn();
+    const onEventMoveRefused = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventClick, onEventMoveRefused });
+    layOut(container);
+    const repair = eventEl(container, "repair");
+
+    down(repair, at(1, 10 * 60 + 10));
+    move({ clientX: 152, clientY: 132 });
+    up({ clientX: 152, clientY: 132 });
+    fireEvent.click(repair);
+
+    expect(onEventMoveRefused).not.toHaveBeenCalled();
+    expect(onEventClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the app when a finger held on it moves, and keeps the browser's menu shut", () => {
+    vi.useFakeTimers();
+    const onEventClick = vi.fn();
+    const onEventMoveRefused = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventClick, onEventMoveRefused });
+    layOut(container);
+    const repair = eventEl(container, "repair");
+
+    down(repair, at(1, 10 * 60 + 10), "touch");
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    // The long press of Android or of a simulated touch screen
+    expect(fireEvent.contextMenu(repair)).toBe(false);
+    expect(touchMove(repair)).toBe(true);
+    expect(onEventMoveRefused).not.toHaveBeenCalled();
+    move(at(1, 10 * 60 + 40));
+    move(at(2, 11 * 60 + 10));
+    up(at(2, 11 * 60 + 10));
+    fireEvent.click(repair);
+
+    expect(onEventMoveRefused).toHaveBeenCalledTimes(1);
+    expect(onEventMoveRefused.mock.calls[0][0]).toBe(events[2]);
+    expect(previewOf(container)).toBeNull();
+    expect(onEventClick).not.toHaveBeenCalled();
+  });
+
+  it("keeps a tap a tap, a swipe a scroll, and a hold lifted without moving nothing", () => {
+    vi.useFakeTimers();
+    const onEventClick = vi.fn();
+    const onEventMoveRefused = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventClick, onEventMoveRefused });
+    layOut(container);
+    const repair = eventEl(container, "repair");
+
+    down(repair, at(1, 10 * 60 + 10), "touch");
+    act(() => vi.advanceTimersByTime(120));
+    up(at(1, 10 * 60 + 10));
+    fireEvent.click(repair);
+    expect(onEventClick).toHaveBeenCalledTimes(1);
+
+    down(repair, at(1, 10 * 60 + 10), "touch");
+    move(at(1, 10 * 60 + 40));
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    expect(touchMove(repair)).toBe(false);
+    up(at(1, 10 * 60 + 40));
+
+    down(repair, at(1, 10 * 60 + 10), "touch");
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    up(at(1, 10 * 60 + 10));
+    fireEvent.click(repair);
+
+    expect(onEventMoveRefused).not.toHaveBeenCalled();
+    expect(onEventClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the app on an arrow key, which then does not scroll the grid", () => {
+    const onEventMoveRefused = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventClick: vi.fn(), onEventMoveRefused });
+    const repair = eventEl(container, "repair");
+
+    expect(fireEvent.keyDown(repair, { key: "ArrowDown" })).toBe(false);
+    expect(fireEvent.keyDown(repair, { key: "ArrowDown", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(repair, { key: "Enter" })).toBe(true);
+
+    expect(onEventMoveRefused).toHaveBeenCalledTimes(1);
+    expect(onEventMoveRefused.mock.calls[0][0]).toBe(events[2]);
+  });
+
+  it("changes nothing without onEventMoveRefused", () => {
+    vi.useFakeTimers();
+    const { container } = renderCalendar({ onEventChange: vi.fn() });
+    layOut(container);
+    const repair = eventEl(container, "repair");
+
+    // The browser's menu of a long press, as before
+    expect(repair.className).not.toContain("select-none");
+    down(repair, at(1, 10 * 60 + 10), "touch");
+    act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
+    expect(fireEvent.contextMenu(repair)).toBe(true);
+    up(at(1, 10 * 60 + 10));
+  });
+});
+
 describe("EventCalendar - drag, controlled", () => {
   it("puts the event back when the app keeps its events, where the app says when it changes them", () => {
     const { container, unmount } = renderCalendar({ onEventChange: vi.fn() });
