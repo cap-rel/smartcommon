@@ -48,6 +48,7 @@ export default {
     hideToolbar: { table: { category: "Main" } },
     hideCalendarList: { table: { category: "Main" } },
     swipeable: { table: { category: "Main" } },
+    weekNumbers: { table: { category: "Main" } },
     weekStartsOn: { table: { category: "Main" } },
     locale: { table: { category: "Main" } },
     labels: { table: { category: "Main" } },

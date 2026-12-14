@@ -610,6 +610,8 @@ export const pl = {
         noEvents: "Brak wydarzeń",
         moveHint: "Strzałki: przesuń o jeden krok lub jeden dzień. Shift + strzałka w górę lub w dół: zmień koniec.",
         moveDayHint: "Strzałka w lewo lub w prawo: przesuń o jeden dzień. Strzałka w górę lub w dół: o tydzień.",
+        weekNumber: "T{number}",
+        weekNumberName: "Tydzień {number}",
     },
     MiniCalendar: {
         previousMonth: "Poprzedni miesiąc",

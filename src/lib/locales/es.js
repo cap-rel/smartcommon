@@ -598,6 +598,8 @@ export const es = {
         noEvents: "Sin eventos",
         moveHint: "Flechas: mover un paso o un día. Mayús + flecha arriba o abajo: cambiar el final.",
         moveDayHint: "Flecha izquierda o derecha: mover un día. Flecha arriba o abajo: una semana.",
+        weekNumber: "S{number}",
+        weekNumberName: "Semana {number}",
     },
     MiniCalendar: {
         previousMonth: "Mes anterior",
