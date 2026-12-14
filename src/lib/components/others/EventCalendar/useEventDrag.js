@@ -377,6 +377,15 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
     return true;
   };
 
+  // A mouse drag over a block that does not move selects text, across the
+  // events around it. Pressed inside that selection, an event the calendar
+  // drags would start the browser's own drag of the text (pointercancel):
+  // nothing moved, until the selection was gone. The calendar drags it, never
+  // the browser.
+  const stopNativeDrag = (e) => {
+    e.preventDefault();
+  };
+
   const isDropClick = (e) => e.timeStamp < dropClickUntil.current;
 
   // Gives the focus back to a moved event, once the app has answered with
@@ -402,5 +411,5 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
 
   // Separate values, not one object: given to `ref`, attachGrid would make
   // a linter take the whole object for a ref.
-  return { attachGrid, attachDays, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, isDropClick };
+  return { attachGrid, attachDays, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick };
 };
