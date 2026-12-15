@@ -385,8 +385,51 @@ mois, il se déplace **par jours entiers** (voir "Par jours entiers").
   la fin. Chaque touche appelle `onEventChange`, et le focus suit
   l'événement quand l'application le déplace. `labels.moveHint` décrit ces
   touches au lecteur d'écran (`aria-describedby`).
-- Pas de défilement automatique au bord de la grille pendant le geste :
-  pour aller vers une heure cachée, lâcher, faire défiler, reprendre.
+- Avec `dragPageDelay`, un événement déplacé change aussi de page (voir
+  "Changer de page en glissant").
+
+### Changer de page en glissant
+
+Avec `dragPageDelay` (en millisecondes), comme l'agenda de DoliCal
+(`DOLICAL_DRAG_PAGE_DELAY`, 1 500 par défaut) : pendant le déplacement
+d'un événement, une **barre** se tient de chaque côté du calendrier. Le
+pointeur qui reste `dragPageDelay` sur l'une d'elles fait passer au jour,
+aux 3 jours, à la semaine ou au mois précédents ou suivants (comme les
+flèches : `onDateChange`, puis `onRangeChange`), et encore tant qu'il y
+reste ; le glisser continue sur les nouveaux jours, et l'événement se pose
+où on le lâche.
+
+```jsx
+<EventCalendar
+    events={events}
+    editable
+    dragPageDelay={1500}
+    date={day}
+    onDateChange={setDay}
+    onEventChange={({ event, start, end }) => moveEvent(event.id, start, end)}
+/>
+```
+
+- La barre sous le pointeur est mise en avant et **se remplit** de bas en
+  haut pendant le délai (rempli : la page change) ; elle dit où elle mène
+  (`labels.nextWeek` et les jours : "Next week · Dec 14 - 20").
+- **Largeur** : 40 px à la souris, comme DoliCal ; **24 px au doigt**, pour
+  que le premier et le dernier jour d'une semaine sur un téléphone (50 px
+  chacun) prennent encore un rendez-vous sans changer de page. La barre de
+  gauche couvre au moins la colonne des heures, qui ne prend aucun
+  rendez-vous : au téléphone, le doigt poussé contre le bord gauche de
+  l'écran l'atteint.
+- Seulement pour un événement **déplacé** (grille horaire, rangée "journée
+  entière", vue mois) : ni pour celui qu'on allonge par son bord bas, ni
+  pour celui qui ne se déplace pas (`onEventMoveRefused`). Échap fait
+  disparaître les barres ; les quitter avant le délai le remet à zéro.
+- **Au doigt**, le navigateur envoie le geste à l'élément touché, et
+  l'annule si cet élément quitte la page, ce que fait un changement de
+  page (son jour n'est plus affiché) : le calendrier le remet aussitôt dans
+  la page, caché, jusqu'à ce que le doigt se lève.
+- Pendant que la grille défile près de son bord haut ou bas, une bande
+  le montre.
+- Sans `dragPageDelay` (0, par défaut) : ni barre, ni changement de page.
 
 ### Par jours entiers
 
@@ -496,6 +539,7 @@ grille est alors en lecture seule.
 | `hideCalendarList` | `false` | sans la liste des agendas à cocher |
 | `swipeable` | `false` | un doigt qui glisse sur les jours change de période |
 | `weekNumbers` | `false` | numéro de semaine (ISO 8601) dans le coin des vues jour, 3 jours et semaine, à la place de "journée entière" |
+| `dragPageDelay` | `0` | millisecondes sur une barre de côté avant qu'un événement déplacé passe aux jours précédents ou suivants (DoliCal : 1500) ; 0 : pas de barre |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi ; un entier hors de 0-6 compte modulo 7, une autre valeur vaut lundi) |
 | `editable` | `false` | événements déplaçables (grille horaire, rangée "journée entière", vue mois), sauf `event.editable: false` |
 | `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) ; `"list"` seulement si on la demande |
@@ -527,6 +571,10 @@ mise à jour chaque minute.
 | `moveDayHint` | `Left or right arrow: move by one day. Up or down arrow: by one week.` (même chose, par jours entiers) |
 | `weekNumber` | `W{number}` (coin avec `weekNumbers`, `{number}` remplacé par "51" ou "51-52") |
 | `weekNumberName` | `Week {number}` (nom accessible du coin) |
+| `previousDay`, `nextDay` | `Previous day`, `Next day` (barres de `dragPageDelay`, vue jour) |
+| `previousDays`, `nextDays` | `Previous {count} days`, `Next {count} days` (vue 3 jours, `{count}` remplacé par 3) |
+| `previousWeek`, `nextWeek` | `Previous week`, `Next week` |
+| `previousMonth`, `nextMonth` | `Previous month`, `Next month` |
 
 Traductions : `locales.<lang>.EventCalendar` (fr, de, es, it, pl, nl, pt).
 Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
@@ -553,6 +601,8 @@ Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
 | `eventProps` | événement, dans toutes les vues (`data-busy`, `data-all-day`, `data-calendar-id`, `data-state`, `data-dragging` pendant un glisser) |
 | `resizeHandleProps` | bord bas d'un événement déplaçable (`data-resize-handle`) |
 | `dragPreviewProps` | aperçu pendant un glisser (`data-drag-preview` : `move` ou `resize`) |
+| `pageBarProps` | barre qui change de page pendant un glisser (`data-page-bar` : `previous` ou `next`, `data-armed` sous le pointeur) |
+| `scrollBandProps` | bande pendant que la grille défile (`data-scroll-band` : `up` ou `down`) |
 | `nowLineProps` | ligne de l'heure actuelle |
 | `monthHeaderProps` | vue mois : rangée collante des jours de la semaine |
 | `weekdayProps` | vue mois : nom d'un jour de la semaine |

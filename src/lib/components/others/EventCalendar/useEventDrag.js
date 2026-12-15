@@ -27,6 +27,16 @@ import { addDays, dayDragRange, daysBetween, dragRange, isSameDay, startOfDay, t
 // by frame while the pointer stays there: a phone shows a few hours, and the
 // touch that drags cannot scroll them.
 //
+// With onTurn, an event moved (not stretched) turns the pages too, as the
+// agenda of DoliCal: a bar stands on each side of the calendar during the
+// drag; the pointer that stays turnDelay on one of them shows the previous
+// or next days (the app changes its date), and again while it stays there.
+// The drag goes on over the new days. A finger's drag lives on the element
+// it pressed: the browser sends the touches there, and cancels the gesture
+// when that element leaves the page, which a page turned does (its day is
+// no longer shown). It is put back at once, out of sight, until the finger
+// lifts (keepHeld).
+//
 // An event that does not move can still be followed, when the app wants to
 // say why (onRefuse): the same gesture, without a preview, tells the app at
 // its first move, once. The browser's own menu of a long press stays shut
@@ -75,6 +85,23 @@ const WINDOW_LISTENERS = { pointermove: false, pointerup: false, pointercancel: 
 const SCROLL_EDGE = 48;
 const SCROLL_SPEED = 12;
 
+// Width of a bar that turns the page, at each side of the calendar: under a
+// mouse, as the agenda of DoliCal; under a finger, narrower, so that the
+// first and last days of a week on a phone (50 px each) still take a drop
+// without turning the page. The bar before covers at least the column of
+// the hours, which takes no drop.
+export const PAGE_BAR = 40;
+export const PAGE_BAR_TOUCH = 24;
+
+// What the edges show, compared before a render: bars and their place, the
+// armed one and its turns, the direction of the scroll
+// Pixels of the scroll bar of the body, which the bar after leaves free
+const scrollBarOf = (area) => Math.max(0, area.offsetWidth - area.clientWidth);
+
+const sameEdges = (a, b) => (a === null || b === null
+  ? a === b
+  : Object.keys(a).every((key) => a[key] === b[key]));
+
 const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.getTime() === b?.end.getTime();
 
 /**
@@ -86,14 +113,23 @@ const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.
  * @param {Function} options.onChange (item, { start, end }, domEvent) at the end of a gesture that changed something
  * @param {Function} [options.onMenu] (item, domEvent) when a finger holds an event, then lifts without moving
  * @param {Function} [options.onRefuse] (item, domEvent) when a gesture or an arrow key tries to move an event that does not move
+ * @param {Function} [options.onTurn] (direction) to show the previous (-1) or next (1) days during a move: the bars on the sides of the calendar
+ * @param {number}   [options.turnDelay] milliseconds the pointer stays on a bar before the page turns
  *
  * The returned scrollAreaRef goes on the element that scrolls the grid, and
  * headerRef on the sticky header over it: a drag near their edges scrolls.
+ * dragEdges says what to draw over the calendar during a drag (null:
+ * nothing): bars, whether the bars that turn the page show, before and after
+ * their widths, side the one armed (-1, 1 or 0), turns the pages it turned;
+ * scroll, the direction the grid scrolls (-1 up, 1 down, 0); and where, in
+ * pixels in the calendar (its root): top, height, left and right of the body,
+ * gridTop where the hours show under the header.
  */
-export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, onRefuse }) => {
+export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, onRefuse, onTurn, turnDelay }) => {
   // { item, mode, kind, range } during a drag (kind: "time" on the grid,
   // "day" in a day cell); range is null out of the grid or of the cells
   const [preview, setPreview] = useState(null);
+  const [edges, setEdges] = useState(null);
   const gesture = useRef(null);
   const gridRef = useRef(null);
   const scrollAreaRef = useRef(null);
@@ -103,7 +139,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
   // Read by the window listeners, which outlive the render that added them.
   const latest = useRef(null);
   useLayoutEffect(() => {
-    latest.current = { grid, days, events, onChange, onMenu, onRefuse };
+    latest.current = { grid, days, events, onChange, onMenu, onRefuse, onTurn, turnDelay };
   });
 
   // Once a drag has started, a finger no longer scrolls what it moves on: a
@@ -195,10 +231,43 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       return;
     }
     clearTimeout(g.timer);
+    clearTimeout(g.turnTimer);
     cancelAnimationFrame(g.scrollFrame);
     Object.entries(WINDOW_LISTENERS).forEach(([type, capture]) => window.removeEventListener(type, g.listeners[type], capture));
+    g.keeper?.disconnect();
+    if (g.stopScroll) {
+      document.removeEventListener("touchmove", g.stopScroll);
+    }
+    if (g.held) {
+      g.element.remove();
+    }
     gesture.current = null;
     setPreview(null);
+    setEdges(null);
+  };
+
+  // A finger's drag: the element it pressed stays in the page until it
+  // lifts (cf the top of this file). Taken out with its day (a page turned)
+  // or by the app, it is put back at once, out of sight: a mutation
+  // observer runs before the next touch reaches the page. The scroll of the
+  // finger is then stopped by the document, the grid being no longer its
+  // ancestor.
+  const keepHeld = (g) => {
+    // The function of this render, removed by finish whichever render calls it
+    g.stopScroll = stopScroll;
+    document.addEventListener("touchmove", g.stopScroll, { passive: false });
+    if (!g.root || typeof MutationObserver !== "function") {
+      return;
+    }
+    g.keeper = new MutationObserver(() => {
+      if (g.held || g.element.isConnected) {
+        return;
+      }
+      g.held = true;
+      Object.assign(g.element.style, { position: "fixed", left: "0", top: "0", visibility: "hidden", pointerEvents: "none" });
+      document.body.appendChild(g.element);
+    });
+    g.keeper.observe(g.root, { childList: true, subtree: true });
   };
 
   // Where the dragged event lands under a point: on the time grid, the
@@ -250,6 +319,13 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       refused: false,
       range: null,
       scrollFrame: null,
+      alongHeader: !!cell && !!headerRef.current?.contains(e.currentTarget),
+      // The bar under the pointer (-1, 1 or 0), the pages it turned, its timer
+      side: 0,
+      turns: 0,
+      turnTimer: null,
+      scroll: 0,
+      edges: null,
     };
 
     const follow = (x, y, force = false) => {
@@ -265,6 +341,84 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
         g.range = range;
         setPreview(g.canceled ? null : { item: g.item, mode: g.mode, kind: g.kind, range });
       }
+      aim();
+    };
+    g.follow = follow;
+
+    // The bars of a drag that turns the pages ({ before, after }: their
+    // widths), with the one under the pointer (side): an event moved, not
+    // stretched, not refused, not canceled. Null for any other drag.
+    const barsAt = () => {
+      const area = scrollAreaRef.current;
+      if (!g.active || !latest.current.onTurn || g.mode !== "move" || g.fixed || g.canceled || !area) {
+        return null;
+      }
+      const rect = area.getBoundingClientRect();
+      const width = g.mouse ? PAGE_BAR : PAGE_BAR_TOUCH;
+      const hours = gridRef.current?.firstElementChild?.getBoundingClientRect();
+      const before = Math.round(Math.max(width, hours ? hours.right - rect.left : 0));
+      const right = rect.right - scrollBarOf(area);
+      let side = 0;
+      if (g.y >= rect.top && g.y <= rect.bottom) {
+        if (g.x >= rect.left && g.x < rect.left + before) {
+          side = -1;
+        } else if (g.x > right - width && g.x <= right) {
+          side = 1;
+        }
+      }
+      return { before, after: width, side };
+    };
+
+    // The page before or after, then again while the pointer stays on its bar
+    const turn = () => {
+      g.turnTimer = setTimeout(turn, latest.current.turnDelay);
+      g.turns += 1;
+      latest.current.onTurn?.(g.side);
+      showEdges();
+    };
+
+    // Arms the bar under the pointer, disarms the one it left
+    const aim = () => {
+      const bars = barsAt();
+      const side = bars?.side ?? 0;
+      if (side !== g.side) {
+        clearTimeout(g.turnTimer);
+        g.side = side;
+        g.turns = 0;
+        g.turnTimer = side === 0 ? null : setTimeout(turn, latest.current.turnDelay);
+      }
+      showEdges(bars);
+    };
+
+    // What the edges show (cf edges in the doc of the hook), rendered when
+    // it changes: the bars, the band of the scroll, their place in the
+    // calendar (its root), in pixels
+    const showEdges = (bars = barsAt()) => {
+      const area = scrollAreaRef.current;
+      const scrolls = g.scroll !== 0 && !!area;
+      let next = null;
+      if ((bars || scrolls) && g.root) {
+        const rect = area.getBoundingClientRect();
+        const root = g.root.getBoundingClientRect();
+        const under = Math.max(rect.top, headerRef.current?.getBoundingClientRect().bottom ?? rect.top);
+        next = {
+          bars: !!bars,
+          side: bars?.side ?? 0,
+          turns: g.turns,
+          before: bars?.before ?? 0,
+          after: bars?.after ?? 0,
+          scroll: g.scroll,
+          top: Math.round(rect.top - root.top),
+          gridTop: Math.round(under - root.top),
+          height: Math.round(rect.height),
+          left: Math.round(rect.left - root.left),
+          right: Math.round(root.right - rect.right + scrollBarOf(area)),
+        };
+      }
+      if (!sameEdges(next, g.edges)) {
+        g.edges = next;
+        setEdges(next);
+      }
     };
 
     // One frame of the scroll near an edge, then the next while the pointer
@@ -274,14 +428,15 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       const area = scrollAreaRef.current;
       // The all-day row stays in the sticky header whatever the grid shows:
       // a drag along it, under the edge band, must not scroll the hours away.
-      const alongHeader = g.kind === "day" && !!headerRef.current?.contains(g.element);
-      const speed = g.active && !g.fixed && !g.canceled && !alongHeader ? edgeSpeed(g.y) : 0;
-      if (!area || speed === 0) {
-        return;
+      // Read when it was pressed: a page turned takes it out of the header.
+      const speed = g.active && !g.fixed && !g.canceled && !g.alongHeader ? edgeSpeed(g.y) : 0;
+      const before = area?.scrollTop;
+      if (area && speed !== 0) {
+        area.scrollTop = before + speed;
       }
-      const before = area.scrollTop;
-      area.scrollTop = before + speed;
-      if (area.scrollTop === before) {
+      g.scroll = area && area.scrollTop !== before ? Math.sign(speed) : 0;
+      if (g.scroll === 0) {
+        showEdges();
         return;
       }
       follow(g.x, g.y);
@@ -296,6 +451,9 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
 
     const activate = () => {
       g.active = true;
+      if (!g.mouse) {
+        keepHeld(g);
+      }
       follow(g.x, g.y, true);
       scrollAtEdge();
     };
@@ -483,6 +641,16 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
     return () => window.removeEventListener("pointerdown", forget, true);
   }, []);
 
+  // A page turned during a drag: the pointer, which did not move, is now
+  // over other days; the preview follows it there.
+  const shownDays = (days ?? []).map((day) => day.getTime()).join(",");
+  useLayoutEffect(() => {
+    const g = gesture.current;
+    if (g?.active) {
+      g.follow(g.x, g.y, true);
+    }
+  }, [shownDays]);
+
   // A calendar unmounted during a drag leaves no listener behind
   useEffect(() => finish, []);
 
@@ -491,5 +659,5 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
   // An event is being dragged: a swipe of the calendar leaves it alone
   const isDragging = () => gesture.current?.active === true;
 
-  return { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging };
+  return { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview: preview, dragEdges: edges, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging };
 };

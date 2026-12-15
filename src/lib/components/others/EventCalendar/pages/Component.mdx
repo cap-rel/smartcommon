@@ -92,6 +92,13 @@ bac à sable "Event Calendar" montre le geste avec `editable`, mais
 l'événement revient à sa place, car `onEventChange` n'y change pas
 `events`.
 
+Avec `dragPageDelay` (en millisecondes, 1500 dans DoliCal), un événement
+déplacé contre la barre d'un côté du calendrier, gardé là ce délai, passe
+aux jours précédents ou suivants, et encore tant qu'il y reste. La barre
+se remplit pendant le délai et dit où elle mène. 40 px à la souris, 24 px
+au doigt (la barre de gauche couvre au moins la colonne des heures). Dans
+l'exemple "Editable" : glisser un événement d'Alice contre le bord droit.
+
 ## Téléphone, tablette, ordinateur
 
 L'application choisit les vues offertes : `views={["day", "threeDays", "month"]}`
