@@ -301,7 +301,7 @@ grille est alors en lecture seule.
 |------|--------|------|
 | `startHour` | `7` | première heure affichée (0-23) |
 | `endHour` | `20` | heure de fin de la grille (1-24) |
-| `step` | `30` | minutes d'une plage (et durée d'un événement sans fin) |
+| `step` | `30` | minutes d'une plage (et durée d'un événement sans fin), réduites à ce qui reste de la journée : la grille finit au plus tard à minuit |
 | `hourHeight` | `48` | hauteur d'une heure, en pixels |
 | `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : « +N ») |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi) |

@@ -8,6 +8,7 @@ import { Button } from "lib/components";
 
 import { propTypes, defaultProps, DEFAULT_LABELS, VIEWS } from "./props";
 import {
+  MINUTES_PER_DAY,
   VIEW_DAYS,
   addDays,
   addMonths,
@@ -121,10 +122,13 @@ export const EventCalendar = (props) => {
   const calendarList = (calendars ?? []).filter((calendar) => !isNil(calendar?.id));
   const viewChoices = (views ?? []).filter((choice) => VIEWS.includes(choice));
 
-  // A grid of at least one slot, inside the day, whatever the props say.
-  const slotMinutes = step > 0 ? step : 30;
+  // A grid of at least one slot, inside the day, whatever the props say: a
+  // step longer than what is left of the day shrinks to it, so no slot and no
+  // dragged event ends on the next day.
+  const requestedStep = step > 0 ? step : 30;
   const firstMinute = clamp(Math.floor(startHour) || 0, 0, 23) * 60;
-  const lastMinute = Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + slotMinutes);
+  const lastMinute = Math.min(Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + requestedStep), MINUTES_PER_DAY);
+  const slotMinutes = Math.min(requestedStep, lastMinute - firstMinute);
   const totalMinutes = lastMinute - firstMinute;
   const grid = { firstMinute, lastMinute, step: slotMinutes };
 
