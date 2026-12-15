@@ -169,7 +169,7 @@ export const EventCalendar = (props) => {
   // The app wants to say why an event does not move (not its slot, busy...):
   // the events of the time grid that do not move follow the gesture too.
   const refusesMoves = isFunction(onEventMoveRefused);
-  const { attachGrid, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
+  const { attachGrid, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid,
     days,
@@ -637,6 +637,7 @@ export const EventCalendar = (props) => {
 
       <div { ...mergeProps("body", p => ({
         ...p,
+        ref: scrollAreaRef,
         className: "relative min-h-0 flex-1 overflow-y-auto",
       }))}>
         {view === "month" && renderMonth()}
@@ -644,6 +645,7 @@ export const EventCalendar = (props) => {
         {view !== "month" && <>
           <div { ...mergeProps("header", p => ({
             ...p,
+            ref: headerRef,
             className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
           }))}>
             <div className="flex">

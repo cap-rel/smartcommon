@@ -233,8 +233,13 @@ et **s'allonge ou se raccourcit** en tirant son bord bas. Vues jour,
   et un toucher simple appelle `onEventClick`.
 - **Pendant le geste** : un aperçu montre la nouvelle place et les
   nouvelles heures ; l'événement reste à la sienne, estompé
-  (`data-dragging="true"`). **Échap**, ou relâcher hors de la grille (sur
-  la barre, l'en-tête des jours, hors du calendrier), annule. Le clic que
+  (`data-dragging="true"`). Près du bord bas de la zone visible, ou juste
+  sous l'en-tête des jours, la grille défile d'elle-même tant que le
+  pointeur y reste, d'autant plus vite qu'il est près du bord : au doigt,
+  qui ne peut plus faire défiler pendant le glisser, c'est le seul moyen
+  d'atteindre une heure hors de l'écran. **Échap**, ou relâcher hors de la
+  grille (sur la barre, l'en-tête des jours, hors du calendrier), annule.
+  Le clic que
   le navigateur envoie au relâchement n'appelle pas `onEventClick` ; un
   nouvel appui, si.
 - **Clavier** : un événement déplaçable est un bouton, focalisable même
