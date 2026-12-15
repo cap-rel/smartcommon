@@ -519,6 +519,22 @@ describe("EventCalendar - an event that does not move", () => {
     expect(onEventMoveRefused.mock.calls[0][0]).toBe(events[2]);
   });
 
+  it("lets the keyboard reach a busy slot or a fixed event, to tell the app on an arrow key", () => {
+    const onEventMoveRefused = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventMoveRefused });
+
+    ["meeting", "repair"].forEach((id) => {
+      const el = eventEl(container, id);
+      expect(el.tagName).toBe("BUTTON");
+      act(() => el.focus());
+      expect(document.activeElement).toBe(el);
+      fireEvent.keyDown(document.activeElement, { key: "ArrowUp" });
+    });
+
+    expect(onEventMoveRefused.mock.calls.map(([event]) => event.id)).toEqual(["meeting", "repair"]);
+    expect(eventEl(container, "meeting").getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("changes nothing without onEventMoveRefused, nor in the all-day row", () => {
     vi.useFakeTimers();
     const onEventMoveRefused = vi.fn();
@@ -540,6 +556,103 @@ describe("EventCalendar - an event that does not move", () => {
     move({ clientX: 550, clientY: -20 });
     up({ clientX: 550, clientY: -20 });
     expect(onEventMoveRefused).not.toHaveBeenCalled();
+  });
+});
+
+// A phone: the body shows 300 px, under a 40 px sticky header of the days,
+// of the 600 px grid (08:00-18:00), which it scrolls up to 340 px.
+const layOutScrolled = (container) => {
+  const columns = columnsOf(container);
+  const grid = columns[0].parentElement;
+  const area = grid.parentElement;
+  const header = grid.previousElementSibling;
+  let scrollTop = 0;
+  Object.defineProperty(area, "scrollTop", {
+    configurable: true,
+    get: () => scrollTop,
+    set: (value) => {
+      scrollTop = Math.min(Math.max(value, 0), 340);
+    },
+  });
+  Object.defineProperty(area, "scrollHeight", { configurable: true, value: 640 });
+  Object.defineProperty(area, "clientHeight", { configurable: true, value: 300 });
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+    const index = columns.indexOf(this);
+    const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
+    if (index !== -1) {
+      return rect(index * 100, 40 - scrollTop, 100, 600);
+    }
+    if (this === area) {
+      return rect(0, 0, 700, 300);
+    }
+    return this === header ? rect(0, 0, 700, 40) : rect(0, 0, 0, 0);
+  });
+  // Above 40 px, the header covers the columns
+  document.elementFromPoint = (x, y) => (y >= 40 && y < 300 ? columns[Math.floor(x / 100)] ?? null : null);
+  return area;
+};
+
+// Point on screen of a minute of the day, the grid not scrolled
+const onScreen = (column, minute) => ({ clientX: column * 100 + 50, clientY: 40 + minute - 8 * 60 });
+
+describe("EventCalendar - drag near an edge of a scrolled grid", () => {
+  const fakeFrames = () => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+
+  it("scrolls down while the pointer stays near the bottom, to drop on hours not shown at first", () => {
+    fakeFrames();
+    const onEventChange = vi.fn();
+    const { container } = renderCalendar({ onEventChange });
+    const area = layOutScrolled(container);
+
+    down(eventEl(container, "visit"), onScreen(2, 10 * 60 + 10));
+    // The bottom edge of the body, held still
+    move({ clientX: 250, clientY: 290 });
+    act(() => vi.advanceTimersByTime(2000));
+    expect(area.scrollTop).toBe(340);
+    expect(previewOf(container)).not.toBeNull();
+    up({ clientX: 250, clientY: 290 });
+
+    // 590 px into the grid, past 17:40: the hour fits up to the 18:00 end
+    expect(change(onEventChange)).toEqual({ id: "visit", start: new Date(2026, 11, 9, 17, 0), end: new Date(2026, 11, 9, 18, 0) });
+  });
+
+  it("scrolls up under the header of the days, and not at all from the middle", () => {
+    fakeFrames();
+    const { container } = renderCalendar({ onEventChange: vi.fn() });
+    const area = layOutScrolled(container);
+    area.scrollTop = 200;
+
+    down(eventEl(container, "visit"), { clientX: 250, clientY: 170 });
+    move({ clientX: 250, clientY: 160 });
+    act(() => vi.advanceTimersByTime(500));
+    expect(area.scrollTop).toBe(200);
+
+    move({ clientX: 250, clientY: 50 });
+    act(() => vi.advanceTimersByTime(2000));
+    expect(area.scrollTop).toBe(0);
+    up({ clientX: 250, clientY: 50 });
+  });
+
+  it("stops scrolling at the release and for a finger that scrolls instead of dragging", () => {
+    fakeFrames();
+    const { container } = renderCalendar({ onEventChange: vi.fn() });
+    const area = layOutScrolled(container);
+
+    down(eventEl(container, "visit"), onScreen(2, 10 * 60 + 10));
+    move({ clientX: 250, clientY: 290 });
+    act(() => vi.advanceTimersByTime(50));
+    up({ clientX: 250, clientY: 290 });
+    const released = area.scrollTop;
+    expect(released).toBeGreaterThan(0);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(area.scrollTop).toBe(released);
+
+    // Moved before the long press: the browser scrolls, not the calendar
+    area.scrollTop = 0;
+    down(eventEl(container, "visit"), onScreen(2, 10 * 60 + 10), "touch");
+    move({ clientX: 250, clientY: 290 });
+    act(() => vi.advanceTimersByTime(2000));
+    expect(area.scrollTop).toBe(0);
   });
 });
 
@@ -602,5 +715,33 @@ describe("EventCalendar - drag with the keyboard", () => {
     const visit = eventEl(container, "visit");
     expect(visit.closest("[data-date]").getAttribute("data-date")).toBe("2026-12-10");
     expect(document.activeElement).toBe(visit);
+  });
+
+  it("does not take the focus back later when the app refused the move", () => {
+    const { container, rerender } = renderCalendar({ onEventChange: vi.fn() });
+    const visit = eventEl(container, "visit");
+    visit.focus();
+    fireEvent.keyDown(visit, { key: "ArrowDown" });
+
+    // The user clicks beside the calendar, then the app reloads its events
+    fireEvent.pointerDown(document.body);
+    act(() => visit.blur());
+    rerender(<EventCalendar defaultDate={DATE} locale="en-US" startHour={8} endHour={18} editable
+      events={events.map(event => ({ ...event }))} onEventChange={vi.fn()} />);
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves the focus where the user put it while the app was answering", () => {
+    const { container, rerender } = renderCalendar({ onEventChange: vi.fn() });
+    const visit = eventEl(container, "visit");
+    visit.focus();
+    fireEvent.keyDown(visit, { key: "ArrowDown" });
+
+    eventEl(container, "call").focus();
+    rerender(<EventCalendar defaultDate={DATE} locale="en-US" startHour={8} endHour={18} editable
+      events={events.map(event => ({ ...event }))} onEventChange={vi.fn()} />);
+
+    expect(document.activeElement).toBe(eventEl(container, "call"));
   });
 });

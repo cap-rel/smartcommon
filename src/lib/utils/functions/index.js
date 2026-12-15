@@ -14,3 +14,4 @@ export * from "./badge";
 export * from "./typeErrors";
 export * from "./lodashComplement";
 export * from "./zipBundle";
+export * from "./readImageBarcodes";

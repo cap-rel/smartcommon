@@ -295,3 +295,45 @@ describe("circuit breaker - cause of a server-side trip", () => {
         expect(blocked.circuitStatus).toBeUndefined();
     });
 });
+
+describe("circuit breaker - QR code scanned after a dead session", () => {
+    const pairingId = "deadbeef".repeat(4);
+    const claimed = (method, url) => ({
+        ok: true,
+        status: 200,
+        json: async () => (url.endsWith("/claim") ? { status: "claimed", claim_token: "t0k3n" } : { ok: true }),
+    });
+
+    // The session of the phone revoked on the server (device revoked or
+    // deleted, tokens disabled from the user card): the 401 ejects the app to
+    // /login and opens the 30s circuit.
+    const ejectDeadSession = async (result) => {
+        kyCtrl.responder = unauthorized;
+        await expect(result.current.get("x")).rejects.toThrow();
+        expect(gstState.unset).toHaveBeenCalledWith("user");
+    };
+
+    it("lets the claim reach the server right away, like a password login", async () => {
+        const { result } = renderHook(() => useApiContext());
+        await ejectDeadSession(result);
+
+        const calls = [];
+        kyCtrl.responder = (method, url, options) => {
+            calls.push(url);
+            return claimed(method, url, options);
+        };
+        await expect(result.current.claimQrPair(pairingId, {})).resolves.toEqual({ status: "claimed", claim_token: "t0k3n" });
+        expect(calls).toEqual([`qr-pair/${pairingId}/claim`]);
+    });
+
+    it("releases the dead-session latch, so a refused new session ejects again", async () => {
+        const { result } = renderHook(() => useApiContext());
+        await ejectDeadSession(result);
+
+        kyCtrl.responder = claimed;
+        await result.current.claimQrPair(pairingId, {});
+
+        gstState.unset.mockReset();
+        await ejectDeadSession(result);
+    });
+});

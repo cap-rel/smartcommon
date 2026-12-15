@@ -113,6 +113,8 @@ export const pt = {
         title: "Assinatura",
         pendingBadge: "Envio pendente...",
         signerPlaceholder: "Nome do signatário",
+        eraseLabel: "Apagar a assinatura",
+        validateLabel: "Validar a assinatura",
     },
     Boolean: {
         requiredError: "Este campo deve estar marcado.",
@@ -150,6 +152,7 @@ export const pt = {
         confirm: "Validar",
         backspace: "Apagar",
         decimalSeparator: "Separador decimal",
+        toggleSign: "Trocar o sinal",
         digit: (key) => `Dígito ${key}`,
     },
     PinPad: {
@@ -225,6 +228,7 @@ export const pt = {
         pairingCancelled: "Emparelhamento cancelado a partir do computador.",
         pairingTimeout: "Tempo de espera excedido, tente novamente.",
         pairingAlreadyClaimed: "Este QR code já foi utilizado. Peça um novo no computador.",
+        pairingDeviceHasSession: "Este dispositivo ainda tem uma sessão desta conta. Revogue-a no separador SmartAuth da ficha do utilizador e gere um novo QR code.",
         pairingNotFound: "Este QR code já não é válido. Peça um novo no computador.",
         rateLimited: "Demasiadas tentativas. Aguarde alguns instantes antes de tentar novamente.",
         requiredField: "Este campo é obrigatório.",
@@ -289,6 +293,17 @@ export const pt = {
         sortAscending: "Ordenação ascendente",
         sortDescending: "Ordenação descendente",
         rowsSelected: (n) => `${n} linha(s) selecionada(s)`,
+    },
+    FramedCamera: {
+        title: "Tirar uma foto",
+        hint: "Coloque o documento dentro da moldura",
+        capture: "Tirar a foto",
+        rotateFrame: "Rodar a moldura",
+        pickFile: "Escolher uma foto",
+        close: "Fechar",
+        cameraPermissionDenied: "Permissão da câmara negada. Permita o acesso nas definições do navegador ou escolha uma foto.",
+        cameraError: "Não é possível aceder à câmara. Escolha uma foto em alternativa.",
+        captureError: "Não foi possível tirar a foto. Tente novamente.",
     },
     BarcodeScanner: {
         title: "Ler um código",

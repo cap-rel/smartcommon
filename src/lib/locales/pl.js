@@ -118,6 +118,8 @@ export const pl = {
         title: "Podpis",
         pendingBadge: "Oczekuje na wysłanie...",
         signerPlaceholder: "Imię i nazwisko podpisującego",
+        eraseLabel: "Wyczyść podpis",
+        validateLabel: "Zatwierdź podpis",
     },
     Boolean: {
         requiredError: "To pole musi być zaznaczone.",
@@ -159,6 +161,7 @@ export const pl = {
         confirm: "Zatwierdź",
         backspace: "Wymaż",
         decimalSeparator: "Separator dziesiętny",
+        toggleSign: "Zmień znak",
         digit: (key) => `Cyfra ${key}`,
     },
     PinPad: {
@@ -234,6 +237,7 @@ export const pl = {
         pairingCancelled: "Parowanie anulowane na komputerze.",
         pairingTimeout: "Czas oczekiwania przekroczony, spróbuj ponownie.",
         pairingAlreadyClaimed: "Ten kod QR został już użyty. Poproś o nowy na komputerze.",
+        pairingDeviceHasSession: "To urządzenie ma nadal sesję tego konta. Unieważnij ją w zakładce SmartAuth karty użytkownika, a następnie wygeneruj nowy kod QR.",
         pairingNotFound: "Ten kod QR nie jest już ważny. Poproś o nowy na komputerze.",
         rateLimited: "Zbyt wiele prób. Zaczekaj chwilę, zanim spróbujesz ponownie.",
         requiredField: "To pole jest wymagane.",
@@ -298,6 +302,17 @@ export const pl = {
         sortAscending: "Sortowanie rosnąco",
         sortDescending: "Sortowanie malejąco",
         rowsSelected: (n) => `Zaznaczonych wierszy: ${n}`,
+    },
+    FramedCamera: {
+        title: "Zrób zdjęcie",
+        hint: "Umieść dokument w ramce",
+        capture: "Zrób zdjęcie",
+        rotateFrame: "Obróć ramkę",
+        pickFile: "Wybierz zdjęcie",
+        close: "Zamknij",
+        cameraPermissionDenied: "Odmowa dostępu do aparatu. Zezwól na dostęp w ustawieniach przeglądarki lub wybierz zdjęcie.",
+        cameraError: "Brak dostępu do aparatu. Wybierz zamiast tego zdjęcie.",
+        captureError: "Nie udało się zrobić zdjęcia. Spróbuj ponownie.",
     },
     BarcodeScanner: {
         title: "Zeskanuj kod",

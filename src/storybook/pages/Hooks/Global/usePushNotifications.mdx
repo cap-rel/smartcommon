@@ -16,11 +16,19 @@ import { usePushNotifications } from "@cap-rel/smartcommon";
 ## Signature
 
 ```js
-const push = usePushNotifications();
+const push = usePushNotifications(options?);
 ```
 
-Aucun paramètre. Les requêtes passent par `useApi()` : à monter sous
-`<Provider>`.
+Sans option, les requêtes passent par `useApi()` (jeton SmartAuth) : à monter
+sous `<Provider>`.
+
+| Option | Type | Rôle |
+|---|---|---|
+| `paths` | object | Remplace une ou plusieurs routes : `vapidPublicKey`, `subscribe`, `unsubscribe`, `subscriptions`. `subscriptions: null` quand le serveur n'expose pas de liste. |
+| `request` | `(method, path, options) => Promise<json>` | Remplace le client authentifié SmartAuth pour l'abonnement, le désabonnement, la liste et le rejeu `push-resubscribe`. `method` vaut `"get"`, `"post"` ou `"del"`, `options` porte `{ json }`. |
+
+Les options sont relues à chaque appel : un objet passé en ligne ne recrée ni
+les actions ni l'écoute du service worker.
 
 ## Valeur retournée
 
@@ -67,6 +75,32 @@ export const PushSetting = () => {
 };
 ```
 
+## Module qui authentifie ses propres clients
+
+Une PWA publique dont le module connecte lui-même ses clients (compte
+`llx_societe_account`, en-tête `Authorization` propre au module) passe ses
+routes et sa fonction de requête. La clé VAPID reste lue sur la route publique
+de SmartAuth.
+
+```jsx
+const { public: api } = useApi();
+
+const push = usePushNotifications({
+  paths: {
+    subscribe: "customer/push/subscribe",
+    unsubscribe: "customer/push/unsubscribe",
+    subscriptions: null,
+  },
+  request: (method, path, options = {}) =>
+    api[method === "del" ? "delete" : method](path, {
+      ...options,
+      headers: { Authorization: `Customer ${token}` },
+    }).json(),
+});
+```
+
+`<NotificationToggle pushOptions={...} />` transmet les mêmes options au hook.
+
 ## Points d'attention
 
 - Le hook ne lève jamais d'erreur : un navigateur sans support donne
@@ -80,7 +114,7 @@ export const PushSetting = () => {
   `"Server not configured for push"`.
 - Quand le service worker renouvelle l'abonnement, il envoie le message
   `push-resubscribe` ; le hook rejoue alors `POST push/subscribe` avec le jeton
-  de l'utilisateur. Le service worker du projet doit gérer `push`,
+  de l'utilisateur (ou la route et la fonction `request` passées en option). Le service worker du projet doit gérer `push`,
   `notificationclick` et `pushsubscriptionchange`.
 
 Guide complet : `docs/push-notifications.md`.
