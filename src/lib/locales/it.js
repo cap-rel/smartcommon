@@ -607,6 +607,7 @@ export const it = {
         calendars: "Calendari",
         busy: "Occupato",
         more: "altri {count}",
+        moveHint: "Frecce: sposta di un passo o di un giorno. Maiusc + freccia su o giù: cambia la fine.",
     },
     LogoutConfirm: {
         title: "Modifiche non inviate",

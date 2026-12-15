@@ -39,6 +39,30 @@ de `monthEventRows` lignes. Toucher un jour ou « +N » ouvre ce jour en vue
 jour, ou appelle `onDayClick` si la vue jour n'est pas offerte. Le calcul
 des semaines est celui de `PlainCalendar` (`monthGridDays`).
 
+## Déplacer et allonger
+
+Avec `onEventChange` et `editable` (ou `editable: true` sur un événement),
+un événement de la grille horaire se déplace en le faisant glisser, y
+compris vers un autre jour, et s'allonge en tirant son bord bas, aimanté
+au pas `step`. À la souris, dès qu'elle bouge ; au doigt, après un appui
+long, pour que la grille défile toujours ; au clavier, avec les flèches.
+Le composant reste contrôlé : il appelle `onEventChange({ event, start, end })`
+et l'application met à jour `events`, ou non. Les « occupé » et les
+journées entières ne bougent pas. Avec `onEventMoveRefused`, essayer de
+déplacer un événement qui ne bouge pas l'appelle, pour que l'application
+dise pourquoi (sans lui, l'appui long ouvre le menu du navigateur).
+
+**Pour l'essayer** : l'exemple « Editable », plus bas. Seuls les
+événements d'Alice (couleur principale) bougent, comme « ses créneaux »
+dans une application ; les autres appellent `onEventMoveRefused`, écrit
+sous le calendrier. À la souris : appuyer sur l'événement et glisser. Au
+doigt, ou avec la simulation tactile des outils de développement du
+navigateur : appui long jusqu'à ce que l'aperçu apparaisse, puis glisser.
+Le bord bas allonge ou raccourcit. L'exemple du haut ne déplace rien ; le
+bac à sable « Event Calendar » montre le geste avec `editable`, mais
+l'événement revient à sa place, car `onEventChange` n'y change pas
+`events`.
+
 ## Téléphone, tablette, ordinateur
 
 L'application choisit les vues offertes : `views={["day", "threeDays", "month"]}`
@@ -47,7 +71,7 @@ sur un téléphone, la semaine en plus sur une tablette ou un ordinateur.
 ## i18n
 
 `labels` (`today`, `previous`, `next`, `day`, `threeDays`, `week`,
-`month`, `allDay`, `calendars`, `busy`, `more`), anglais par défaut, traductions dans
+`month`, `allDay`, `calendars`, `busy`, `more`, `moveHint`), anglais par défaut, traductions dans
 `locales.<lang>.EventCalendar`. Les dates et les heures suivent `locale`
 (Intl).
 

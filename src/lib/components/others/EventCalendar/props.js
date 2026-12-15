@@ -21,6 +21,8 @@ export const eventShape = PropTypes.shape({
   allDay: PropTypes.bool,
   /** Grey, read-only block: the time is taken, the title is the one given (labels.busy when none) */
   busy: PropTypes.bool,
+  /** Can be dragged on the time grid; overrides the calendar's `editable` either way */
+  editable: PropTypes.bool,
 });
 
 export const calendarShape = PropTypes.shape({
@@ -64,8 +66,15 @@ export const propTypes = {
   /** Locale of the dates and hours (Intl), browser's by default */
   locale: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
 
+  /** Events can be dragged on the time grid (move, stretch), unless they say otherwise (event.editable) */
+  editable: PropTypes.bool,
+
   /** (event, domEvent) on a touched event; busy events never call it */
   onEventClick: PropTypes.func,
+  /** ({ event, start, end }, domEvent) at the end of a drag: the app updates its events, or not */
+  onEventChange: PropTypes.func,
+  /** (event, domEvent) when an event of the time grid that does not move is dragged (a mouse that moves, a finger held then moved) or gets an arrow key: the app says why; the browser's menu of a long press then stays shut */
+  onEventMoveRefused: PropTypes.func,
   /** ({ start, end, allDay }, domEvent) on a touched free slot or all-day cell */
   onSlotClick: PropTypes.func,
   /** (date, domEvent) on a touched day or "+N" of the month view, when the day view is not offered */
@@ -89,6 +98,8 @@ export const propTypes = {
     busy: PropTypes.string,
     /** Accessible name of "+N": "{count}" is replaced by N */
     more: PropTypes.string,
+    /** Accessible description of a draggable event: its keyboard keys */
+    moveHint: PropTypes.string,
   }),
 
   containerProps: PropTypes.object,
@@ -109,6 +120,8 @@ export const propTypes = {
   dayColumnProps: PropTypes.object,
   slotProps: PropTypes.object,
   eventProps: PropTypes.object,
+  resizeHandleProps: PropTypes.object,
+  dragPreviewProps: PropTypes.object,
   nowLineProps: PropTypes.object,
   monthHeaderProps: PropTypes.object,
   weekdayProps: PropTypes.object,
@@ -131,6 +144,7 @@ export const defaultProps = {
   monthEventRows: 3,
   weekStartsOn: 1,
   locale: "default",
+  editable: false,
 };
 
 export const DEFAULT_LABELS = {
@@ -145,4 +159,5 @@ export const DEFAULT_LABELS = {
   calendars: "Calendars",
   busy: "Busy",
   more: "{count} more",
+  moveHint: "Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.",
 };
