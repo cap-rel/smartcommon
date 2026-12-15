@@ -80,4 +80,7 @@ export const DEFAULT_LABELS = {
   title: "Signature",
   pendingBadge: "Sending...",
   signerPlaceholder: "Signer name",
+  // Accessible names of the two icon buttons
+  eraseLabel: "Erase the signature",
+  validateLabel: "Validate the signature",
 };

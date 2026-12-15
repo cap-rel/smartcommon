@@ -111,6 +111,8 @@ export const de = {
         title: "Unterschrift",
         pendingBadge: "Senden ausstehend...",
         signerPlaceholder: "Name des Unterzeichners",
+        eraseLabel: "Unterschrift löschen",
+        validateLabel: "Unterschrift bestätigen",
     },
     Boolean: {
         requiredError: "Dieses Feld muss aktiviert werden.",
@@ -148,6 +150,7 @@ export const de = {
         confirm: "Bestätigen",
         backspace: "Löschen",
         decimalSeparator: "Dezimaltrennzeichen",
+        toggleSign: "Vorzeichen wechseln",
         digit: (key) => `Ziffer ${key}`,
     },
     PinPad: {
@@ -223,6 +226,7 @@ export const de = {
         pairingCancelled: "Pairing wurde am Computer abgebrochen.",
         pairingTimeout: "Zeitüberschreitung, bitte erneut versuchen.",
         pairingAlreadyClaimed: "Dieser QR code wurde bereits verwendet. Fordern Sie einen neuen am Computer an.",
+        pairingDeviceHasSession: "Dieses Gerät hat noch eine Sitzung dieses Kontos. Widerrufen Sie sie im SmartAuth-Reiter der Benutzerkarte und erzeugen Sie dann einen neuen QR code.",
         pairingNotFound: "Dieser QR code ist nicht mehr gültig. Fordern Sie einen neuen am Computer an.",
         rateLimited: "Zu viele Versuche. Bitte warten Sie einen Moment, bevor Sie es erneut versuchen.",
         requiredField: "Dieses Feld ist erforderlich.",
@@ -287,6 +291,17 @@ export const de = {
         sortAscending: "Aufsteigend sortieren",
         sortDescending: "Absteigend sortieren",
         rowsSelected: (n) => `${n} Zeile(n) ausgewählt`,
+    },
+    FramedCamera: {
+        title: "Foto aufnehmen",
+        hint: "Dokument im Rahmen ausrichten",
+        capture: "Foto aufnehmen",
+        rotateFrame: "Rahmen drehen",
+        pickFile: "Foto auswählen",
+        close: "Schließen",
+        cameraPermissionDenied: "Kamerazugriff verweigert. Erlauben Sie den Zugriff in den Browsereinstellungen oder wählen Sie ein Foto.",
+        cameraError: "Kein Zugriff auf die Kamera. Wählen Sie stattdessen ein Foto.",
+        captureError: "Das Foto konnte nicht aufgenommen werden. Bitte erneut versuchen.",
     },
     BarcodeScanner: {
         title: "Code scannen",

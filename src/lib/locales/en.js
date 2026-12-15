@@ -34,6 +34,7 @@ import { DEFAULT_LABELS as DevicePicker } from "lib/components/others/DevicePick
 import { DEFAULT_LABELS as DeviceIdentificationComponent } from "lib/components/others/DeviceIdentificationComponent/props";
 import { DEFAULT_LABELS as DataTable } from "lib/components/others/DataTable/props";
 import { DEFAULT_LABELS as BarcodeScanner } from "lib/components/others/BarcodeScanner/props";
+import { DEFAULT_LABELS as FramedCamera } from "lib/components/others/FramedCamera/props";
 import { DEFAULT_LABELS as AboutModal } from "lib/components/others/AboutModal/props";
 import { DEFAULT_LABELS as NotificationToggle } from "lib/components/others/NotificationToggle/props";
 import { DEFAULT_LABELS as Files } from "lib/components/formats/Files/props";
@@ -95,6 +96,7 @@ export const en = {
     DeviceIdentificationComponent,
     DataTable,
     BarcodeScanner,
+    FramedCamera,
     AboutModal,
     NotificationToggle,
     Files,

@@ -6,9 +6,23 @@
 // must sit on the 09:00 line whatever the timezone, and a day is the span
 // between two local midnights (23 or 25 hours on a DST change).
 
-import { isDate, isNumber, isString } from "lodash";
+import { isDate, isNumber, isObject, isString } from "lodash";
 
-import { monthGridDays } from "lib/utils";
+import { createLogger, monthGridDays } from "lib/utils";
+
+const logger = createLogger("EventCalendar");
+
+// Each dropped event is reported once, not at every render of the calendar.
+const reportedEvents = new WeakSet();
+const reportDropped = (event) => {
+  if (isObject(event)) {
+    if (reportedEvents.has(event)) {
+      return;
+    }
+    reportedEvents.add(event);
+  }
+  logger.warn("Event not shown: its start is not a date", event);
+};
 
 export const MINUTES_PER_DAY = 24 * 60;
 
@@ -83,15 +97,18 @@ export const VIEW_DAYS = { day: 1, threeDays: 3, week: 7, list: 14 };
  * PlainCalendar draws).
  */
 export const getVisibleDays = (view, anchor, weekStartsOn = 1) => {
+  // Any integer counts modulo 7, anything else is Monday: the same first day
+  // for the week and the month views, and a week that holds its anchor.
+  const firstDay = Number.isInteger(weekStartsOn) ? ((weekStartsOn % 7) + 7) % 7 : 1;
   if (view === "month") {
-    return monthGridDays(anchor.getFullYear(), anchor.getMonth(), weekStartsOn);
+    return monthGridDays(anchor.getFullYear(), anchor.getMonth(), firstDay);
   }
 
   const count = VIEW_DAYS[view] ?? VIEW_DAYS.week;
   let first = startOfDay(anchor);
 
   if (view === "list" || count === VIEW_DAYS.week) {
-    const offset = (first.getDay() - weekStartsOn + 7) % 7;
+    const offset = (first.getDay() - firstDay + 7) % 7;
     first = addDays(first, -offset);
   }
 
@@ -109,6 +126,7 @@ export const getVisibleDays = (view, anchor, weekStartsOn = 1) => {
 export const normalizeEvents = (events, step) => (events ?? []).flatMap((event) => {
   const start = toDate(event?.start);
   if (!start) {
+    reportDropped(event);
     return [];
   }
 

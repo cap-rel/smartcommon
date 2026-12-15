@@ -21,7 +21,10 @@ chaque route métier.
   via `responsive=true` (défaut).
 - **Réservation d'espace `<Tabbar>`** : détecte automatiquement
   `[data-component='Tabbar']` dans l'arbre et réserve l'espace
-  approprié (padding-bottom mobile, margin-left desktop).
+  approprié (padding-bottom mobile, margin-left desktop). La barre est
+  suivie, pas lue une seule fois au montage : une page qui s'affiche d'abord
+  sans barre (chargement, introuvable) puis avec réserve bien la place, et
+  la rend quand la barre disparaît ou change de taille.
 
 ## Clavier virtuel
 

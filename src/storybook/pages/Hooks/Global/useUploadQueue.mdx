@@ -92,6 +92,10 @@ export const InterventionPhotos = ({ interventionId }) => {
 - Les envois non terminés d'une session précédente sont rechargés au premier
   montage, puis relancés si le réseau est là.
 - `onResolved` est appelé avant que la ligne ne quitte la file : c'est le seul
-  moment où l'`upload_id` est disponible.
+  moment où l'`upload_id` est disponible. Une promesse renvoyée par l'écouteur
+  est attendue ; s'il échoue, la ligne est gardée et rejouée au démarrage
+  suivant.
+- `onUploadFailed(cb)` (export de niveau module) signale un envoi refusé
+  (4xx), à court d'essais ou annulé : `cb({ pending_id, reason, lastError, meta })`.
 
 Guide complet : `docs/upload-queue.md`. Voir aussi `docs/offline.md`.
