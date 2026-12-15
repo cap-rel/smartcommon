@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { FaChevronLeft, FaChevronRight, FaRegCalendar } from "react-icons/fa6";
 import { chunk, isBoolean, isFunction, isNil, isString } from "lodash";
 
-import { applyFunctionIfNotNil, datetimeFormat, ISOFormat } from "lib/utils";
+import { applyFunctionIfNotNil, createLogger, datetimeFormat, ISOFormat } from "lib/utils";
 import { useVariantMerger } from "lib/hooks";
 import { Button } from "lib/components";
 
 import { propTypes, defaultProps, DEFAULT_LABELS, DEFAULT_VIEWS, VIEWS } from "./props";
 import {
+  MINUTES_PER_DAY,
   VIEW_DAYS,
   addDays,
   addMonths,
@@ -44,6 +45,17 @@ const LIST_WEEKDAY = { weekday: "long" };
 const LIST_MONTH = { month: "short", year: "numeric" };
 
 const GUTTER_CLASS_NAME = "w-14 shrink-0";
+
+const logger = createLogger("EventCalendar");
+
+// A malformed locale is reported once, not at every date of every render.
+const reportedLocales = new Set();
+const reportBadLocale = (locale, error) => {
+  if (!reportedLocales.has(locale)) {
+    reportedLocales.add(locale);
+    logger.warn(`Locale "${locale}" refused by Intl, dates shown in the browser's locale`, error);
+  }
+};
 
 // Height of a month day: its number, then one line per event row. Keeps the
 // weeks of a month even, and scrolls the month rather than squash it on a
@@ -124,10 +136,13 @@ export const EventCalendar = (props) => {
   const calendarList = (calendars ?? []).filter((calendar) => !isNil(calendar?.id));
   const viewChoices = (views ?? []).filter((choice) => VIEWS.includes(choice));
 
-  // A grid of at least one slot, inside the day, whatever the props say.
-  const slotMinutes = step > 0 ? step : 30;
+  // A grid of at least one slot, inside the day, whatever the props say: a
+  // step longer than what is left of the day shrinks to it, so no slot and no
+  // dragged event ends on the next day.
+  const requestedStep = step > 0 ? step : 30;
   const firstMinute = clamp(Math.floor(startHour) || 0, 0, 23) * 60;
-  const lastMinute = Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + slotMinutes);
+  const lastMinute = Math.min(Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + requestedStep), MINUTES_PER_DAY);
+  const slotMinutes = Math.min(requestedStep, lastMinute - firstMinute);
   const totalMinutes = lastMinute - firstMinute;
   const grid = { firstMinute, lastMinute, step: slotMinutes };
 
@@ -157,7 +172,7 @@ export const EventCalendar = (props) => {
   // The app wants to say why an event does not move (not its slot, busy...):
   // the events of the time grid that do not move follow the gesture too.
   const refusesMoves = isFunction(onEventMoveRefused);
-  const { attachGrid, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
+  const { attachGrid, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid,
     days,
@@ -174,7 +189,8 @@ export const EventCalendar = (props) => {
   const format = (date, options) => {
     try {
       return datetimeFormat(date, options, locale);
-    } catch {
+    } catch (error) {
+      reportBadLocale(locale, error);
       return datetimeFormat(date, options);
     }
   };
@@ -279,7 +295,10 @@ export const EventCalendar = (props) => {
     const followed = canMove || canRefuse;
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
-    const Tag = clickable || canMove ? "button" : "div";
+    // An event that only says why it does not move must take the focus too,
+    // or no arrow key ever reaches it (a busy slot: aria-disabled, still focusable)
+    const focusable = clickable || followed;
+    const Tag = focusable ? "button" : "div";
     const time = allDay ? null : `${format(start, TIME)} - ${format(end, TIME)}`;
     const position = placement
       ? { top: `${placement.top}%`, height: `${placement.height}%`, left: `${placement.left}%`, width: `${placement.width}%` }
@@ -288,7 +307,7 @@ export const EventCalendar = (props) => {
     return (
       <Tag key={event.id} { ...mergeProps("event", p => ({
         ...p,
-        type: clickable || canMove ? "button" : undefined,
+        type: focusable ? "button" : undefined,
         title: isString(event.title) ? event.title : undefined,
         "data-event-id": event.id,
         "data-calendar-id": event.calendarId,
@@ -792,6 +811,7 @@ export const EventCalendar = (props) => {
 
       <div { ...mergeProps("body", p => ({
         ...p,
+        ref: scrollAreaRef,
         className: "relative min-h-0 flex-1 overflow-y-auto",
       }))}>
         {view === "month" && renderMonth()}
@@ -800,6 +820,7 @@ export const EventCalendar = (props) => {
         {onGrid && <>
           <div { ...mergeProps("header", p => ({
             ...p,
+            ref: headerRef,
             className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
           }))}>
             <div className="flex">

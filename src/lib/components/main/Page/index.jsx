@@ -142,9 +142,57 @@ export const Page = (props) => {
         if (debug) {
             log.page(componentId);
         }
-        const tabbar = pageRef?.current?.querySelector("[data-component='Tabbar']");
-        set("tabbarHeight", tabbar?.offsetHeight);
-        set("tabbarWidth", tabbar?.offsetWidth);
+    }, []);
+
+    // Room kept for the Tabbar. It is followed, not read once at mount: a page
+    // often renders first without its bar (loading, not found) and the bar
+    // can change size (rotation, safe area). A MutationObserver notices the bar
+    // appearing or leaving, a ResizeObserver its size; the size is only read
+    // when one of them fires, never on every render.
+    useEffect(() => {
+        const page = pageRef.current;
+        if (!page) {
+            return undefined;
+        }
+        let observed = null;
+        let resizeObserver = null;
+        let last = { height: -1, width: -1 };
+
+        const measure = () => {
+            const height = observed?.offsetHeight ?? 0;
+            const width = observed?.offsetWidth ?? 0;
+            if (height !== last.height || width !== last.width) {
+                last = { height, width };
+                set("tabbarHeight", height);
+                set("tabbarWidth", width);
+            }
+        };
+
+        const follow = () => {
+            const tabbar = page.querySelector("[data-component='Tabbar']");
+            if (tabbar === observed) {
+                return;
+            }
+            resizeObserver?.disconnect();
+            resizeObserver = null;
+            observed = tabbar;
+            if (tabbar && typeof ResizeObserver !== "undefined") {
+                resizeObserver = new ResizeObserver(measure);
+                resizeObserver.observe(tabbar);
+            }
+            measure();
+        };
+
+        follow();
+        // At mount the bar may not be laid out yet with its final size
+        measure();
+        const mutationObserver = typeof MutationObserver !== "undefined" ? new MutationObserver(follow) : null;
+        mutationObserver?.observe(page, { childList: true, subtree: true });
+
+        return () => {
+            mutationObserver?.disconnect();
+            resizeObserver?.disconnect();
+        };
     }, []);
 
     // Pin the fixed scroller to the visual viewport on mobile, but ONLY while

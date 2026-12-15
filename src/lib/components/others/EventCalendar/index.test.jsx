@@ -211,6 +211,23 @@ describe("EventCalendar - touches", () => {
     expect(allDay).toBe(false);
   });
 
+  it("ends the grid at midnight when the step would run past it", () => {
+    const onSlotClick = vi.fn();
+    const { container } = renderCalendar({
+      onSlotClick,
+      startHour: 23,
+      step: 90,
+      events: [{ id: "late", start: "2026-12-09T23:00", end: "2026-12-09T23:30" }],
+    });
+    const slots = container.querySelectorAll('[data-date="2026-12-09"] > [data-start]');
+    expect([...slots].map(slot => slot.getAttribute("data-start"))).toEqual(["2026-12-09T23:00"]);
+
+    fireEvent.click(slots[0]);
+    expect(onSlotClick.mock.calls[0][0].end).toEqual(new Date(2026, 11, 10, 0, 0));
+    // The grid is 23:00-24:00: the event fills it from the top, not above it
+    expect(eventEl(container, "late").style.top).toBe("0%");
+  });
+
   it("hands a touched all-day cell back as a whole day", () => {
     const onSlotClick = vi.fn();
     const { container } = renderCalendar({ onSlotClick });
@@ -296,6 +313,19 @@ describe("EventCalendar - navigation", () => {
     expect(screen.getByRole("button", { name: "3 days" })).toBeTruthy();
     rerender(<EventCalendar defaultDate={DATE} views={["week"]} />);
     expect(screen.queryByRole("button", { name: "Week" })).toBeNull();
+  });
+});
+
+describe("EventCalendar - locale", () => {
+  it("falls back on the browser's locale for a malformed one, and says so once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container, rerender } = renderCalendar({ locale: "fr_FR" });
+    rerender(<EventCalendar defaultDate={DATE} locale="fr_FR" startHour={8} endHour={18} events={events} view="day" />);
+
+    expect(eventEl(container, "visit")).not.toBeNull();
+    const reports = warn.mock.calls.filter(call => call.join(" ").includes('Locale "fr_FR"'));
+    expect(reports).toHaveLength(1);
+    warn.mockRestore();
   });
 });
 

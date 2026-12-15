@@ -58,6 +58,32 @@ export { useSyncClient } from './useSyncClient';
 export { useReferenceSync } from './useReferenceSync';
 export { ForbiddenSyncError } from './errors';
 
+// Offline outbox: business writes replayed to the app's own routes
+export {
+    OUTBOX_DB_NAME,
+    OUTBOX_STATUS,
+    OUTBOX_ERROR_CLASS,
+    OUTBOX_STOP_REASON,
+    OUTBOX_DRAIN_LOCK,
+    OUTBOX_RETENTION_MS,
+    classifyOutboxError,
+    registerOutboxSender,
+    setOutboxApi,
+    enqueueOutbox,
+    resolveOutboxUpload,
+    failOutboxUpload,
+    drainOutbox,
+    retryOutbox,
+    discardOutbox,
+    pruneOutbox,
+    getOutboxRecords,
+    countOutbox,
+    subscribeOutbox,
+    subscribeOutboxWork,
+    getOutboxSnapshot,
+} from './outbox';
+export { useOutbox, OUTBOX_DEFAULT_POLL_MS, OUTBOX_DEFAULT_JITTER_MS } from './useOutbox';
+
 // UI components
 export { ConflictResolver } from './ConflictResolver';
 

@@ -130,12 +130,23 @@ Pour le QR pairing, le mapping par défaut est exposé via
 
 | code apiCode / status | label affiché |
 |-----------------------|---------------|
+| `device_has_active_session` | `pairingDeviceHasSession` |
+| `pairing_not_claimable`, QR annulé (`status` `cancelled`) | `pairingCancelled` |
+| `pairing_not_claimable`, QR expiré (`status` `expired`) | `pairingExpired` |
 | `pairing_not_claimable` / 409 | `pairingAlreadyClaimed` |
 | `pairing_not_found` / 404 | `pairingNotFound` |
 | `pairing_expired` / 410 | `pairingExpired` |
 | `rate_limited` / 429 | `rateLimited` |
 | `invalid_pairing_id` / 400 | `invalidQrError` |
 | autre | `claimError` |
+
+Les codes passent avant le statut HTTP seul : smartAuth répond 409 pour
+plus qu'un QR déjà utilisé. `device_has_active_session` arrive au poll,
+une fois l'appairage confirmé sur l'ordinateur : le téléphone, appairé pour
+un utilisateur par quelqu'un d'autre, a encore une session de cet
+utilisateur. Le statut du QR d'un `pairing_not_claimable` est lu dans le
+corps de la réponse, que `useApi` laisse sur l'erreur (`err.apiBody`, à
+côté de `err.apiCode` et `err.apiMessage`).
 
 Override : passer `getQrErrorLabel={(err) => "..."}`. Retourner `null`
 laisse jouer le mapping par défaut.
