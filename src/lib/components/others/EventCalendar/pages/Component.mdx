@@ -10,7 +10,7 @@ import * as stories from "../.stories";
 
 Événements façon Google Agenda : grille horaire en vues jour, 3 jours et
 semaine, ou grille d'un mois ; une couleur par agenda, une liste d'agendas
-à cocher, des créneaux « occupé » gris en lecture seule, la ligne de
+à cocher, des créneaux "occupé" gris en lecture seule, la ligne de
 l'heure actuelle.
 
 Composant d'affichage : les événements arrivent par `events`, chaque
@@ -26,7 +26,7 @@ toucher repart par un rappel (`onEventClick`, `onSlotClick`), et
     title: "Entretien chaudière",
     start: "2026-12-09T09:00",  // Date, chaîne ISO ou timestamp (s ou ms)
     end: "2026-12-09T10:30",    // exclu ; absent : un pas de la grille
-    allDay: false,              // true : rangée « journée entière »
+    allDay: false,              // true : rangée "journée entière"
     busy: false,                // true : gris, lecture seule
 }
 ```
@@ -34,8 +34,8 @@ toucher repart par un rappel (`onEventClick`, `onSlotClick`), et
 ## Vue mois
 
 `view="month"` : les semaines entières du mois, une ligne par événement
-(barre pour la journée entière, point, heure et titre sinon), « +N » au-delà
-de `monthEventRows` lignes. Toucher un jour ou « +N » ouvre ce jour en vue
+(barre pour la journée entière, point, heure et titre sinon), "+N" au-delà
+de `monthEventRows` lignes. Toucher un jour ou "+N" ouvre ce jour en vue
 jour, ou appelle `onDayClick` si la vue jour n'est pas offerte. Le calcul
 des semaines est celui de `PlainCalendar` (`monthGridDays`).
 
@@ -47,19 +47,19 @@ compris vers un autre jour, et s'allonge en tirant son bord bas, aimanté
 au pas `step`. À la souris, dès qu'elle bouge ; au doigt, après un appui
 long, pour que la grille défile toujours ; au clavier, avec les flèches.
 Le composant reste contrôlé : il appelle `onEventChange({ event, start, end })`
-et l'application met à jour `events`, ou non. Les « occupé » et les
+et l'application met à jour `events`, ou non. Les "occupé" et les
 journées entières ne bougent pas. Avec `onEventMoveRefused`, essayer de
 déplacer un événement qui ne bouge pas l'appelle, pour que l'application
 dise pourquoi (sans lui, l'appui long ouvre le menu du navigateur).
 
-**Pour l'essayer** : l'exemple « Editable », plus bas. Seuls les
-événements d'Alice (couleur principale) bougent, comme « ses créneaux »
+**Pour l'essayer** : l'exemple "Editable", plus bas. Seuls les
+événements d'Alice (couleur principale) bougent, comme "ses créneaux"
 dans une application ; les autres appellent `onEventMoveRefused`, écrit
 sous le calendrier. À la souris : appuyer sur l'événement et glisser. Au
 doigt, ou avec la simulation tactile des outils de développement du
 navigateur : appui long jusqu'à ce que l'aperçu apparaisse, puis glisser.
 Le bord bas allonge ou raccourcit. L'exemple du haut ne déplace rien ; le
-bac à sable « Event Calendar » montre le geste avec `editable`, mais
+bac à sable "Event Calendar" montre le geste avec `editable`, mais
 l'événement revient à sa place, car `onEventChange` n'y change pas
 `events`.
 
