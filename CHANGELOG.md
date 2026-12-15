@@ -8,6 +8,15 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.421] - 2026-12-15
+
+Drag an EventCalendar event to hours out of view: the grid scrolls near its edges
+Reach busy or fixed EventCalendar events with the keyboard to hear why they do not move
+Keep the focus where the user put it after EventCalendar refused a keyboard move
+End the EventCalendar grid at midnight whatever startHour and step
+Start EventCalendar week and month views on the same day for any weekStartsOn
+See in the console why EventCalendar ignores an event or a locale
+
 ## [1.0.420] - 2026-12-15
 
 Show events on a day, three-day or week time grid with EventCalendar
