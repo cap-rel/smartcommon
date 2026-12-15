@@ -10,3 +10,4 @@ export * from "./networkErrors";
 export * from "./badge";
 export * from "./lodashComplement";
 export * from "./zipBundle";
+export * from "./readImageBarcodes";

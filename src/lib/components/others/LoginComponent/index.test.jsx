@@ -943,6 +943,37 @@ describe("LoginComponent - QR pair mode", () => {
             expect(screen.getByRole("alert").textContent).toMatch(/already been used/);
         });
 
+        it("tells a device that still has a session of the account, refused once the computer confirmed", async () => {
+            fakeApi.claimQrPair = vi.fn().mockResolvedValue({ status: "claimed", claim_token: "tok-1" });
+            fakeApi.pollQrPair = vi.fn().mockRejectedValue({
+                apiCode: "device_has_active_session",
+                apiBody: { error: "device_has_active_session" },
+                response: { status: 409 },
+            });
+            render(<LoginComponent onSuccess={() => {}} showEntities={false} enableQrPair qrPollIntervalMs={1000} />);
+            fireEvent.click(screen.getByText(/Scan a QR code/i));
+            await act(async () => { await scannerProps.current.onScan(id); });
+            await act(async () => { vi.advanceTimersByTime(1000); });
+            await act(async () => { await Promise.resolve(); });
+
+            const alert = screen.getByRole("alert").textContent;
+            expect(alert).toMatch(/still has a session of this account/);
+            expect(alert).not.toMatch(/already been used/);
+        });
+
+        it("tells a QR code cancelled on the computer from one already used", async () => {
+            claimReject({
+                apiCode: "pairing_not_claimable",
+                apiBody: { error: "pairing_not_claimable", status: "cancelled" },
+                response: { status: 409 },
+            });
+            render(<LoginComponent onSuccess={() => {}} showEntities={false} enableQrPair />);
+            fireEvent.click(screen.getByText(/Scan a QR code/i));
+            await act(async () => { await scannerProps.current.onScan(id); });
+
+            expect(screen.getByRole("alert").textContent).toMatch(/cancelled from the computer/);
+        });
+
         it("falls back to claimError on unmapped status", async () => {
             claimReject({ response: { status: 502 } });
             render(<LoginComponent onSuccess={() => {}} showEntities={false} enableQrPair />);
@@ -1011,6 +1042,22 @@ describe("buildDefaultGetQrErrorLabel (helper)", () => {
 
     it("prefers apiCode over HTTP status when both are present", () => {
         expect(map({ apiCode: "rate_limited", response: { status: 500 } })).toBe(DEFAULT_LABELS.rateLimited);
+    });
+
+    it("maps device_has_active_session before its bare 409", () => {
+        expect(map({ apiCode: "device_has_active_session", response: { status: 409 } })).toBe(DEFAULT_LABELS.pairingDeviceHasSession);
+    });
+
+    it("maps pairing_not_claimable from the status of the pairing", () => {
+        const notClaimable = (status) => ({
+            apiCode: "pairing_not_claimable",
+            apiBody: { error: "pairing_not_claimable", status },
+            response: { status: 409 },
+        });
+        expect(map(notClaimable("cancelled"))).toBe(DEFAULT_LABELS.pairingCancelled);
+        expect(map(notClaimable("expired"))).toBe(DEFAULT_LABELS.pairingExpired);
+        expect(map(notClaimable("consumed"))).toBe(DEFAULT_LABELS.pairingAlreadyClaimed);
+        expect(map(notClaimable("claimed"))).toBe(DEFAULT_LABELS.pairingAlreadyClaimed);
     });
 });
 

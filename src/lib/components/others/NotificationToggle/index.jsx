@@ -16,11 +16,11 @@ import { defaultProps, propTypes, DEFAULT_LABELS } from "./props";
  * Errors raised by the hook are surfaced verbatim under the toggle.
  */
 export const NotificationToggle = (props) => {
-    const { label, labels: userLabels = {}, containerProps = {}, className } = props;
+    const { label, labels: userLabels = {}, containerProps = {}, className, pushOptions } = props;
     const labels = { ...DEFAULT_LABELS, ...useComponentLabels("NotificationToggle", userLabels) };
 
     const { permission, isSubscribed, isLoading, error, subscribe, unsubscribe } =
-        usePushNotifications();
+        usePushNotifications(pushOptions);
 
     const { className: containerClassName, ...restContainerProps } = containerProps;
     const rootClassName = twMerge("flex flex-col gap-1", className, containerClassName);
