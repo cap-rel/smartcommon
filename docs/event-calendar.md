@@ -304,7 +304,7 @@ grille est alors en lecture seule.
 | `step` | `30` | minutes d'une plage (et durée d'un événement sans fin), réduites à ce qui reste de la journée : la grille finit au plus tard à minuit |
 | `hourHeight` | `48` | hauteur d'une heure, en pixels |
 | `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : « +N ») |
-| `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi) |
+| `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi ; un entier hors de 0-6 compte modulo 7, une autre valeur vaut lundi) |
 | `editable` | `false` | événements déplaçables sur la grille horaire, sauf `event.editable: false` |
 | `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) |
 | `locale` | `"default"` | langue des dates et des heures (Intl) |

@@ -82,15 +82,18 @@ export const VIEW_DAYS = { day: 1, threeDays: 3, week: 7 };
  * PlainCalendar draws).
  */
 export const getVisibleDays = (view, anchor, weekStartsOn = 1) => {
+  // Any integer counts modulo 7, anything else is Monday: the same first day
+  // for the week and the month views, and a week that holds its anchor.
+  const firstDay = Number.isInteger(weekStartsOn) ? ((weekStartsOn % 7) + 7) % 7 : 1;
   if (view === "month") {
-    return monthGridDays(anchor.getFullYear(), anchor.getMonth(), weekStartsOn);
+    return monthGridDays(anchor.getFullYear(), anchor.getMonth(), firstDay);
   }
 
   const count = VIEW_DAYS[view] ?? VIEW_DAYS.week;
   let first = startOfDay(anchor);
 
   if (count === VIEW_DAYS.week) {
-    const offset = (first.getDay() - weekStartsOn + 7) % 7;
+    const offset = (first.getDay() - firstDay + 7) % 7;
     first = addDays(first, -offset);
   }
 

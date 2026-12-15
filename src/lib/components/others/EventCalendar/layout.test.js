@@ -48,6 +48,16 @@ describe("getVisibleDays", () => {
     expect(iso(getVisibleDays("week", DAY, 0)[0])).toBe("2026-12-06");
   });
 
+  it("starts the week and the month on the same day for any weekStartsOn, the anchor in its week", () => {
+    const SUNDAY = new Date(2026, 11, 13);
+    [[8, 1], [-6, 1], [7, 0], [null, 1], [1.5, 1], ["0", 1]].forEach(([weekStartsOn, firstDay]) => {
+      const week = getVisibleDays("week", SUNDAY, weekStartsOn);
+      expect(week[0].getDay(), String(weekStartsOn)).toBe(firstDay);
+      expect(week.map(iso), String(weekStartsOn)).toContain("2026-12-13");
+      expect(getVisibleDays("month", SUNDAY, weekStartsOn)[0].getDay(), String(weekStartsOn)).toBe(firstDay);
+    });
+  });
+
   it("starts the day and 3 days views on the anchor", () => {
     expect(getVisibleDays("day", DAY).map(iso)).toEqual(["2026-12-09"]);
     expect(getVisibleDays("threeDays", DAY).map(iso)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11"]);
