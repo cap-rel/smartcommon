@@ -594,6 +594,17 @@ export const nl = {
         memoryAdd: "Bij geheugen optellen",
         memorySubtract: "Van geheugen aftrekken",
     },
+    EventCalendar: {
+        today: "Vandaag",
+        previous: "Vorige",
+        next: "Volgende",
+        day: "Dag",
+        threeDays: "3 dagen",
+        week: "Week",
+        allDay: "Hele dag",
+        calendars: "Agenda's",
+        busy: "Bezet",
+    },
     LogoutConfirm: {
         title: "Niet verzonden wijzigingen",
         pendingMessage: (count) => (count === 1
