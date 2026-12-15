@@ -6,9 +6,23 @@
 // must sit on the 09:00 line whatever the timezone, and a day is the span
 // between two local midnights (23 or 25 hours on a DST change).
 
-import { isDate, isNumber, isString } from "lodash";
+import { isDate, isNumber, isObject, isString } from "lodash";
 
-import { monthGridDays } from "lib/utils";
+import { createLogger, monthGridDays } from "lib/utils";
+
+const logger = createLogger("EventCalendar");
+
+// Each dropped event is reported once, not at every render of the calendar.
+const reportedEvents = new WeakSet();
+const reportDropped = (event) => {
+  if (isObject(event)) {
+    if (reportedEvents.has(event)) {
+      return;
+    }
+    reportedEvents.add(event);
+  }
+  logger.warn("Event not shown: its start is not a date", event);
+};
 
 export const MINUTES_PER_DAY = 24 * 60;
 
@@ -111,6 +125,7 @@ export const getVisibleDays = (view, anchor, weekStartsOn = 1) => {
 export const normalizeEvents = (events, step) => (events ?? []).flatMap((event) => {
   const start = toDate(event?.start);
   if (!start) {
+    reportDropped(event);
     return [];
   }
 

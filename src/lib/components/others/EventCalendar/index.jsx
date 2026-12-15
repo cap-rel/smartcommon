@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
 import { chunk, isBoolean, isFunction, isNil, isString } from "lodash";
 
-import { applyFunctionIfNotNil, datetimeFormat, ISOFormat } from "lib/utils";
+import { applyFunctionIfNotNil, createLogger, datetimeFormat, ISOFormat } from "lib/utils";
 import { useVariantMerger } from "lib/hooks";
 import { Button } from "lib/components";
 
@@ -43,6 +43,17 @@ const SLOT_LABEL = { weekday: "long", day: "numeric", month: "long", hour: "nume
 const DAY_LABEL = { weekday: "long", day: "numeric", month: "long" };
 
 const GUTTER_CLASS_NAME = "w-14 shrink-0";
+
+const logger = createLogger("EventCalendar");
+
+// A malformed locale is reported once, not at every date of every render.
+const reportedLocales = new Set();
+const reportBadLocale = (locale, error) => {
+  if (!reportedLocales.has(locale)) {
+    reportedLocales.add(locale);
+    logger.warn(`Locale "${locale}" refused by Intl, dates shown in the browser's locale`, error);
+  }
+};
 
 // Height of a month day: its number, then one line per event row. Keeps the
 // weeks of a month even, and scrolls the month rather than squash it on a
@@ -175,7 +186,8 @@ export const EventCalendar = (props) => {
   const format = (date, options) => {
     try {
       return datetimeFormat(date, options, locale);
-    } catch {
+    } catch (error) {
+      reportBadLocale(locale, error);
       return datetimeFormat(date, options);
     }
   };

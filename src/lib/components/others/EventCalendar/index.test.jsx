@@ -267,6 +267,19 @@ describe("EventCalendar - navigation", () => {
   });
 });
 
+describe("EventCalendar - locale", () => {
+  it("falls back on the browser's locale for a malformed one, and says so once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container, rerender } = renderCalendar({ locale: "fr_FR" });
+    rerender(<EventCalendar defaultDate={DATE} locale="fr_FR" startHour={8} endHour={18} events={events} view="day" />);
+
+    expect(eventEl(container, "visit")).not.toBeNull();
+    const reports = warn.mock.calls.filter(call => call.join(" ").includes('Locale "fr_FR"'));
+    expect(reports).toHaveLength(1);
+    warn.mockRestore();
+  });
+});
+
 describe("EventCalendar - labels", () => {
   it("speaks English by default and takes the labels given", () => {
     const { rerender } = renderCalendar();
