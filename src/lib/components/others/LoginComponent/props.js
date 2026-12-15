@@ -8,7 +8,10 @@ export const propTypes = {
     getErrorLabel: PropTypes.func,
     // Override the QR error label by inspecting the thrown error.
     // Default maps the smartAuth QrPairController error codes:
+    //   device_has_active_session   -> labels.pairingDeviceHasSession
     //   pairing_not_claimable / 409 -> labels.pairingAlreadyClaimed
+    //     (labels.pairingCancelled / pairingExpired when the pairing is
+    //     cancelled or expired)
     //   pairing_not_found     / 404 -> labels.pairingNotFound
     //   pairing_expired       / 410 -> labels.pairingExpired
     //   rate_limited          / 429 -> labels.rateLimited
@@ -88,6 +91,7 @@ export const propTypes = {
         pairingCancelled: PropTypes.string,
         pairingTimeout: PropTypes.string,
         pairingAlreadyClaimed: PropTypes.string,
+        pairingDeviceHasSession: PropTypes.string,
         pairingNotFound: PropTypes.string,
         rateLimited: PropTypes.string,
         requiredField: PropTypes.string,
@@ -140,6 +144,9 @@ export const DEFAULT_LABELS = {
     pairingCancelled: "Pairing cancelled from the computer.",
     pairingTimeout: "Timeout exceeded, please try again.",
     pairingAlreadyClaimed: "This QR code has already been used. Request a new one from the computer.",
+    // Paired for a user by someone else, the device still has a session of
+    // that user: smartAuth refuses it once the computer has confirmed
+    pairingDeviceHasSession: "This device still has a session of this account. Revoke it from the SmartAuth tab of the user's card, then generate a new QR code.",
     pairingNotFound: "This QR code is no longer valid. Request a new one from the computer.",
     rateLimited: "Too many attempts. Wait a few moments before retrying.",
     requiredField: "This field is required.",
@@ -158,7 +165,18 @@ export const buildDefaultGetQrErrorLabel = (labels) => (err) => {
         ?? err?.code
         ?? err?.response?.body?.error
         ?? err?.body?.error;
+    // Status of the pairing that a 409 pairing_not_claimable reports
+    const pairingStatus = err?.apiBody?.status
+        ?? err?.response?.body?.status
+        ?? err?.body?.status;
 
+    // smartAuth answers 409 for more than a QR code already used: these
+    // codes are checked before the bare status. They all showed "already
+    // used", and asking the computer for a new QR code was then refused
+    // the same way.
+    if (code === "device_has_active_session") return labels.pairingDeviceHasSession;
+    if (code === "pairing_not_claimable" && pairingStatus === "cancelled") return labels.pairingCancelled;
+    if (code === "pairing_not_claimable" && pairingStatus === "expired") return labels.pairingExpired;
     if (code === "pairing_not_claimable" || status === 409) return labels.pairingAlreadyClaimed;
     if (code === "pairing_not_found"     || status === 404) return labels.pairingNotFound;
     if (code === "pairing_expired"       || status === 410) return labels.pairingExpired;

@@ -10,6 +10,12 @@ export const propTypes = {
         denied: PropTypes.string,
         deniedHint: PropTypes.string,
     }),
+    // Forwarded to usePushNotifications(options): { paths, request } for a
+    // module that signs in its own clients instead of smartAuth.
+    pushOptions: PropTypes.shape({
+        paths: PropTypes.object,
+        request: PropTypes.func,
+    }),
     // Styling slot merged onto the root container via twMerge.
     containerProps: PropTypes.object,
     className: PropTypes.string,
