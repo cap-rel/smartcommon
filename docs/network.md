@@ -259,7 +259,8 @@ try {
 - Les requêtes `get`, `post`, `put`, `patch`, `del` sont automatiquement authentifiées (utilisent `privateApi`)
 - Le refresh token est géré automatiquement en cas d'expiration
 - Un circuit breaker bloque les requêtes après une erreur : 5 s après une réponse 5xx ou
-  une perte de connexion, 30 s après une session expirée. Une requête bloquée rejette avec
+  une perte de connexion, 30 s après une session expirée. Une nouvelle connexion le referme
+  aussitôt : `login()` et `claimQrPair()` (scan d'un QR code). Une requête bloquée rejette avec
   `error.circuitOpen = true` et, si une erreur serveur l'a ouvert, `error.circuitStatus` et
   `error.circuitUrl`. C'est le cas de la relance automatique d'un GET par ky après un 500 :
   sans ces champs, l'application ne voyait que "Circuit breaker open" et perdait le 500

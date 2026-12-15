@@ -217,4 +217,123 @@ describe("usePushNotifications", () => {
             { id: 1, label: "Phone", status: 1 },
         ]);
     });
+
+    it("replays a SW 'push-resubscribe' on the default smartAuth route", async () => {
+        enableSupport("granted");
+        apiMock.post.mockResolvedValue({ id: 1 });
+        renderHook(() => usePushNotifications());
+
+        await waitFor(() => expect(swMock.addEventListener).toHaveBeenCalledWith("message", expect.any(Function)));
+        const onMessage = swMock.addEventListener.mock.calls.find(([type]) => type === "message")[1];
+        const renewed = { endpoint: "https://push.example/new", keys: { p256dh: "P", auth: "A" } };
+
+        await act(async () => {
+            onMessage({ data: { type: "push-resubscribe", subscription: renewed } });
+        });
+
+        await waitFor(() =>
+            expect(apiMock.post).toHaveBeenCalledWith("push/subscribe", { json: { subscription: renewed } })
+        );
+    });
+
+    describe("with module paths and request (client signed in by the module)", () => {
+        const paths = {
+            subscribe: "customer/push/subscribe",
+            unsubscribe: "customer/push/unsubscribe",
+            subscriptions: null,
+        };
+        let request;
+
+        beforeEach(() => {
+            request = vi.fn().mockResolvedValue({ id: 7 });
+        });
+
+        it("subscribes through the module route, VAPID key still from smartAuth", async () => {
+            enableSupport("granted");
+            apiMock.public.get.mockReturnValue({ json: async () => ({ publicKey: "dGVzdA" }) });
+            const { result } = renderHook(() => usePushNotifications({ paths, request }));
+            await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+            let outcome;
+            await act(async () => {
+                outcome = await result.current.subscribe("Client");
+            });
+
+            expect(outcome).toBe(true);
+            expect(apiMock.public.get).toHaveBeenCalledWith("push/vapid-public-key");
+            expect(request).toHaveBeenCalledWith("post", "customer/push/subscribe", {
+                json: {
+                    subscription: {
+                        endpoint: "https://push.example/abc123",
+                        keys: { p256dh: "P256DH_KEY", auth: "AUTH_KEY" },
+                    },
+                    label: "Client",
+                },
+            });
+            // No listing route: nothing else is requested, smartAuth is never called.
+            expect(request).toHaveBeenCalledTimes(1);
+            expect(apiMock.post).not.toHaveBeenCalled();
+            expect(apiMock.get).not.toHaveBeenCalled();
+            expect(result.current.subscriptions).toEqual([]);
+        });
+
+        it("unsubscribes through the module route", async () => {
+            enableSupport("granted");
+            pushManagerMock.getSubscription.mockResolvedValue(subscriptionMock);
+            const { result } = renderHook(() => usePushNotifications({ paths, request }));
+            await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+            await act(async () => {
+                await result.current.unsubscribe();
+            });
+
+            expect(request).toHaveBeenCalledWith("del", "customer/push/unsubscribe", {
+                json: { endpoint: "https://push.example/abc123" },
+            });
+            expect(apiMock.del).not.toHaveBeenCalled();
+        });
+
+        it("replays a SW 'push-resubscribe' through the module route", async () => {
+            enableSupport("granted");
+            renderHook(() => usePushNotifications({ paths, request }));
+
+            await waitFor(() => expect(swMock.addEventListener).toHaveBeenCalledWith("message", expect.any(Function)));
+            const onMessage = swMock.addEventListener.mock.calls.find(([type]) => type === "message")[1];
+            const renewed = { endpoint: "https://push.example/new", keys: { p256dh: "P", auth: "A" } };
+
+            await act(async () => {
+                onMessage({ data: { type: "push-resubscribe", subscription: renewed } });
+            });
+
+            await waitFor(() =>
+                expect(request).toHaveBeenCalledWith("post", "customer/push/subscribe", {
+                    json: { subscription: renewed },
+                })
+            );
+            expect(apiMock.post).not.toHaveBeenCalled();
+        });
+
+        it("uses the latest options without re-binding the SW listener", async () => {
+            enableSupport("granted");
+            const later = vi.fn().mockResolvedValue({});
+            const { rerender } = renderHook((opts) => usePushNotifications(opts), {
+                initialProps: { paths, request },
+            });
+            await waitFor(() => expect(swMock.addEventListener).toHaveBeenCalledTimes(1));
+
+            rerender({ paths: { ...paths, subscribe: "customer/push/v2" }, request: later });
+            expect(swMock.addEventListener).toHaveBeenCalledTimes(1);
+
+            const onMessage = swMock.addEventListener.mock.calls[0][1];
+            await act(async () => {
+                onMessage({ data: { type: "push-resubscribe", subscription: { endpoint: "https://e" } } });
+            });
+            await waitFor(() =>
+                expect(later).toHaveBeenCalledWith("post", "customer/push/v2", {
+                    json: { subscription: { endpoint: "https://e" } },
+                })
+            );
+            expect(request).not.toHaveBeenCalled();
+        });
+    });
 });

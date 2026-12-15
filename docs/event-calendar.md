@@ -2,14 +2,14 @@
 
 `<EventCalendar>` affiche des événements : sur une
 grille horaire en vues **jour**, **3 jours** et **semaine** (avec une
-rangée « journée entière »), sur la grille d'un **mois**, ou en **liste**
+rangée "journée entière"), sur la grille d'un **mois**, ou en **liste**
 de deux semaines (comme l'agenda de DoliCal). **Une couleur
 par agenda** (par exemple un par technicien) et une **liste d'agendas à
-cocher** pour les afficher ou les masquer. Les événements **« occupé »**
+cocher** pour les afficher ou les masquer. Les événements **"occupé"**
 sont gris et en lecture seule. Avec `editable`, un événement se
 **déplace** ou **s'allonge** à la souris, au doigt (appui long) ou au
 clavier : à la minute près sur la grille horaire, par jours entiers dans
-la rangée « journée entière » et la vue mois.
+la rangée "journée entière" et la vue mois.
 
 C'est un composant d'affichage : les données arrivent par props, les
 gestes repartent par des rappels. Il ne lit ni API ni Dexie, et ne
@@ -19,7 +19,7 @@ change jamais lui-même les événements.
 `PlainCalendar` (grille d'un mois pour choisir un jour ou un intervalle).
 La vue mois partage avec `PlainCalendar` le calcul des semaines du mois
 (`monthGridDays`, dans `lib/utils`) ; elle garde son propre rendu, fait
-pour des événements horaires et des agendas (voir « Vue mois »).
+pour des événements horaires et des agendas (voir "Vue mois").
 
 ## Import
 
@@ -49,7 +49,7 @@ const { isMobile } = useViewport();
 ```
 
 Le composant prend la hauteur de son parent (`h-full`) : la grille défile
-dans cette hauteur, l'en-tête des jours et la rangée « journée entière »
+dans cette hauteur, l'en-tête des jours et la rangée "journée entière"
 restent visibles.
 
 ## Événements
@@ -63,9 +63,9 @@ restent visibles.
     end: "2026-12-09T10:30",
     allDay: false,
     busy: false,
-    editable: true,             // facultatif : voir « Déplacer et allonger »
-    subtitle: "Alpha · Lyon",   // facultatif : seconde ligne du bloc
-    done: false,                // facultatif : voir « Réalisé, en retard »
+    editable: true,             // facultatif : voir "Déplacer et allonger"
+    subtitle: "Alpha - Lyon",   // facultatif : seconde ligne du bloc
+    done: false,                // facultatif : voir "Réalisé, en retard"
     late: false,
 }
 ```
@@ -80,7 +80,7 @@ restent visibles.
   (iCal) ou à 23:59:59 du dernier jour (Dolibarr).
 - Un événement sans `start` valide est ignoré, sans erreur.
 - L'objet d'origine est rendu tel quel à `onEventClick` : il peut porter
-  d'autres champs (identifiant d'intervention, techniciens…).
+  d'autres champs (identifiant d'intervention, techniciens...).
 
 ### Placement
 
@@ -103,20 +103,20 @@ Les événements `allDay` vont dans la rangée sous l'en-tête des jours, une
 pastille par jour couvert. Toucher la rangée hors pastille appelle
 `onSlotClick` avec la journée entière.
 
-### « Occupé »
+### "Occupé"
 
 `busy: true` : bloc gris, en lecture seule. Il n'appelle jamais
 `onEventClick`, et un toucher sur lui n'appelle pas non plus
 `onSlotClick`. Son titre est celui que donne l'application (par exemple le
-titre pour soi, « Occupé » pour un collègue) ; sans titre, `labels.busy`.
+titre pour soi, "Occupé" pour un collègue) ; sans titre, `labels.busy`.
 
 ### Seconde ligne
 
 `subtitle` s'écrit sous le titre d'un bloc de la grille horaire (le
-client, le lieu…), avant ses heures, que la grille donne déjà. Chaque
+client, le lieu...), avant ses heures, que la grille donne déjà. Chaque
 ligne garde sa hauteur : un bloc court coupe celles qui n'y tiennent pas,
 sans les tasser l'une sur l'autre. La vue mois ne la montre pas : une ligne
-par événement. Un « occupé » ne l'a jamais.
+par événement. Un "occupé" ne l'a jamais.
 
 ### Réalisé, en retard
 
@@ -124,10 +124,10 @@ Comme dans l'agenda de DoliCal, dans toutes les vues :
 
 - `done: true` : bloc ou ligne estompés, titre barré ;
 - `late: true` : point rouge (`bg-error`) dans le coin. C'est
-  l'application qui dit ce qui est en retard (fini, pas réalisé…) :
+  l'application qui dit ce qui est en retard (fini, pas réalisé...) :
   le calendrier ne lit pas l'heure.
 
-`done` l'emporte sur `late` ; un « occupé » n'a ni l'un ni l'autre.
+`done` l'emporte sur `late` ; un "occupé" n'a ni l'un ni l'autre.
 L'état est dit aux lecteurs d'écran après le titre (`labels.done`,
 `labels.late`) et porté par `data-state` (`done` ou `late`).
 
@@ -150,7 +150,7 @@ l'en-tête de la grille horaire.
   seulement le premier.
 - `monthEventRows` (3 par défaut) fixe le nombre de lignes d'un jour.
   Un jour qui a plus d'événements en montre une de moins et écrit
-  **« +N »** sur la dernière ligne : toutes les semaines gardent la même
+  **"+N"** sur la dernière ligne : toutes les semaines gardent la même
   hauteur. N ne compte que les agendas cochés.
 - `monthEventLines` (1 par défaut, 6 au plus) : au-delà d'une ligne, le titre d'un
   événement **va à la ligne**, jusqu'à ce nombre de lignes, coupé entre
@@ -160,11 +160,11 @@ l'en-tête de la grille horaire.
   pastille : le titre a toute la largeur du jour. Pour un téléphone, dont
   les jours sont trop étroits pour un titre sur une ligne :
   `monthEventLines={3}` avec `monthEventRows={2}`.
-- « Occupé » : ligne grise, en lecture seule, comme ailleurs. Un toucher
+- "Occupé" : ligne grise, en lecture seule, comme ailleurs. Un toucher
   sur elle va à son jour (voir ci-dessous), où elle s'affiche dans la
   grille horaire.
 - Toucher un **événement** appelle `onEventClick`, la vue reste le mois.
-- Toucher un **jour** ou son **« +N »** ouvre ce jour en vue `day`
+- Toucher un **jour** ou son **"+N"** ouvre ce jour en vue `day`
   (`onDateChange(jour)` puis `onViewChange("day")`) si `views` l'offre.
   Sinon, `onDayClick(jour, domEvent)` le rend à l'application (par
   exemple pour ouvrir la liste du jour) ; sans `onDayClick`, les jours ne
@@ -172,12 +172,12 @@ l'en-tête de la grille horaire.
 - La vue mois n'appelle pas `onSlotClick` : on crée depuis la vue jour,
   où l'on choisit aussi l'heure.
 - Précédent / suivant changent de **mois**, en gardant le jour de `date`,
-  ramené à la longueur du mois (31 janvier → 28 février).
+  ramené à la longueur du mois (31 janvier -> 28 février).
 
 Pourquoi pas `PlainCalendar` ? C'est un champ de formulaire (choix d'un
 jour ou d'un intervalle, `value` / `onChange`, une pastille qui compte
 des dates) : il ne sait ni placer des événements horaires, ni les
-colorer par agenda, ni les masquer, ni gérer « occupé » et « +N ». Les
+colorer par agenda, ni les masquer, ni gérer "occupé" et "+N". Les
 deux composants partagent le calcul des semaines (`monthGridDays`), pas
 le rendu.
 
@@ -192,13 +192,13 @@ qui ne la demande pas garde son sélecteur tel quel.
   écrits : la date (numéro, jour, mois et année) à côté de leurs lignes,
   au-dessus quand le calendrier est étroit (moins de 36rem). Deux
   semaines sans événement : `labels.noEvents`.
-- Une ligne par événement : quand (« 10:00 - 11:00 », « Journée »
-  pour un événement de la journée entière, « 18:00 → » le jour où il
-  commence, « → 08:00 » le jour où il finit, « Journée » entre les deux),
+- Une ligne par événement : quand ("10:00 - 11:00", "Journée"
+  pour un événement de la journée entière, "18:00 ->" le jour où il
+  commence, "-> 08:00" le jour où il finit, "Journée" entre les deux),
   une barre de la couleur de l'agenda, le titre et la seconde ligne
   (`subtitle`). Les événements de la journée entière d'abord, puis les
   autres dans l'ordre de leur début.
-- Réalisé et en retard : comme les autres vues. « Occupé » : ligne grise,
+- Réalisé et en retard : comme les autres vues. "Occupé" : ligne grise,
   en lecture seule, sans seconde ligne.
 - Toucher une ligne appelle `onEventClick` ; toucher une **date** ouvre ce
   jour en vue `day` si `views` l'offre, sinon `onDayClick`, comme un jour
@@ -221,7 +221,7 @@ calendars={[
   (`color-mix`) et le texte reste `text-strong-text` : le contraste suit le
   thème clair ou sombre quelle que soit la couleur choisie.
 - La liste à cocher s'affiche dès qu'il y a un agenda. Décocher un agenda
-  masque ses événements, « occupé » compris.
+  masque ses événements, "occupé" compris.
 - Un événement dont l'agenda n'est pas dans la liste s'affiche, en couleur
   primaire.
 
@@ -246,7 +246,7 @@ de jours de la vue, ou d'un mois dans la vue mois.
 Une application qui a sa propre barre (son titre, ses flèches, son choix
 de vue, ses cases dans un menu) retire celles du calendrier :
 
-- `hideToolbar` : ni précédent / suivant, ni « Aujourd'hui », ni titre, ni
+- `hideToolbar` : ni précédent / suivant, ni "Aujourd'hui", ni titre, ni
   sélecteur de vue. L'application change les jours et la vue par `date` et
   `view` (contrôlés), et lit les jours affichés par `onRangeChange`.
 - `hideCalendarList` : pas de liste à cocher. Les agendas donnent toujours
@@ -278,8 +278,8 @@ nouveaux arrivent du côté que le doigt a quitté, sinon les jours reviennent
 Avec `onEventChange` et `editable`, un événement de la grille horaire se
 **déplace** en le faisant glisser, y compris vers un autre jour affiché,
 et **s'allonge ou se raccourcit** en tirant son bord bas (vues jour,
-3 jours et semaine). Dans la rangée « journée entière » et dans la vue
-mois, il se déplace **par jours entiers** (voir « Par jours entiers »).
+3 jours et semaine). Dans la rangée "journée entière" et dans la vue
+mois, il se déplace **par jours entiers** (voir "Par jours entiers").
 
 ```jsx
 <EventCalendar
@@ -300,15 +300,15 @@ mois, il se déplace **par jours entiers** (voir « Par jours entiers »).
   l'événement s'affiche à sa nouvelle place ; si elle ne le fait pas
   (refus, erreur), il reste à la sienne.
 - **Qui peut bouger quoi** : `event.editable` (booléen) décide pour son
-  événement ; sans lui, c'est `editable` (désactivé par défaut). « Ses
-  créneaux seulement » : `editable: true` sur les siens ; « tous, avec le
-  droit de planifier » : `editable={canPlan}`. Ne bougent jamais : les
-  « occupé ». Sur la grille horaire, un événement qui passe minuit
+  événement ; sans lui, c'est `editable` (désactivé par défaut). "Ses
+  créneaux seulement" : `editable: true` sur les siens ; "tous, avec le
+  droit de planifier" : `editable={canPlan}`. Ne bougent jamais : les
+  "occupé". Sur la grille horaire, un événement qui passe minuit
   (affiché en deux morceaux) ne bouge pas, et une journée entière n'y
   entre pas. Sans `onEventChange`, rien ne bouge.
 - **À l'écran**, seul le bord bas distingue un événement déplaçable de la
   grille horaire : curseur de redimensionnement à la souris, petit trait
-  au doigt ; dans la rangée « journée entière » et la vue mois, rien. Sur
+  au doigt ; dans la rangée "journée entière" et la vue mois, rien. Sur
   un écran tactile, l'appui long sur un événement qui ne bouge pas ouvre
   le menu du navigateur, sauf avec `onEventMoveRefused` (plus bas), qui
   permet à l'application de dire pourquoi il ne bouge pas.
@@ -330,8 +330,13 @@ mois, il se déplace **par jours entiers** (voir « Par jours entiers »).
   et un toucher simple appelle `onEventClick`.
 - **Pendant le geste** : un aperçu montre la nouvelle place et les
   nouvelles heures ; l'événement reste à la sienne, estompé
-  (`data-dragging="true"`). **Échap**, ou relâcher hors de la grille (sur
-  la barre, l'en-tête des jours, hors du calendrier), annule. Le clic que
+  (`data-dragging="true"`). Près du bord bas de la zone visible, ou juste
+  sous l'en-tête des jours, la grille défile d'elle-même tant que le
+  pointeur y reste, d'autant plus vite qu'il est près du bord : au doigt,
+  qui ne peut plus faire défiler pendant le glisser, c'est le seul moyen
+  d'atteindre une heure hors de l'écran. **Échap**, ou relâcher hors de la
+  grille (sur la barre, l'en-tête des jours, hors du calendrier), annule.
+  Le clic que
   le navigateur envoie au relâchement n'appelle pas `onEventClick` ; un
   nouvel appui, si.
 - **Clavier** : un événement déplaçable est un bouton, focalisable même
@@ -345,7 +350,7 @@ mois, il se déplace **par jours entiers** (voir « Par jours entiers »).
 
 ### Par jours entiers
 
-Un événement de la rangée « journée entière » (vues jour, 3 jours,
+Un événement de la rangée "journée entière" (vues jour, 3 jours,
 semaine) ou de la vue mois se **déplace d'un jour à l'autre**, ses heures
 gardées : un rendez-vous de 10 h à 11 h posé trois jours plus loin y est
 de 10 h à 11 h, une journée entière reste une journée entière, un
@@ -365,7 +370,7 @@ du doigt, Échap, clic du relâchement), avec ces différences :
 ### Événement qui ne se déplace pas
 
 Avec `onEventMoveRefused`, essayer de déplacer un événement qui ne bouge
-pas (pas le sien, « occupé », sur deux jours…)
+pas (pas le sien, "occupé", sur deux jours...)
 appelle `onEventMoveRefused(event, domEvent)` : l'application dit
 pourquoi, le composant ne connaît pas ses règles.
 
@@ -383,21 +388,21 @@ pourquoi, le composant ne connaît pas ses règles.
   `onEventClick`.
 - **Rien ne change** pour un clic, un toucher simple, un balayage (la
   grille défile) ; un appui long relâché sans bouger ouvre le menu de
-  l'événement avec `onEventMenu` (voir « Menu d'un événement »), sinon ne
+  l'événement avec `onEventMenu` (voir "Menu d'un événement"), sinon ne
   fait rien.
 - Pendant le geste, le menu du navigateur de l'appui long reste fermé,
   comme pour un événement qui se déplace.
 - Partout où un événement peut glisser : grille horaire, rangée
-  « journée entière », vue mois (un « occupé » de la vue mois laisse
+  "journée entière", vue mois (un "occupé" de la vue mois laisse
   passer le toucher vers son jour). Sans `onEventMoveRefused`, ces
   événements restent tels quels (menu du navigateur à l'appui long).
 
 ## Menu d'un événement
 
 Avec `onEventMenu`, un **clic droit** sur un événement (ou la touche
-« menu » du clavier) appelle `onEventMenu(event, domEvent)` à la place du
+"menu" du clavier) appelle `onEventMenu(event, domEvent)` à la place du
 menu du navigateur, dans toutes les vues : l'application ouvre son menu
-(ouvrir, modifier, supprimer…) à `domEvent.clientX` / `clientY`.
+(ouvrir, modifier, supprimer...) à `domEvent.clientX` / `clientY`.
 
 Au doigt, comme l'agenda de DoliCal : un **appui long** sur un événement
 qui se déplace le soulève ; **relâché sans bouger**, il ouvre le menu (le
@@ -405,7 +410,7 @@ clic qui suit n'appelle pas `onEventClick`) ; bougé, c'est un glisser. Sur
 un événement qui ne se déplace pas, l'appui long d'Android envoie de
 lui-même le clic droit ; avec `onEventMoveRefused`, il se comporte comme un
 événement qui se déplace : relâché sans bouger, le menu ; bougé, le refus.
-Jamais pour un « occupé » ; sans `onEventMenu`, le menu du navigateur.
+Jamais pour un "occupé" ; sans `onEventMenu`, le menu du navigateur.
 
 ```jsx
 <EventCalendar
@@ -418,12 +423,12 @@ Jamais pour un « occupé » ; sans `onEventMenu`, le menu du navigateur.
 
 | Rappel | Reçoit | Quand |
 |--------|--------|-------|
-| `onEventClick` | `(event, domEvent)` | toucher d'un événement (jamais un « occupé ») |
-| `onEventChange` | `({ event, start, end }, domEvent)` | fin d'un glisser ou touche fléchée sur un événement déplaçable (voir « Déplacer et allonger ») |
-| `onEventMenu` | `(event, domEvent)` | clic droit sur un événement, ou appui long du doigt relâché sans bouger (voir « Menu d'un événement ») ; jamais un « occupé » |
-| `onEventMoveRefused` | `(event, domEvent)` | glisser ou touche fléchée sur un événement qui ne se déplace pas, une fois par geste (voir « Événement qui ne se déplace pas ») |
-| `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée « journée entière » (pas dans la vue mois) |
-| `onDayClick` | `(date, domEvent)` | vue mois, toucher d'un jour ou de « +N » quand `views` n'offre pas `day` |
+| `onEventClick` | `(event, domEvent)` | toucher d'un événement (jamais un "occupé") |
+| `onEventChange` | `({ event, start, end }, domEvent)` | fin d'un glisser ou touche fléchée sur un événement déplaçable (voir "Déplacer et allonger") |
+| `onEventMenu` | `(event, domEvent)` | clic droit sur un événement, ou appui long du doigt relâché sans bouger (voir "Menu d'un événement") ; jamais un "occupé" |
+| `onEventMoveRefused` | `(event, domEvent)` | glisser ou touche fléchée sur un événement qui ne se déplace pas, une fois par geste (voir "Événement qui ne se déplace pas") |
+| `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée "journée entière" (pas dans la vue mois) |
+| `onDayClick` | `(date, domEvent)` | vue mois, toucher d'un jour ou de "+N" quand `views` n'offre pas `day` |
 | `onRangeChange` | `({ start, end, view })` | au montage, puis à chaque changement des jours affichés (vue mois : ses semaines entières) ; `end` exclu |
 | `onViewChange` | `(view)` | choix d'une vue |
 | `onDateChange` | `(date)` | précédent, suivant, aujourd'hui |
@@ -442,16 +447,16 @@ grille est alors en lecture seule.
 |------|--------|------|
 | `startHour` | `7` | première heure affichée (0-23) |
 | `endHour` | `20` | heure de fin de la grille (1-24) |
-| `step` | `30` | minutes d'une plage (et durée d'un événement sans fin) |
+| `step` | `30` | minutes d'une plage (et durée d'un événement sans fin), réduites à ce qui reste de la journée : la grille finit au plus tard à minuit |
 | `dragStep` | `step` | minutes sur lesquelles un glisser de la grille horaire se pose (15 sur une grille de 30) |
 | `hourHeight` | `48` | hauteur d'une heure, en pixels |
-| `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : « +N ») |
+| `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : "+N") |
 | `monthEventLines` | `1` | lignes du titre d'un événement de la vue mois (au-delà d'une : il va à la ligne, sans l'heure) |
 | `hideToolbar` | `false` | sans la barre (précédent, aujourd'hui, suivant, titre, vues) |
 | `hideCalendarList` | `false` | sans la liste des agendas à cocher |
 | `swipeable` | `false` | un doigt qui glisse sur les jours change de période |
-| `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi) |
-| `editable` | `false` | événements déplaçables (grille horaire, rangée « journée entière », vue mois), sauf `event.editable: false` |
+| `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi ; un entier hors de 0-6 compte modulo 7, une autre valeur vaut lundi) |
+| `editable` | `false` | événements déplaçables (grille horaire, rangée "journée entière", vue mois), sauf `event.editable: false` |
 | `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) ; `"list"` seulement si on la demande |
 | `locale` | `"default"` | langue des dates et des heures (Intl) |
 
@@ -472,8 +477,8 @@ mise à jour chaque minute.
 | `list` | `List` |
 | `allDay` | `All day` |
 | `calendars` | `Calendars` (nom du groupe de cases) |
-| `busy` | `Busy` (titre d'un « occupé » sans titre) |
-| `more` | `{count} more` (nom accessible de « +N », `{count}` remplacé par N) |
+| `busy` | `Busy` (titre d'un "occupé" sans titre) |
+| `more` | `{count} more` (nom accessible de "+N", `{count}` remplacé par N) |
 | `done` | `Done` (dit après le titre d'un événement réalisé) |
 | `late` | `Late` (dit après le titre d'un événement en retard) |
 | `noEvents` | `No events` (vue liste, deux semaines sans événement) |
@@ -498,7 +503,7 @@ Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
 | `bodyProps` | zone qui défile |
 | `headerProps` | en-tête collant (jours et journée entière) |
 | `dayHeaderProps` | en-tête d'un jour |
-| `allDayCellProps` | case « journée entière » d'un jour |
+| `allDayCellProps` | case "journée entière" d'un jour |
 | `gutterProps` | colonne des heures |
 | `dayColumnProps` | colonne d'un jour |
 | `slotProps` | plage de la grille |
@@ -510,7 +515,7 @@ Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
 | `weekdayProps` | vue mois : nom d'un jour de la semaine |
 | `weekProps` | vue mois : une semaine |
 | `monthDayProps` | vue mois : un jour (`data-date`, `data-outside-month`) |
-| `moreProps` | vue mois : « +N » (`data-more`) |
+| `moreProps` | vue mois : "+N" (`data-more`) |
 | `listDayProps` | vue liste, un jour (`data-date`) |
 | `listDateProps` | vue liste, la date d'un jour (bouton quand elle ouvre le jour) |
 | `emptyProps` | vue liste, le message des deux semaines sans événement (`data-empty`) |
