@@ -143,10 +143,21 @@ qui fait toute la plomberie ci-dessus.
   `name === "QuotaExceededError"`. Le caller affiche un toast et propose
   de faire de la place (cf [offline.md](offline.md) - utilitaires
   storage).
-- Après résolution, la ligne est supprimée d'IDB. Aucune rétention.
+- Après résolution, la ligne est supprimée d'IDB une fois que tous les
+  écouteurs `onResolved` ont terminé. Un écouteur peut renvoyer une promesse :
+  elle est attendue. S'il lève une erreur ou si sa promesse échoue, la ligne
+  reste en `resolved` dans IDB et l'événement est rejoué au démarrage suivant.
 - Au montage du hook, hydratation : les lignes non `resolved` d'une session
-  précédente sont rechargées, les lignes orphelines `resolved` (crash entre
-  notification et purge) sont supprimées silencieusement.
+  précédente sont rechargées ; les lignes `resolved` (application fermée entre
+  l'accusé du serveur et la suppression, ou écouteur en échec) sont rejouées
+  aux écouteurs, puis supprimées s'ils ont tous réussi ; les lignes `failed`
+  sont signalées de nouveau à `onUploadFailed`.
+- `onUploadFailed(cb)` (niveau module) signale les envois qui ne partiront
+  pas sans intervention : `cb({ pending_id, reason, lastError, meta })` avec
+  `reason` valant `"http_4xx"`, `"max_retries"` ou `"cancelled"`. Un envoi
+  `max_retries` peut encore aboutir (nouvel essai au retour du réseau, ou
+  `retry`). La file des saisies hors ligne (`useOutbox`) s'en sert pour passer
+  en `error` les saisies qui attendaient ce fichier.
 
 ## Contrat backend smartAuth
 

@@ -23,6 +23,10 @@ import { addDays, dayDragRange, daysBetween, dragRange, isSameDay, startOfDay, t
 //   before the touch begins and not passive, because React's touch listeners
 //   are passive and the browser ignores their preventDefault.
 //
+// Near the top or bottom edge of the visible grid, a drag scrolls it, frame
+// by frame while the pointer stays there: a phone shows a few hours, and the
+// touch that drags cannot scroll them.
+//
 // An event that does not move can still be followed, when the app wants to
 // say why (onRefuse): the same gesture, without a preview, tells the app at
 // its first move, once. The browser's own menu of a long press stays shut
@@ -66,6 +70,11 @@ const DAY_CELL = "[data-day-cell]";
 // scrolled grid must move the preview under a pointer that stays still.
 const WINDOW_LISTENERS = { pointermove: false, pointerup: false, pointercancel: false, keydown: true, scroll: true };
 
+// Pixels from an edge of the visible grid where a drag scrolls it, and the
+// speed there (pixels a frame), reached at the edge itself and beyond it.
+const SCROLL_EDGE = 48;
+const SCROLL_SPEED = 12;
+
 const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.getTime() === b?.end.getTime();
 
 /**
@@ -77,6 +86,9 @@ const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.
  * @param {Function} options.onChange (item, { start, end }, domEvent) at the end of a gesture that changed something
  * @param {Function} [options.onMenu] (item, domEvent) when a finger holds an event, then lifts without moving
  * @param {Function} [options.onRefuse] (item, domEvent) when a gesture or an arrow key tries to move an event that does not move
+ *
+ * The returned scrollAreaRef goes on the element that scrolls the grid, and
+ * headerRef on the sticky header over it: a drag near their edges scrolls.
  */
 export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, onRefuse }) => {
   // { item, mode, kind, range } during a drag (kind: "time" on the grid,
@@ -84,6 +96,8 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
   const [preview, setPreview] = useState(null);
   const gesture = useRef(null);
   const gridRef = useRef(null);
+  const scrollAreaRef = useRef(null);
+  const headerRef = useRef(null);
   const refocus = useRef(null);
   const dropClickUntil = useRef(0);
   // Read by the window listeners, which outlive the render that added them.
@@ -146,6 +160,26 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
     return firstMinute + (rect.height > 0 ? (y - rect.top) / rect.height : 0) * (lastMinute - firstMinute);
   };
 
+  // Pixels a frame to scroll for a pointer at y: up (negative) near the top
+  // of the visible grid, under the sticky header of the days, down near the
+  // bottom; faster closer to the edge.
+  const edgeSpeed = (y) => {
+    const area = scrollAreaRef.current;
+    if (!area || area.scrollHeight <= area.clientHeight) {
+      return 0;
+    }
+    const rect = area.getBoundingClientRect();
+    const top = Math.max(rect.top, headerRef.current?.getBoundingClientRect().bottom ?? rect.top);
+    const speed = (depth) => Math.ceil((SCROLL_SPEED * Math.min(depth, SCROLL_EDGE)) / SCROLL_EDGE);
+    if (y < top + SCROLL_EDGE) {
+      return -speed(top + SCROLL_EDGE - y);
+    }
+    if (y > rect.bottom - SCROLL_EDGE) {
+      return speed(y - (rect.bottom - SCROLL_EDGE));
+    }
+    return 0;
+  };
+
   const commit = (item, range, domEvent, element) => {
     // The app moves the event: React remounts it in another column (or
     // reorders it in its own), and the focus it had falls to the body.
@@ -161,6 +195,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       return;
     }
     clearTimeout(g.timer);
+    cancelAnimationFrame(g.scrollFrame);
     Object.entries(WINDOW_LISTENERS).forEach(([type, capture]) => window.removeEventListener(type, g.listeners[type], capture));
     gesture.current = null;
     setPreview(null);
@@ -214,6 +249,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       fixed,
       refused: false,
       range: null,
+      scrollFrame: null,
     };
 
     const follow = (x, y, force = false) => {
@@ -231,9 +267,37 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       }
     };
 
+    // One frame of the scroll near an edge, then the next while the pointer
+    // stays there and the grid has more to show.
+    const autoScroll = () => {
+      g.scrollFrame = null;
+      const area = scrollAreaRef.current;
+      // The all-day row stays in the sticky header whatever the grid shows:
+      // a drag along it, under the edge band, must not scroll the hours away.
+      const alongHeader = g.kind === "day" && !!headerRef.current?.contains(g.element);
+      const speed = g.active && !g.fixed && !g.canceled && !alongHeader ? edgeSpeed(g.y) : 0;
+      if (!area || speed === 0) {
+        return;
+      }
+      const before = area.scrollTop;
+      area.scrollTop = before + speed;
+      if (area.scrollTop === before) {
+        return;
+      }
+      follow(g.x, g.y);
+      g.scrollFrame = requestAnimationFrame(autoScroll);
+    };
+
+    const scrollAtEdge = () => {
+      if (g.scrollFrame === null) {
+        g.scrollFrame = requestAnimationFrame(autoScroll);
+      }
+    };
+
     const activate = () => {
       g.active = true;
       follow(g.x, g.y, true);
+      scrollAtEdge();
     };
 
     // The first move of a gesture that would drag an event that does not
@@ -282,6 +346,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
           return;
         }
         follow(event.clientX, event.clientY);
+        scrollAtEdge();
       },
       pointerup: (event) => {
         if (event.pointerId !== g.pointerId) {
@@ -406,6 +471,18 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       ?.focus();
   });
 
+  // A refused move leaves the events as they were: the focus to give back
+  // would wait for any later change of them (a reload, a sync) and take the
+  // focus then. A press anywhere after the move drops it; the remount of the
+  // moved event presses nothing.
+  useEffect(() => {
+    const forget = () => {
+      refocus.current = null;
+    };
+    window.addEventListener("pointerdown", forget, true);
+    return () => window.removeEventListener("pointerdown", forget, true);
+  }, []);
+
   // A calendar unmounted during a drag leaves no listener behind
   useEffect(() => finish, []);
 
@@ -414,5 +491,5 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
   // An event is being dragged: a swipe of the calendar leaves it alone
   const isDragging = () => gesture.current?.active === true;
 
-  return { attachGrid, attachDays, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging };
+  return { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging };
 };

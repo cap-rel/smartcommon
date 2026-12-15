@@ -219,7 +219,7 @@ export const purgeLocalData = async ({ gst = null, keepPending = false, reason =
             }
         }
 
-        const builtins = [BUILTIN_DATABASES.uploads, BUILTIN_DATABASES.feedback, ...getSyncDatabaseNames()];
+        const builtins = [BUILTIN_DATABASES.uploads, BUILTIN_DATABASES.feedback, BUILTIN_DATABASES.outbox, ...getSyncDatabaseNames()];
         for (const name of builtins) {
             await step(`database(${name})`, () => deleteDatabaseByName(name));
         }

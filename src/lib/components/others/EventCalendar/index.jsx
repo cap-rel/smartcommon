@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { FaChevronLeft, FaChevronRight, FaRegCalendar } from "react-icons/fa6";
 import { chunk, isBoolean, isFunction, isNil, isString } from "lodash";
 
-import { applyFunctionIfNotNil, datetimeFormat, ISOFormat } from "lib/utils";
+import { applyFunctionIfNotNil, createLogger, datetimeFormat, ISOFormat } from "lib/utils";
 import { useVariantMerger } from "lib/hooks";
 import { Button } from "lib/components";
 
 import { propTypes, defaultProps, DEFAULT_LABELS, DEFAULT_VIEWS, VIEWS } from "./props";
 import {
+  MINUTES_PER_DAY,
   VIEW_DAYS,
   addDays,
   addMonths,
@@ -50,6 +51,17 @@ const LIST_MONTH = { month: "short", year: "numeric" };
 // the label of the all-day row) and no more, every pixel left goes to the
 // days on a phone. A longer all-day label breaks over two lines.
 const GUTTER_CLASS_NAME = "w-10 shrink-0";
+
+const logger = createLogger("EventCalendar");
+
+// A malformed locale is reported once, not at every date of every render.
+const reportedLocales = new Set();
+const reportBadLocale = (locale, error) => {
+  if (!reportedLocales.has(locale)) {
+    reportedLocales.add(locale);
+    logger.warn(`Locale "${locale}" refused by Intl, dates shown in the browser's locale`, error);
+  }
+};
 
 // Height of a month day: its number, then one line per event row. Keeps the
 // weeks of a month even, and scrolls the month rather than squash it on a
@@ -171,10 +183,13 @@ export const EventCalendar = (props) => {
   const calendarList = (calendars ?? []).filter((calendar) => !isNil(calendar?.id));
   const viewChoices = (views ?? []).filter((choice) => VIEWS.includes(choice));
 
-  // A grid of at least one slot, inside the day, whatever the props say.
-  const slotMinutes = step > 0 ? step : 30;
+  // A grid of at least one slot, inside the day, whatever the props say: a
+  // step longer than what is left of the day shrinks to it, so no slot and no
+  // dragged event ends on the next day.
+  const requestedStep = step > 0 ? step : 30;
   const firstMinute = clamp(Math.floor(startHour) || 0, 0, 23) * 60;
-  const lastMinute = Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + slotMinutes);
+  const lastMinute = Math.min(Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + requestedStep), MINUTES_PER_DAY);
+  const slotMinutes = Math.min(requestedStep, lastMinute - firstMinute);
   const totalMinutes = lastMinute - firstMinute;
   const grid = { firstMinute, lastMinute, step: slotMinutes };
   // A drag snaps to its own step when the app gives one (a quarter of an
@@ -194,30 +209,6 @@ export const EventCalendar = (props) => {
 
   const items = normalizeEvents(events, slotMinutes)
     .filter((item) => !hidden.includes(item.event?.calendarId));
-
-  // A highlighted event is scrolled into view once, when it shows: again
-  // when the shown days, the view or the highlighted events change, never
-  // when the app gives its events anew (a reading of its data), which would
-  // take the user back from where he scrolled.
-  const bodyRef = useRef(null);
-  const headerRef = useRef(null);
-  const revealedKey = useRef("");
-  const highlightedIds = items.filter(isHighlighted).map((item) => String(item.event.id));
-  const highlightKey = highlightedIds.length > 0 ? `${rangeKey}|${highlightedIds.join(",")}` : "";
-  useEffect(() => {
-    const body = bodyRef.current;
-    const element = highlightKey === "" ? null : body?.querySelector("[data-highlighted='true']");
-    // Not among the shown days: brought into view when they show it again
-    if (!element) {
-      revealedKey.current = "";
-      return;
-    }
-    if (highlightKey === revealedKey.current) {
-      return;
-    }
-    revealedKey.current = highlightKey;
-    revealIn(body, element, headerRef.current);
-  }, [highlightKey]);
 
   // Draggable: an event not busy, when the app takes the change
   // (onEventChange) and allows it: the event's own `editable` when it is a
@@ -239,7 +230,7 @@ export const EventCalendar = (props) => {
       onEventMenu(item.event, e);
     }
   };
-  const { attachGrid, attachDays, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging } = useEventDrag({
+  const { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid: dragGrid,
     days,
@@ -248,6 +239,30 @@ export const EventCalendar = (props) => {
     onMenu: isFunction(onEventMenu) ? openMenu : null,
     onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
   });
+
+  // A highlighted event is scrolled into view once, when it shows: again
+  // when the shown days, the view or the highlighted events change, never
+  // when the app gives its events anew (a reading of its data), which would
+  // take the user back from where he scrolled. The body and its sticky
+  // header are the ones the drag scrolls (useEventDrag's refs).
+  const revealedKey = useRef("");
+  const highlightedIds = items.filter(isHighlighted).map((item) => String(item.event.id));
+  const highlightKey = highlightedIds.length > 0 ? `${rangeKey}|${highlightedIds.join(",")}` : "";
+  useEffect(() => {
+    const body = scrollAreaRef.current;
+    const element = highlightKey === "" ? null : body?.querySelector("[data-highlighted='true']");
+    // Not among the shown days: brought into view when they show it again
+    if (!element) {
+      revealedKey.current = "";
+      return;
+    }
+    if (highlightKey === revealedKey.current) {
+      return;
+    }
+    revealedKey.current = highlightKey;
+    revealIn(body, element, headerRef.current);
+  }, [highlightKey]);
+
   const moveHintId = `${id}-move-hint`;
   const moveDayHintId = `${id}-move-day-hint`;
 
@@ -258,7 +273,8 @@ export const EventCalendar = (props) => {
   const format = (date, options) => {
     try {
       return datetimeFormat(date, options, locale);
-    } catch {
+    } catch (error) {
+      reportBadLocale(locale, error);
       return datetimeFormat(date, options);
     }
   };
@@ -423,7 +439,10 @@ export const EventCalendar = (props) => {
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
     const highlighted = isHighlighted(item);
-    const Tag = clickable || canMove ? "button" : "div";
+    // An event that only says why it does not move must take the focus too,
+    // or no arrow key ever reaches it (a busy slot: aria-disabled, still focusable)
+    const focusable = clickable || followed;
+    const Tag = focusable ? "button" : "div";
     const time = allDay ? null : `${format(start, TIME)} - ${format(end, TIME)}`;
     const position = placement
       ? { top: `${placement.top}%`, height: `${placement.height}%`, left: `${placement.left}%`, width: `${placement.width}%` }
@@ -432,7 +451,7 @@ export const EventCalendar = (props) => {
     return (
       <Tag key={event.id} { ...mergeProps("event", p => ({
         ...p,
-        type: clickable || canMove ? "button" : undefined,
+        type: focusable ? "button" : undefined,
         title: isString(event.title) ? event.title : undefined,
         "data-event-id": event.id,
         "data-calendar-id": event.calendarId,
@@ -970,8 +989,8 @@ export const EventCalendar = (props) => {
 
       <div { ...mergeProps("body", p => ({
         ...p,
-        ref: bodyRef,
         ...(swipeable && swipeProps(p)),
+        ref: scrollAreaRef,
         "data-swipeable": swipeable ? "true" : undefined,
         className: `relative min-h-0 flex-1 overflow-y-auto ${swipeable ? "touch-pan-y touch-pinch-zoom" : ""}`,
       }))}>

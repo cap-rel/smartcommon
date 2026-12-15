@@ -52,6 +52,7 @@ Data, network and offline
 - [`logout.md`](./docs/logout.md) - logout purge: what leaves the device, unsent work confirmation, `registerLogoutPurge`
 - [`upload.md`](./docs/upload.md) - photo uploads from a phone: image preparation under the server limits, timeout and retry, failure reading
 - [`upload-queue.md`](./docs/upload-queue.md) - `useUploadQueue`, offline-first upload queue persisted in IndexedDB
+- [`outbox.md`](./docs/outbox.md) - `useOutbox`, offline queue of business writes replayed to the module's own routes, idempotent, waiting for their uploads
 - [`quality.md`](./docs/quality.md) - defensive programming guide and lint rules
 
 Layout and dialogs
