@@ -619,4 +619,32 @@ describe("EventCalendar - drag with the keyboard", () => {
     expect(visit.closest("[data-date]").getAttribute("data-date")).toBe("2026-12-10");
     expect(document.activeElement).toBe(visit);
   });
+
+  it("does not take the focus back later when the app refused the move", () => {
+    const { container, rerender } = renderCalendar({ onEventChange: vi.fn() });
+    const visit = eventEl(container, "visit");
+    visit.focus();
+    fireEvent.keyDown(visit, { key: "ArrowDown" });
+
+    // The user clicks beside the calendar, then the app reloads its events
+    fireEvent.pointerDown(document.body);
+    act(() => visit.blur());
+    rerender(<EventCalendar defaultDate={DATE} locale="en-US" startHour={8} endHour={18} editable
+      events={events.map(event => ({ ...event }))} onEventChange={vi.fn()} />);
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves the focus where the user put it while the app was answering", () => {
+    const { container, rerender } = renderCalendar({ onEventChange: vi.fn() });
+    const visit = eventEl(container, "visit");
+    visit.focus();
+    fireEvent.keyDown(visit, { key: "ArrowDown" });
+
+    eventEl(container, "call").focus();
+    rerender(<EventCalendar defaultDate={DATE} locale="en-US" startHour={8} endHour={18} editable
+      events={events.map(event => ({ ...event }))} onEventChange={vi.fn()} />);
+
+    expect(document.activeElement).toBe(eventEl(container, "call"));
+  });
 });

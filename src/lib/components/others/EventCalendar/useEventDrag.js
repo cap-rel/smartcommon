@@ -332,6 +332,18 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onRefuse }
       ?.focus();
   });
 
+  // A refused move leaves the events as they were: the focus to give back
+  // would wait for any later change of them (a reload, a sync) and take the
+  // focus then. A press anywhere after the move drops it; the remount of the
+  // moved event presses nothing.
+  useEffect(() => {
+    const forget = () => {
+      refocus.current = null;
+    };
+    window.addEventListener("pointerdown", forget, true);
+    return () => window.removeEventListener("pointerdown", forget, true);
+  }, []);
+
   // A calendar unmounted during a drag leaves no listener behind
   useEffect(() => finish, []);
 
