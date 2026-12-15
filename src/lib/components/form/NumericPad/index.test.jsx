@@ -134,3 +134,102 @@ describe("NumericPad - custom icons", () => {
         expect(screen.getByTestId("custom-ok")).toBeTruthy();
     });
 });
+
+describe("NumericPad - prefilled value", () => {
+    it("replaces a pre-filled value with the first digit", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="86,40" prefilled onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Digit 5"));
+        expect(onChange).toHaveBeenCalledWith("5");
+    });
+
+    it("starts a decimal value on a comma typed first", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="86,40" prefilled onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Decimal separator"));
+        expect(onChange).toHaveBeenCalledWith("0,");
+    });
+
+    it("edits a pre-filled value on backspace", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="86,40" prefilled onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Backspace"));
+        expect(onChange).toHaveBeenCalledWith("86,4");
+    });
+
+    it("appends as usual once no longer pre-filled", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="5" prefilled={false} onChange={onChange} mode="decimal" />);
+        fireEvent.click(findKey("Digit 0"));
+        expect(onChange).toHaveBeenCalledWith("50");
+    });
+
+    it("marks the displayed value as pre-filled", () => {
+        const { container, rerender } = render(<NumericPad value="86,40" prefilled onChange={() => {}} />);
+        expect(container.querySelector("[data-prefilled]").getAttribute("data-prefilled")).toBe("true");
+        rerender(<NumericPad value="5" onChange={() => {}} />);
+        expect(container.querySelector("[data-prefilled]").getAttribute("data-prefilled")).toBe("false");
+    });
+});
+
+describe("NumericPad - signed mode", () => {
+    it("has no sign key unless signed", () => {
+        render(<NumericPad value="0" onChange={() => {}} />);
+        expect(screen.queryByLabelText("Change sign")).toBeNull();
+    });
+
+    it("flips the sign of the value", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="18" onChange={onChange} signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("-18");
+
+        rerender(<NumericPad value="-18" onChange={onChange} signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("18");
+    });
+
+    it("takes the sign before the digits", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="0" onChange={onChange} signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("-");
+
+        rerender(<NumericPad value="-" onChange={onChange} signed />);
+        fireEvent.click(findKey("Digit 2"));
+        expect(onChange).toHaveBeenLastCalledWith("-2");
+
+        rerender(<NumericPad value="-2" onChange={onChange} signed />);
+        fireEvent.click(findKey("Digit 0"));
+        expect(onChange).toHaveBeenLastCalledWith("-20");
+    });
+
+    it("keeps the sign when erasing the digits", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="-5" onChange={onChange} signed />);
+        fireEvent.click(findKey("Backspace"));
+        expect(onChange).toHaveBeenLastCalledWith("-");
+
+        rerender(<NumericPad value="-" onChange={onChange} signed />);
+        fireEvent.click(findKey("Backspace"));
+        expect(onChange).toHaveBeenLastCalledWith("0");
+    });
+
+    it("keeps the sign when a digit replaces a pre-filled value", () => {
+        const onChange = vi.fn();
+        render(<NumericPad value="-18" onChange={onChange} signed prefilled />);
+        fireEvent.click(findKey("Digit 4"));
+        expect(onChange).toHaveBeenLastCalledWith("4");
+    });
+
+    it("adds a sign key in decimal mode too", () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<NumericPad value="-" onChange={onChange} mode="decimal" signed />);
+        fireEvent.click(findKey("Decimal separator"));
+        expect(onChange).toHaveBeenLastCalledWith("-0,");
+
+        rerender(<NumericPad value="2,5" onChange={onChange} mode="decimal" signed />);
+        fireEvent.click(findKey("Change sign"));
+        expect(onChange).toHaveBeenLastCalledWith("-2,5");
+    });
+});

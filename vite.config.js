@@ -58,6 +58,11 @@ export default defineConfig({
         // and only ends up in a consumer's build (as a lazy chunk) when <Map>
         // is actually used.
         'leaflet',
+        // zxing-wasm (barcodes on a photo) is lazy-imported by
+        // readImageBarcodes: external like leaflet, it only reaches the
+        // consumer's build as a lazy chunk, and the consumer serves the wasm
+        // binary itself (setBarcodeWasmUrl) so that it works offline.
+        /^zxing-wasm($|\/)/,
       ],
       output: {
         globals: {

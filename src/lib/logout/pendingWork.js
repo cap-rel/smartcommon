@@ -14,6 +14,7 @@ const logger = createLogger("logout");
 export const BUILTIN_DATABASES = Object.freeze({
     uploads: "smartcommon-uploads-queue",
     feedback: "smartcommon-feedback-queue",
+    outbox: "smartcommon-outbox",
 });
 
 // A database blocked by another tab must not freeze the logout: past this
@@ -63,6 +64,13 @@ const countFeedback = () => countInDatabase(BUILTIN_DATABASES.feedback, async (d
     return table ? table.count() : 0;
 });
 
+const countOutboxRecords = () => countInDatabase(BUILTIN_DATABASES.outbox, async (db) => {
+    const table = tableOf(db, "records");
+    // A "synced" record is only kept for the history: not lost work. A record
+    // in "error" was refused by the server but is still unsent, it counts.
+    return table ? table.filter((row) => row.status !== "synced").count() : 0;
+});
+
 const countSync = async () => {
     let total = 0;
     for (const name of getSyncDatabaseNames()) {
@@ -85,6 +93,7 @@ const countSync = async () => {
 const BUILTIN_COUNTERS = [
     { id: "smartcommon.uploads", category: "uploads", count: countUploads },
     { id: "smartcommon.sync", category: "sync", count: countSync },
+    { id: "smartcommon.outbox", category: "sync", count: countOutboxRecords },
     { id: "smartcommon.feedback", category: "feedback", count: countFeedback },
 ];
 
