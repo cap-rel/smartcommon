@@ -254,7 +254,10 @@ export const EventCalendar = (props) => {
     const followed = canMove || canRefuse;
     const dragging = canMove && dragPreview?.item.event.id === event.id;
     const color = colorOf(event.calendarId);
-    const Tag = clickable || canMove ? "button" : "div";
+    // An event that only says why it does not move must take the focus too,
+    // or no arrow key ever reaches it (a busy slot: aria-disabled, still focusable)
+    const focusable = clickable || followed;
+    const Tag = focusable ? "button" : "div";
     const time = allDay ? null : `${format(start, TIME)} - ${format(end, TIME)}`;
     const position = placement
       ? { top: `${placement.top}%`, height: `${placement.height}%`, left: `${placement.left}%`, width: `${placement.width}%` }
@@ -263,7 +266,7 @@ export const EventCalendar = (props) => {
     return (
       <Tag key={event.id} { ...mergeProps("event", p => ({
         ...p,
-        type: clickable || canMove ? "button" : undefined,
+        type: focusable ? "button" : undefined,
         title: isString(event.title) ? event.title : undefined,
         "data-event-id": event.id,
         "data-calendar-id": event.calendarId,

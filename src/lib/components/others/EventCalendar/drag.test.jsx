@@ -519,6 +519,22 @@ describe("EventCalendar - an event that does not move", () => {
     expect(onEventMoveRefused.mock.calls[0][0]).toBe(events[2]);
   });
 
+  it("lets the keyboard reach a busy slot or a fixed event, to tell the app on an arrow key", () => {
+    const onEventMoveRefused = vi.fn();
+    const { container } = renderCalendar({ onEventChange: vi.fn(), onEventMoveRefused });
+
+    ["meeting", "repair"].forEach((id) => {
+      const el = eventEl(container, id);
+      expect(el.tagName).toBe("BUTTON");
+      act(() => el.focus());
+      expect(document.activeElement).toBe(el);
+      fireEvent.keyDown(document.activeElement, { key: "ArrowUp" });
+    });
+
+    expect(onEventMoveRefused.mock.calls.map(([event]) => event.id)).toEqual(["meeting", "repair"]);
+    expect(eventEl(container, "meeting").getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("changes nothing without onEventMoveRefused, nor in the all-day row", () => {
     vi.useFakeTimers();
     const onEventMoveRefused = vi.fn();
