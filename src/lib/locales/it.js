@@ -602,9 +602,11 @@ export const it = {
         day: "Giorno",
         threeDays: "3 giorni",
         week: "Settimana",
+        month: "Mese",
         allDay: "Tutto il giorno",
         calendars: "Calendari",
         busy: "Occupato",
+        more: "altri {count}",
     },
     LogoutConfirm: {
         title: "Modifiche non inviate",

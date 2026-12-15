@@ -67,6 +67,22 @@ describe("PlainCalendar - rendering", () => {
         expect(mar1).toBeTruthy();
         expect(mar1.getAttribute("data-outside-month")).toBe("false");
     });
+
+    it("lays whole weeks, Monday first, under the Mon...Sun headers", () => {
+        // The grid comes from monthGridDays (lib/utils), shared with
+        // EventCalendar: this pins the week start PlainCalendar draws.
+        const datesOf = (value) => [...render(<PlainCalendar value={value} onChange={() => {}} />)
+            .container.querySelectorAll("[data-outside-month]")].map(cell => cell.getAttribute("data-date"));
+
+        // March 2024: Friday 1st to Sunday 31st
+        const march = datesOf("2024-03-15");
+        expect(march).toHaveLength(35);
+        expect([march[0], march[34]]).toEqual(["2024-02-26", "2024-03-31"]);
+
+        // May 2024: Wednesday 1st to Friday 31st, two days of June to end the week
+        const may = datesOf("2024-05-10");
+        expect([may[0], may[34]]).toEqual(["2024-04-29", "2024-06-02"]);
+    });
 });
 
 describe("PlainCalendar - day click (single mode)", () => {

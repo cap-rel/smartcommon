@@ -25,6 +25,10 @@ export const EventCalendarDemo = (args) => {
             ? `onSlotClick: all day, ${datetimeFormat(slot.start, { dateStyle: "medium" })}`
             : `onSlotClick: ${datetimeFormat(slot.start, TIME)} - ${datetimeFormat(slot.end, TIME)}`);
         }}
+        onDayClick={(date, e) => {
+          args.onDayClick?.(date, e);
+          setLastTouch(`onDayClick: ${datetimeFormat(date, { dateStyle: "medium" })}`);
+        }}
       />
       <div data-testid="last-touch" className="border-t border-border bg-medium-bg p-app-xs text-app-sm text-soft-text">
         {lastTouch ?? "Touch an event or a free slot"}

@@ -8,6 +8,8 @@
 
 import { isDate, isNumber, isString } from "lodash";
 
+import { monthGridDays } from "lib/utils";
+
 export const MINUTES_PER_DAY = 24 * 60;
 
 // Epoch seconds (Dolibarr API) or epoch milliseconds: same threshold as the
@@ -47,6 +49,13 @@ export const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth()
 // result stays on local midnight.
 export const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 
+// Same day of another month, clamped to its length: 31 January + 1 month is
+// 28 February, where new Date() would roll over to 3 March and skip February.
+export const addMonths = (date, months) => {
+  const lastDay = new Date(date.getFullYear(), date.getMonth() + months + 1, 0).getDate();
+  return new Date(date.getFullYear(), date.getMonth() + months, Math.min(date.getDate(), lastDay));
+};
+
 export const addMinutes = (date, minutes) => new Date(date.getTime() + minutes * 60000);
 
 // Wall-clock minute of a day: 600 is 10:00 even on the day the clocks change,
@@ -68,9 +77,15 @@ export const VIEW_DAYS = { day: 1, threeDays: 3, week: 7 };
  *
  * `day` and `threeDays` start on the anchor (the "3 days" of a phone are
  * today and the next two, not a slice of the week); `week` starts on the
- * `weekStartsOn` day (0 = Sunday, 1 = Monday) of the anchor's week.
+ * `weekStartsOn` day (0 = Sunday, 1 = Monday) of the anchor's week; `month`
+ * is the whole weeks that hold the anchor's month (monthGridDays, the grid
+ * PlainCalendar draws).
  */
 export const getVisibleDays = (view, anchor, weekStartsOn = 1) => {
+  if (view === "month") {
+    return monthGridDays(anchor.getFullYear(), anchor.getMonth(), weekStartsOn);
+  }
+
   const count = VIEW_DAYS[view] ?? VIEW_DAYS.week;
   let first = startOfDay(anchor);
 
@@ -109,6 +124,30 @@ export const normalizeEvents = (events, step) => (events ?? []).flatMap((event) 
 const covers = (item, day) => item.start < addDays(day, 1) && item.end > day;
 
 export const allDayEventsOf = (items, day) => items.filter((item) => item.allDay && covers(item, day));
+
+/**
+ * Events of one day of the month view, in the order Google lists them: the
+ * all-day ones first, then the timed ones by start, the longer first on a
+ * tie. An event over several days is listed on each of them.
+ */
+export const dayEventsOf = (items, day) => items
+  .filter((item) => covers(item, day))
+  .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || b.end - a.end);
+
+/**
+ * What a month day of `rows` lines shows: all its events when they fit, else
+ * one line less and the number of the others, written "+N" on the last line.
+ * A busy day thus never makes its week taller than the others.
+ */
+export const fitDayEvents = (dayItems, rows) => {
+  const lines = Math.max(Math.floor(rows) || 1, 1);
+  if (dayItems.length <= lines) {
+    return { shown: dayItems, more: 0 };
+  }
+
+  const shown = dayItems.slice(0, lines - 1);
+  return { shown, more: dayItems.length - shown.length };
+};
 
 /**
  * Timed events of one day, placed on a grid that shows the minutes

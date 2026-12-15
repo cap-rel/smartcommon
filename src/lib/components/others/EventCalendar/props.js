@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 
-// Views laid on the time grid, in the order of the view switch.
-export const VIEWS = ["day", "threeDays", "week"];
+// Views in the order of the view switch: the time grid ones, then the month.
+export const VIEWS = ["day", "threeDays", "week", "month"];
 
 const dateType = PropTypes.oneOfType([
   PropTypes.instanceOf(Date),
@@ -57,6 +57,8 @@ export const propTypes = {
   step: PropTypes.number,
   /** Height of one hour, in pixels */
   hourHeight: PropTypes.number,
+  /** Lines of events in a day of the month view; a busier day shows one less and "+N" */
+  monthEventRows: PropTypes.number,
   /** First day of the week: 0 Sunday, 1 Monday */
   weekStartsOn: PropTypes.number,
   /** Locale of the dates and hours (Intl), browser's by default */
@@ -66,6 +68,8 @@ export const propTypes = {
   onEventClick: PropTypes.func,
   /** ({ start, end, allDay }, domEvent) on a touched free slot or all-day cell */
   onSlotClick: PropTypes.func,
+  /** (date, domEvent) on a touched day or "+N" of the month view, when the day view is not offered */
+  onDayClick: PropTypes.func,
   onViewChange: PropTypes.func,
   onDateChange: PropTypes.func,
   /** ({ start, end, view }) when the shown days change, on mount included; end is exclusive */
@@ -79,9 +83,12 @@ export const propTypes = {
     day: PropTypes.string,
     threeDays: PropTypes.string,
     week: PropTypes.string,
+    month: PropTypes.string,
     allDay: PropTypes.string,
     calendars: PropTypes.string,
     busy: PropTypes.string,
+    /** Accessible name of "+N": "{count}" is replaced by N */
+    more: PropTypes.string,
   }),
 
   containerProps: PropTypes.object,
@@ -103,6 +110,11 @@ export const propTypes = {
   slotProps: PropTypes.object,
   eventProps: PropTypes.object,
   nowLineProps: PropTypes.object,
+  monthHeaderProps: PropTypes.object,
+  weekdayProps: PropTypes.object,
+  weekProps: PropTypes.object,
+  monthDayProps: PropTypes.object,
+  moreProps: PropTypes.object,
 };
 
 export const defaultProps = {
@@ -116,6 +128,7 @@ export const defaultProps = {
   endHour: 20,
   step: 30,
   hourHeight: 48,
+  monthEventRows: 3,
   weekStartsOn: 1,
   locale: "default",
 };
@@ -127,7 +140,9 @@ export const DEFAULT_LABELS = {
   day: "Day",
   threeDays: "3 days",
   week: "Week",
+  month: "Month",
   allDay: "All day",
   calendars: "Calendars",
   busy: "Busy",
+  more: "{count} more",
 };

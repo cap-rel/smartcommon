@@ -8,9 +8,10 @@ import * as stories from "../.stories";
 
 # EventCalendar
 
-Grille horaire d'événements, façon Google Agenda : vues jour, 3 jours et
-semaine, une couleur par agenda, une liste d'agendas à cocher, des
-créneaux « occupé » gris en lecture seule, la ligne de l'heure actuelle.
+Événements façon Google Agenda : grille horaire en vues jour, 3 jours et
+semaine, ou grille d'un mois ; une couleur par agenda, une liste d'agendas
+à cocher, des créneaux « occupé » gris en lecture seule, la ligne de
+l'heure actuelle.
 
 Composant d'affichage : les événements arrivent par `events`, chaque
 toucher repart par un rappel (`onEventClick`, `onSlotClick`), et
@@ -30,15 +31,23 @@ toucher repart par un rappel (`onEventClick`, `onSlotClick`), et
 }
 ```
 
+## Vue mois
+
+`view="month"` : les semaines entières du mois, une ligne par événement
+(barre pour la journée entière, point, heure et titre sinon), « +N » au-delà
+de `monthEventRows` lignes. Toucher un jour ou « +N » ouvre ce jour en vue
+jour, ou appelle `onDayClick` si la vue jour n'est pas offerte. Le calcul
+des semaines est celui de `PlainCalendar` (`monthGridDays`).
+
 ## Téléphone, tablette, ordinateur
 
-L'application choisit les vues offertes : `views={["day", "threeDays"]}`
+L'application choisit les vues offertes : `views={["day", "threeDays", "month"]}`
 sur un téléphone, la semaine en plus sur une tablette ou un ordinateur.
 
 ## i18n
 
 `labels` (`today`, `previous`, `next`, `day`, `threeDays`, `week`,
-`allDay`, `calendars`, `busy`), anglais par défaut, traductions dans
+`month`, `allDay`, `calendars`, `busy`, `more`), anglais par défaut, traductions dans
 `locales.<lang>.EventCalendar`. Les dates et les heures suivent `locale`
 (Intl).
 

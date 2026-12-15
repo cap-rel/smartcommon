@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 
-import { formatDate, formatTime, formatSeconds, durationFormat, ISOFormat } from "./date";
+import { formatDate, formatTime, formatSeconds, durationFormat, ISOFormat, monthGridDays } from "./date";
 import { DurationFormatter } from "./intl";
 
 describe("formatDate", () => {
@@ -86,5 +86,38 @@ describe("DurationFormatter / durationFormat", () => {
 
     it("returns null without a duration", () => {
         expect(durationFormat(null)).toBeNull();
+    });
+});
+
+describe("monthGridDays", () => {
+    const isoDays = (days) => days.map(day => ISOFormat(day, "date"));
+
+    it("covers the weeks of the month, Monday first by default", () => {
+        // March 2024: the 1st is a Friday, the 31st a Sunday
+        const days = monthGridDays(2024, 2);
+        expect(days).toHaveLength(35);
+        expect(isoDays(days).slice(0, 5)).toEqual(["2024-02-26", "2024-02-27", "2024-02-28", "2024-02-29", "2024-03-01"]);
+        expect(ISOFormat(days[34], "date")).toBe("2024-03-31");
+    });
+
+    it("starts the weeks on weekStartsOn", () => {
+        const days = monthGridDays(2024, 2, 0);
+        expect(days).toHaveLength(42);
+        expect(days.every((day, index) => day.getDay() === index % 7)).toBe(true);
+        expect([ISOFormat(days[0], "date"), ISOFormat(days[41], "date")]).toEqual(["2024-02-25", "2024-04-06"]);
+    });
+
+    it("gives four weeks to a February that starts on the first weekday", () => {
+        expect(isoDays(monthGridDays(2027, 1)).filter((_, index) => index % 7 === 0))
+            .toEqual(["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"]);
+    });
+
+    it("keeps local midnights across a DST change", () => {
+        expect(monthGridDays(2026, 2).every(day => day.getHours() === 0 && day.getMinutes() === 0)).toBe(true);
+        expect(monthGridDays(2026, 9).every(day => day.getHours() === 0 && day.getMinutes() === 0)).toBe(true);
+    });
+
+    it("rolls a month index out of range over to the next year", () => {
+        expect(ISOFormat(monthGridDays(2026, 12)[0], "date")).toBe(ISOFormat(monthGridDays(2027, 0)[0], "date"));
     });
 });

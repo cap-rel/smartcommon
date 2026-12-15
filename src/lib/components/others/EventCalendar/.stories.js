@@ -8,6 +8,7 @@ const elements = [
   "containerProps", "toolbarProps", "PreviousButton", "TodayButton", "NextButton", "titleProps",
   "viewSwitchProps", "ViewButton", "calendarListProps", "calendarItemProps", "bodyProps", "headerProps",
   "dayHeaderProps", "allDayCellProps", "gutterProps", "dayColumnProps", "slotProps", "eventProps", "nowLineProps",
+  "monthHeaderProps", "weekdayProps", "weekProps", "monthDayProps", "moreProps",
 ];
 
 export default {
@@ -29,8 +30,8 @@ export default {
     },
     events: { table: { category: "Main" } },
     calendars: { table: { category: "Main" } },
-    view: { control: "select", options: ["day", "threeDays", "week"], table: { category: "Main" } },
-    defaultView: { control: "select", options: ["day", "threeDays", "week"], table: { category: "Main" } },
+    view: { control: "select", options: ["day", "threeDays", "week", "month"], table: { category: "Main" } },
+    defaultView: { control: "select", options: ["day", "threeDays", "week", "month"], table: { category: "Main" } },
     views: { table: { category: "Main" } },
     date: { control: false, table: { category: "Main" } },
     defaultDate: { control: false, table: { category: "Main" } },
@@ -40,11 +41,13 @@ export default {
     endHour: { table: { category: "Main" } },
     step: { table: { category: "Main" } },
     hourHeight: { table: { category: "Main" } },
+    monthEventRows: { table: { category: "Main" } },
     weekStartsOn: { table: { category: "Main" } },
     locale: { table: { category: "Main" } },
     labels: { table: { category: "Main" } },
     onEventClick: { table: { category: "Events" } },
     onSlotClick: { table: { category: "Events" } },
+    onDayClick: { table: { category: "Events" } },
     onViewChange: { table: { category: "Events" } },
     onDateChange: { table: { category: "Events" } },
     onRangeChange: { table: { category: "Events" } },
@@ -54,6 +57,7 @@ export default {
   args: {
     onEventClick: fn(),
     onSlotClick: fn(),
+    onDayClick: fn(),
     onViewChange: fn(),
     onDateChange: fn(),
     onRangeChange: fn(),
@@ -61,9 +65,10 @@ export default {
   },
 };
 
-import { Default as Def, Phone as Pho } from "./stories";
+import { Default as Def, Month as Mon, Phone as Pho } from "./stories";
 
 export const Default = { ...Def, tags: ["!dev"] };
+export const Month = { ...Mon, tags: ["!dev"] };
 export const Phone = { ...Pho, tags: ["!dev"] };
 
 export { EventCalendar } from "./stories";

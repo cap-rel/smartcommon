@@ -61,7 +61,7 @@ Layout and dialogs
 - [`block.md`](./docs/block.md) - `<Block>`, titled page section
 - [`list-item.md`](./docs/list-item.md) - `<ListItem>`, list row as a button or a link
 - [`data-table.md`](./docs/data-table.md) - `<DataTable>`, column-driven data table
-- [`event-calendar.md`](./docs/event-calendar.md) - `<EventCalendar>`, time grid of events (day, 3 days, week) with checkable calendars
+- [`event-calendar.md`](./docs/event-calendar.md) - `<EventCalendar>`, events on a time grid (day, 3 days, week) or a month, with checkable calendars
 - [`modal.md`](./docs/modal.md) - `<Modal>`, generic accessible dialog
 - [`popup.md`](./docs/popup.md) - `<Popup>`, legacy dialog
 - [`panel.md`](./docs/panel.md) - `<Panel>`, side drawer

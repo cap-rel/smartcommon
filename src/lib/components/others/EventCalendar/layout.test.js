@@ -2,7 +2,10 @@ import { describe, it, expect } from "vitest";
 
 import {
   addDays,
+  addMonths,
   allDayEventsOf,
+  dayEventsOf,
+  fitDayEvents,
   getVisibleDays,
   layoutDayEvents,
   normalizeEvents,
@@ -46,6 +49,23 @@ describe("getVisibleDays", () => {
   it("starts the day and 3 days views on the anchor", () => {
     expect(getVisibleDays("day", DAY).map(iso)).toEqual(["2026-12-09"]);
     expect(getVisibleDays("threeDays", DAY).map(iso)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11"]);
+  });
+  it("shows the whole weeks of the anchor's month in the month view", () => {
+    // December 2026: Tuesday 1st to Thursday 31st
+    const monday = getVisibleDays("month", DAY, 1).map(iso);
+    expect(monday).toHaveLength(35);
+    expect([monday[0], monday[34]]).toEqual(["2026-11-30", "2027-01-03"]);
+    const sunday = getVisibleDays("month", DAY, 0).map(iso);
+    expect([sunday[0], sunday[34]]).toEqual(["2026-11-29", "2027-01-02"]);
+  });
+});
+
+describe("addMonths", () => {
+  it("keeps the day, clamped to the length of the month", () => {
+    expect(iso(addMonths(new Date(2027, 0, 31), 1))).toBe("2027-02-28");
+    expect(iso(addMonths(new Date(2027, 2, 31), -1))).toBe("2027-02-28");
+    expect(iso(addMonths(new Date(2026, 11, 9), 1))).toBe("2027-01-09");
+    expect(iso(addMonths(new Date(2026, 0, 15), -1))).toBe("2025-12-15");
   });
 });
 
@@ -124,5 +144,43 @@ describe("layoutDayEvents", () => {
       { id: "tomorrow", start: "2026-12-10T10:00", end: "2026-12-10T11:00" },
     ]);
     expect(placed).toEqual([]);
+  });
+});
+
+describe("dayEventsOf", () => {
+  it("lists the all-day events first, then the timed ones by start", () => {
+    const items = normalizeEvents([
+      { id: "late", start: "2026-12-09T15:00", end: "2026-12-09T16:00" },
+      { id: "early", start: "2026-12-09T08:00", end: "2026-12-09T09:00" },
+      { id: "long", start: "2026-12-09T08:00", end: "2026-12-09T12:00" },
+      { id: "leave", start: "2026-12-09", allDay: true },
+      { id: "tomorrow", start: "2026-12-10T08:00", end: "2026-12-10T09:00" },
+    ], 30);
+    expect(dayEventsOf(items, DAY).map(item => item.event.id)).toEqual(["leave", "long", "early", "late"]);
+  });
+
+  it("lists an event over midnight on both of its days", () => {
+    const items = normalizeEvents([{ id: "night", start: "2026-12-09T18:00", end: "2026-12-10T08:00" }], 30);
+    expect(dayEventsOf(items, DAY)).toHaveLength(1);
+    expect(dayEventsOf(items, addDays(DAY, 1))).toHaveLength(1);
+    expect(dayEventsOf(items, addDays(DAY, 2))).toHaveLength(0);
+  });
+});
+
+describe("fitDayEvents", () => {
+  const list = (count) => Array.from({ length: count }, (_, index) => index);
+
+  it("shows every event that fits the rows", () => {
+    expect(fitDayEvents(list(3), 3)).toEqual({ shown: [0, 1, 2], more: 0 });
+  });
+
+  it("gives the last row to \"+N\" when the events do not fit", () => {
+    expect(fitDayEvents(list(4), 3)).toEqual({ shown: [0, 1], more: 2 });
+    expect(fitDayEvents(list(9), 1)).toEqual({ shown: [], more: 9 });
+  });
+
+  it("keeps at least one row whatever the number given", () => {
+    expect(fitDayEvents(list(2), 0)).toEqual({ shown: [], more: 2 });
+    expect(fitDayEvents(list(1), Number.NaN)).toEqual({ shown: [0], more: 0 });
   });
 });

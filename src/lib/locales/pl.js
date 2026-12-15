@@ -614,9 +614,11 @@ export const pl = {
         day: "Dzień",
         threeDays: "3 dni",
         week: "Tydzień",
+        month: "Miesiąc",
         allDay: "Cały dzień",
         calendars: "Kalendarze",
         busy: "Zajęty",
+        more: "{count} więcej",
     },
     LogoutConfirm: {
         title: "Niewysłane zmiany",
