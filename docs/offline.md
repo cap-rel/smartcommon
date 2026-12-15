@@ -357,6 +357,12 @@ d'état de la queue.
 
 ---
 
+## Hook useOutbox
+
+File des saisies métier faites hors ligne, renvoyées aux routes du module avec
+une clé d'idempotence, et qui attendent l'envoi de leurs photos. Voir
+[outbox.md](./outbox.md).
+
 ## Hook useAuthenticatedImage
 
 Cache d'images avec authentification JWT.

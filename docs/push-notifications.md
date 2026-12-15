@@ -80,7 +80,47 @@ const {
     subscribe,           // async (label?) => boolean
     unsubscribe,         // async () => boolean
     refreshSubscriptions, // async () => void
-} = usePushNotifications();
+} = usePushNotifications(options);
+```
+
+### Options
+
+`options` est facultatif. Sans lui, le hook appelle les routes `push/*` de
+smartAuth avec le client authentifié de `useApi`.
+
+| Option | Type | Défaut | Rôle |
+|--------|------|--------|------|
+| `paths.vapidPublicKey` | string | `push/vapid-public-key` | Route publique de la clé VAPID, lue via `api.public` |
+| `paths.subscribe` | string | `push/subscribe` | Enregistrement et rejeu `push-resubscribe` |
+| `paths.unsubscribe` | string | `push/unsubscribe` | Désabonnement |
+| `paths.subscriptions` | string ou `null` | `push/subscriptions` | Liste ; `null` : pas de liste, `subscriptions` reste vide |
+| `request` | function | client `useApi` | `(method, path, options) => Promise<json>`, `method` parmi `get`, `post`, `del`, `options` = `{ json }` |
+
+Les options sont relues à chaque appel (référence interne) : un objet passé en
+ligne ne recrée pas les actions et ne repose pas l'écoute du Service Worker.
+
+Cas d'usage : une PWA dont le module authentifie lui-même ses clients
+(`llx_societe_account`, en-tête `Authorization: Customer <jeton>`). Le module
+expose ses routes d'abonnement, qui s'appuient sur
+`SmartAuth\Api\PushSubscriptionStore` (cf. `spec_web_push.md` §9.5 de
+smartAuth), et passe une fonction `request` qui envoie son en-tête via
+`api.public` :
+
+```jsx
+const { public: api } = useApi();
+
+usePushNotifications({
+    paths: {
+        subscribe: "customer/push/subscribe",
+        unsubscribe: "customer/push/unsubscribe",
+        subscriptions: null,
+    },
+    request: (method, path, options = {}) =>
+        api[method === "del" ? "delete" : method](path, {
+            ...options,
+            headers: { Authorization: `Customer ${token}` },
+        }).json(),
+});
 ```
 
 ### Détection de support
@@ -128,7 +168,8 @@ ligne) : la liste précédente est conservée et la raison loguée.
 Le Service Worker ne peut pas ré-enregistrer une nouvelle subscription
 côté serveur (il n'a pas de token d'authentification). Le hook écoute
 donc les messages `postMessage` du SW de type `push-resubscribe` et
-rejoue l'envoi authentifié `POST push/subscribe` avec la nouvelle
+rejoue l'envoi authentifié `POST push/subscribe` (ou `paths.subscribe`
+via `request` quand ces options sont passées) avec la nouvelle
 subscription. Cette écoute est posée et retirée proprement au montage /
 démontage.
 
@@ -150,6 +191,7 @@ Composant autonome qui rend l'UI adaptée à chaque état de permission :
 | `labels` | object | `DEFAULT_LABELS` | merge partiel, voir i18n |
 | `containerProps` | object | `{}` | spread sur le `<div>` racine |
 | `className` | string | - | classes ajoutées au conteneur |
+| `pushOptions` | object | - | transmis tel quel à `usePushNotifications(options)` (`paths`, `request`) |
 
 `twMerge` est appliqué en interne : les `className` du consommateur
 écrasent proprement les classes par défaut sans collision Tailwind.
