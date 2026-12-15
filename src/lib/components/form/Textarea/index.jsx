@@ -98,10 +98,10 @@ export const Textarea = (props) => {
         wrap,
         name,
         value: currentValue ?? "",
-        onChange: e => {
-          handleValueOnChange(e);
-          applyFunctionIfNotNil(props.onChange, e);
-        },
+        // useField hands the new value to the consumer's onChange: calling
+        // it again here sent the DOM event as a second "value", which a
+        // controlled caller then stored in place of the text.
+        onChange: handleValueOnChange,
         className: `min-w-0 w-full disabled:brightness-soft p-app-xs
         rounded-app-md border outline-none placeholder-soft-text
         border-border bg-soft-bg duration-(--instant) focus:ring-1 

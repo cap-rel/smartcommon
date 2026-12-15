@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 
 import {
   addDays,
@@ -48,6 +48,16 @@ describe("getVisibleDays", () => {
     expect(iso(getVisibleDays("week", DAY, 0)[0])).toBe("2026-12-06");
   });
 
+  it("starts the week and the month on the same day for any weekStartsOn, the anchor in its week", () => {
+    const SUNDAY = new Date(2026, 11, 13);
+    [[8, 1], [-6, 1], [7, 0], [null, 1], [1.5, 1], ["0", 1]].forEach(([weekStartsOn, firstDay]) => {
+      const week = getVisibleDays("week", SUNDAY, weekStartsOn);
+      expect(week[0].getDay(), String(weekStartsOn)).toBe(firstDay);
+      expect(week.map(iso), String(weekStartsOn)).toContain("2026-12-13");
+      expect(getVisibleDays("month", SUNDAY, weekStartsOn)[0].getDay(), String(weekStartsOn)).toBe(firstDay);
+    });
+  });
+
   it("starts the day and 3 days views on the anchor", () => {
     expect(getVisibleDays("day", DAY).map(iso)).toEqual(["2026-12-09"]);
     expect(getVisibleDays("threeDays", DAY).map(iso)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11"]);
@@ -76,6 +86,17 @@ describe("normalizeEvents", () => {
     const items = normalizeEvents([null, { id: 1 }, { id: 2, start: "2026-12-09T09:00" }], 30);
     expect(items).toHaveLength(1);
     expect(items[0].end.getHours() * 60 + items[0].end.getMinutes()).toBe(9 * 60 + 30);
+  });
+
+  it("reports a dropped event once, however many times the calendar renders", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const broken = { id: "broken", start: "n/a" };
+    normalizeEvents([broken], 30);
+    normalizeEvents([broken], 30);
+    const reports = warn.mock.calls.filter(call => call.some(arg => arg === broken));
+    expect(reports).toHaveLength(1);
+    expect(reports[0].join(" ")).toContain("EventCalendar");
+    warn.mockRestore();
   });
 
   it("covers the start day with an all-day event without end, and every day of a longer one", () => {

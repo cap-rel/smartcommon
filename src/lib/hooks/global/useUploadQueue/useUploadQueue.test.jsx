@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-import { useUploadQueue, __resetUploadQueueForTests } from "./index";
+import { useUploadQueue, onUploadResolved, onUploadFailed, hydrateUploadQueue, __resetUploadQueueForTests } from "./index";
 
 // Mock the api dependency. enqueue/flush eventually call api.post();
 // each test arranges the resolved/rejected behaviour it needs.
@@ -453,5 +453,173 @@ describe("useUploadQueue - parallel enqueue", () => {
         await waitFor(() => expect(resolved.length).toBe(3));
         const ids = new Set(resolved.map(r => r.upload_id));
         expect(ids.size).toBe(3);
+    });
+});
+
+describe("useUploadQueue - resolved rows left by a closed app", () => {
+it("replays them to the module-level listeners before dropping them", async () => {
+    // The app was closed between the server acknowledgement and the removal
+    // of the row: the row is persisted as "resolved".
+    const Dexie = (await import("dexie")).default;
+    const db = new Dexie("smartcommon-uploads-queue");
+    db.version(1).stores({ uploads_pending: "pending_id, status, lastErrorType, createdAt" });
+    await db.uploads_pending.put({
+        pending_id: "p-left",
+        status: "resolved",
+        upload_id: "u-left",
+        meta: { field: "photo" },
+        attempts: 1,
+        createdAt: 1,
+        updatedAt: 1,
+    });
+    db.close();
+
+    const listener = vi.fn();
+    const unsubscribe = onUploadResolved(listener);
+
+    await hydrateUploadQueue();
+
+    expect(listener).toHaveBeenCalledWith({
+        pending_id: "p-left",
+        upload_id: "u-left",
+        meta: { field: "photo" },
+    });
+    const check = new Dexie("smartcommon-uploads-queue");
+    check.version(1).stores({ uploads_pending: "pending_id, status, lastErrorType, createdAt" });
+    expect(await check.uploads_pending.get("p-left")).toBeUndefined();
+    check.close();
+    unsubscribe();
+});
+});
+
+const openQueueDb = async () => {
+    const Dexie = (await import("dexie")).default;
+    const db = new Dexie("smartcommon-uploads-queue");
+    db.version(1).stores({ uploads_pending: "pending_id, status, lastErrorType, createdAt" });
+    return db;
+};
+
+describe("useUploadQueue - listeners awaited before a row is dropped", () => {
+    it("keeps a resolved row in IndexedDB when a listener rejects", async () => {
+        apiMock.post.mockResolvedValue({ upload_id: "u1" });
+        const listener = vi.fn().mockRejectedValue(new Error("outbox closed"));
+        const unsubscribe = onUploadResolved(listener);
+        const { result } = renderHook(() => useUploadQueue());
+
+        let pid;
+        await act(async () => {
+            pid = (await result.current.enqueue(makeBlob())).pending_id;
+        });
+
+        await waitFor(() => expect(listener).toHaveBeenCalled());
+        await waitFor(() => expect(result.current.pending).toHaveLength(0));
+        const db = await openQueueDb();
+        expect(await db.uploads_pending.get(pid)).toEqual(expect.objectContaining({ status: "resolved", upload_id: "u1" }));
+        db.close();
+        unsubscribe();
+    });
+
+    it("drops the resolved row only once the listener's promise resolved", async () => {
+        apiMock.post.mockResolvedValue({ upload_id: "u1" });
+        let release;
+        const listener = vi.fn(() => new Promise((resolve) => {
+            release = resolve;
+        }));
+        const unsubscribe = onUploadResolved(listener);
+        const { result } = renderHook(() => useUploadQueue());
+
+        let pid;
+        await act(async () => {
+            pid = (await result.current.enqueue(makeBlob())).pending_id;
+        });
+        await waitFor(() => expect(listener).toHaveBeenCalled());
+
+        const db = await openQueueDb();
+        expect(await db.uploads_pending.get(pid)).toBeDefined();
+        release();
+        await waitFor(async () => expect(await db.uploads_pending.get(pid)).toBeUndefined());
+        db.close();
+        unsubscribe();
+    });
+
+    it("keeps a replayed resolved row when its listener rejects again", async () => {
+        const seed = await openQueueDb();
+        await seed.uploads_pending.put({ pending_id: "p-left", status: "resolved", upload_id: "u-left", meta: {}, attempts: 1, createdAt: 1, updatedAt: 1 });
+        seed.close();
+
+        const unsubscribe = onUploadResolved(() => Promise.reject(new Error("outbox closed")));
+        await hydrateUploadQueue();
+
+        const db = await openQueueDb();
+        expect(await db.uploads_pending.get("p-left")).toEqual(expect.objectContaining({ status: "resolved" }));
+        db.close();
+        unsubscribe();
+    });
+});
+
+describe("useUploadQueue - onUploadFailed", () => {
+    it("reports an upload refused by the server", async () => {
+        apiMock.post.mockRejectedValue(httpError(413));
+        const failed = vi.fn();
+        const unsubscribe = onUploadFailed(failed);
+        const { result } = renderHook(() => useUploadQueue());
+
+        let pid;
+        await act(async () => {
+            pid = (await result.current.enqueue(makeBlob(), { field: "photo" })).pending_id;
+        });
+
+        await waitFor(() => expect(failed).toHaveBeenCalledWith({
+            pending_id: pid,
+            reason: "http_4xx",
+            lastError: expect.stringContaining("413"),
+            meta: { field: "photo" },
+        }));
+        unsubscribe();
+    });
+
+    it("reports an upload out of retries", async () => {
+        apiMock.post.mockRejectedValue(httpError(500));
+        const failed = vi.fn();
+        const unsubscribe = onUploadFailed(failed);
+        const { result } = renderHook(() => useUploadQueue({ maxRetries: 2, backoffBaseMs: 5, backoffCapMs: 5 }));
+
+        await act(async () => {
+            await result.current.enqueue(makeBlob());
+        });
+
+        await waitFor(() => expect(failed).toHaveBeenCalledWith(expect.objectContaining({ reason: "max_retries" })), { timeout: 1000 });
+        unsubscribe();
+    });
+
+    it("reports a cancelled upload", async () => {
+        setOnline(false);
+        const failed = vi.fn();
+        const unsubscribe = onUploadFailed(failed);
+        const { result } = renderHook(() => useUploadQueue());
+
+        let pid;
+        await act(async () => {
+            pid = (await result.current.enqueue(makeBlob())).pending_id;
+        });
+        await act(async () => {
+            await result.current.cancel(pid);
+        });
+
+        expect(failed).toHaveBeenCalledWith(expect.objectContaining({ pending_id: pid, reason: "cancelled" }));
+        unsubscribe();
+    });
+
+    it("replays the failed rows at start", async () => {
+        const seed = await openQueueDb();
+        await seed.uploads_pending.put({ pending_id: "p-failed", status: "failed", lastErrorType: "http_4xx", lastError: "413 too big", meta: {}, attempts: 1, createdAt: 1, updatedAt: 1 });
+        seed.close();
+
+        const failed = vi.fn();
+        const unsubscribe = onUploadFailed(failed);
+        await hydrateUploadQueue();
+
+        expect(failed).toHaveBeenCalledWith(expect.objectContaining({ pending_id: "p-failed", reason: "http_4xx", lastError: "413 too big" }));
+        unsubscribe();
     });
 });
