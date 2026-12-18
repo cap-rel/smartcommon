@@ -26,6 +26,7 @@ import {
   toDate,
 } from "./layout";
 import { useEventDrag } from "./useEventDrag";
+import { useMenuKey } from "./useMenuKey";
 
 // Colour of an event whose calendar gives none.
 const DEFAULT_COLOR = "var(--color-primary)";
@@ -199,6 +200,7 @@ export const EventCalendar = (props) => {
     onMenu: isFunction(onEventMenu) ? openMenu : null,
     onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
   });
+  const menuKey = useMenuKey(isFunction(onEventMenu));
   const moveHintId = `${id}-move-hint`;
   const moveDayHintId = `${id}-move-day-hint`;
 
@@ -323,7 +325,8 @@ export const EventCalendar = (props) => {
     },
   });
 
-  // The menu of an event (onEventMenu): a right click, the key of the menu,
+  // The menu of an event (onEventMenu): a right click, the key of the menu
+  // on the event under the mouse or else on the focused one (useMenuKey),
   // or the long press of a finger on an event that does not drag (the
   // browser sends it a contextmenu). During a drag, nothing: the menu of a
   // held event comes when the finger lifts (useEventDrag). Never on a busy
@@ -335,6 +338,18 @@ export const EventCalendar = (props) => {
         onEventMenu(event, e);
       }
       applyFunctionIfNotNil(p.onContextMenu, e);
+    },
+    onPointerOver: e => {
+      menuKey.follow(e);
+      applyFunctionIfNotNil(p.onPointerOver, e);
+    },
+    onPointerMove: e => {
+      menuKey.follow(e);
+      applyFunctionIfNotNil(p.onPointerMove, e);
+    },
+    onPointerLeave: e => {
+      menuKey.leave(e);
+      applyFunctionIfNotNil(p.onPointerLeave, e);
     },
   });
 
