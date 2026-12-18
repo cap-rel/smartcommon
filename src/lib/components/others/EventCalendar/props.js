@@ -32,7 +32,7 @@ export const eventShape = PropTypes.shape({
   done: PropTypes.bool,
   /** Late (over and not done): a red dot in the corner of its block; told to screen readers (labels.late) */
   late: PropTypes.bool,
-  /** Pointed at by the app (the event a link led to): ringed in every view, never behind the "+N" of a month day, scrolled into view once; aria-current */
+  /** Pointed at by the app (the event a link led to): lifted by a shadow in every view while the other events recede, never behind the "+N" of a month day, scrolled into view once; aria-current */
   highlighted: PropTypes.bool,
   /** Can be dragged (time grid, all-day row, month grid); overrides the calendar's `editable` either way */
   editable: PropTypes.bool,
@@ -101,7 +101,7 @@ export const propTypes = {
   onEventClick: PropTypes.func,
   /** ({ event, start, end }, domEvent) at the end of a drag: the app updates its events, or not */
   onEventChange: PropTypes.func,
-  /** (event, domEvent) on a right click of an event, or a finger that holds it (lifted without moving when it drags): the app opens its menu at domEvent's clientX / clientY; busy events never call it */
+  /** (event, domEvent) on a right click of an event, the key of the menu (on the event under the mouse, else the focused one), or a finger that holds it (lifted without moving when it drags): the app opens its menu at domEvent's clientX / clientY; busy events never call it */
   onEventMenu: PropTypes.func,
   /** (event, domEvent) when an event that does not move is dragged (a mouse that moves, a finger held then moved) or gets an arrow key: the app says why; the browser's menu of a long press then stays shut */
   onEventMoveRefused: PropTypes.func,

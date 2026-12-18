@@ -138,9 +138,14 @@ L'état est dit aux lecteurs d'écran après le titre (`labels.done`,
 par exemple depuis le lien d'une autre page ("voir ce rendez-vous dans
 l'agenda") :
 
-- dans toutes les vues, il est **cerclé** (anneau intérieur de la couleur
-  du texte, visible sur toute couleur d'agenda, en clair comme en
-  sombre), porte `data-highlighted="true"` et `aria-current="true"` ;
+- dans toutes les vues, il garde ses couleurs et se **détache** par une
+  ombre douce, pendant que les **autres événements passent en retrait**,
+  estompés sous un voile de la couleur de fond, leur barre de couleur
+  aussi. Ils restent opaques : les lignes de la grille ne passent pas sur
+  leur texte, qu'on croirait barré comme celui d'un événement fait. Sans
+  cadre, cela va avec tout thème et toute couleur d'agenda, en clair comme
+  en sombre. Il porte `data-highlighted="true"` et `aria-current="true"`.
+  Les autres ne reculent que s'il est dans les jours montrés ;
 - quand il apparaît, le calendrier fait défiler sa zone pour l'amener **au
   milieu**, s'il n'est pas déjà vu en entier sous l'en-tête des jours. Une
   seule fois : de nouveau quand les jours montrés, la vue ou les
@@ -150,7 +155,7 @@ l'agenda") :
   visible, ne fait rien défiler ;
 - dans la vue mois, il n'est **jamais caché derrière le "+N"** : il prend
   la dernière ligne que son jour montrerait, l'ordre du jour gardé. Un jour
-  qui n'a pas de ligne pour lui (`monthEventRows: 1`) cercle son "+N".
+  qui n'a pas de ligne pour lui (`monthEventRows: 1`) détache son "+N".
 
 L'application décide combien de temps il le reste : le calendrier ne
 l'éteint jamais lui-même.
@@ -482,14 +487,22 @@ pourquoi, le composant ne connaît pas ses règles.
 
 ## Menu d'un événement
 
-Avec `onEventMenu`, un **clic droit** sur un événement (ou la touche
-"menu" du clavier) appelle `onEventMenu(event, domEvent)` à la place du
-menu du navigateur, dans toutes les vues : l'application ouvre son menu
-(ouvrir, modifier, supprimer...) à `domEvent.clientX` / `clientY`.
+Avec `onEventMenu`, un **clic droit** sur un événement appelle
+`onEventMenu(event, domEvent)` à la place du menu du navigateur, dans
+toutes les vues : l'application ouvre son menu (ouvrir, modifier,
+supprimer...) à `domEvent.clientX` / `clientY`. Au clavier, la touche
+"menu" (ou Maj+F10) ouvre le menu de l'événement **sous la souris**, comme
+un clic droit à cet endroit ; la souris sur aucun événement, celui **qui a
+le focus** (Tab). Le focus ne suit pas la souris : en passant sur le
+calendrier, elle le prendrait à un champ en cours de saisie (la recherche
+d'un agenda). Un champ de texte qui a le focus garde la touche, pour son
+propre menu (coller...).
 
 Au doigt, comme l'agenda de DoliCal : un **appui long** sur un événement
 qui se déplace le soulève ; **relâché sans bouger**, il ouvre le menu (le
-clic qui suit n'appelle pas `onEventClick`) ; bougé, c'est un glisser. Sur
+navigateur n'en fait pas un toucher : ni `onEventClick`, ni le clic qui
+refermerait aussitôt un menu fermé par un clic en dehors) ; bougé, c'est
+un glisser. Sur
 un événement qui ne se déplace pas, l'appui long d'Android envoie de
 lui-même le clic droit ; avec `onEventMoveRefused`, il se comporte comme un
 événement qui se déplace : relâché sans bouger, le menu ; bougé, le refus.
