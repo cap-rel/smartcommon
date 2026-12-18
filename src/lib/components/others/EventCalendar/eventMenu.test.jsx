@@ -208,3 +208,75 @@ describe("EventCalendar - menu of an event that does not move, with onEventMoveR
     expect(onEventMenu).not.toHaveBeenCalled();
   });
 });
+
+describe("EventCalendar - key of the menu", () => {
+  // The browser sends the contextmenu of the key to the element that has
+  // the focus, without a position
+  const menuKey = (focused = document.body) => {
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    focused.dispatchEvent(menu);
+    return menu.defaultPrevented;
+  };
+  const hover = (el, pointerType = "mouse") => fireEvent.pointerOver(el, { pointerType, clientX: 310, clientY: 90 });
+
+  it("opens the menu of the event under the mouse, at the mouse, with the focus on the page", () => {
+    const onEventMenu = vi.fn();
+    const { container } = renderCalendar({ onEventMenu });
+
+    hover(eventEl(container, "visit"));
+    expect(menuKey()).toBe(true);
+    expect(onEventMenu).toHaveBeenCalledTimes(1);
+    const [event, domEvent] = onEventMenu.mock.calls[0];
+    expect(event).toBe(events[0]);
+    expect([domEvent.clientX, domEvent.clientY]).toEqual([310, 90]);
+
+    // A right click on it: its menu, once
+    contextMenu(eventEl(container, "visit"));
+    expect(onEventMenu).toHaveBeenCalledTimes(2);
+  });
+
+  it("prefers it to the event that has the focus, which keeps the key once the mouse left", () => {
+    const onEventMenu = vi.fn();
+    const { container } = renderCalendar({ onEventMenu });
+
+    hover(eventEl(container, "visit"));
+    expect(menuKey(eventEl(container, "repair"))).toBe(true);
+    fireEvent.pointerLeave(eventEl(container, "visit"), { pointerType: "mouse" });
+    expect(menuKey(eventEl(container, "repair"))).toBe(true);
+    expect(onEventMenu.mock.calls.map(([called]) => called.id)).toEqual(["visit", "repair"]);
+  });
+
+  it("leaves its own menu to a text field that has the focus, and follows no finger", () => {
+    const onEventMenu = vi.fn();
+    const { container } = renderCalendar({ onEventMenu });
+    const search = document.createElement("input");
+    document.body.appendChild(search);
+
+    // With the focus on the page, Chromium sends the key to what is at the
+    // top left of the page: a field nobody typed in
+    hover(eventEl(container, "visit"));
+    expect(menuKey(search)).toBe(true);
+    expect(onEventMenu).toHaveBeenCalledTimes(1);
+
+    search.focus();
+    expect(menuKey(search)).toBe(false);
+    search.blur();
+
+    hover(eventEl(container, "visit"), "touch");
+    expect(menuKey()).toBe(false);
+    expect(onEventMenu).toHaveBeenCalledTimes(1);
+    search.remove();
+  });
+
+  it("opens nothing for a busy event under the mouse, nor without onEventMenu", () => {
+    const onEventMenu = vi.fn();
+    const { container } = renderCalendar({ onEventMenu });
+    hover(eventEl(container, "meeting"));
+    expect(menuKey()).toBe(false);
+    expect(onEventMenu).not.toHaveBeenCalled();
+
+    const { container: without } = renderCalendar({ id: "without" });
+    hover(eventEl(without, "visit"));
+    expect(menuKey()).toBe(false);
+  });
+});

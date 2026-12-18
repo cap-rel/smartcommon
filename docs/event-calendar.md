@@ -361,9 +361,12 @@ Avec `onEventMenu`, un **clic droit** sur un événement appelle
 `onEventMenu(event, domEvent)` à la place du menu du navigateur, dans
 toutes les vues : l'application ouvre son menu (ouvrir, modifier,
 supprimer...) à `domEvent.clientX` / `clientY`. Au clavier, la touche
-"menu" (ou Maj+F10) fait de même sur l'événement **qui a le focus** (Tab) :
-comme partout, elle vise l'élément qui a le focus, pas celui que survole
-la souris.
+"menu" (ou Maj+F10) ouvre le menu de l'événement **sous la souris**, comme
+un clic droit à cet endroit ; la souris sur aucun événement, celui **qui a
+le focus** (Tab). Le focus ne suit pas la souris : en passant sur le
+calendrier, elle le prendrait à un champ en cours de saisie (la recherche
+d'un agenda). Un champ de texte qui a le focus garde la touche, pour son
+propre menu (coller...).
 
 Au doigt, comme l'agenda de DoliCal : un **appui long** sur un événement
 qui se déplace le soulève ; **relâché sans bouger**, il ouvre le menu (le
