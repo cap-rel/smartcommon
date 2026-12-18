@@ -16,7 +16,7 @@ import { DEFAULT_LABELS, defaultProps, propTypes } from "./props";
  *
  * Same menu as Dropdown (role="menu", arrows, Home / End, Tab), focused on
  * its first entry. Escape or a picked entry close it and give the focus back
- * to the element that had it; an outside click, scroll or resize close it.
+ * to the element that had it; a press outside it, scroll or resize close it.
  */
 export const ContextMenu = (props) => {
     const { variantProps, mergeProps } = useVariantMerger("ContextMenu", props);
@@ -42,6 +42,10 @@ export const ContextMenu = (props) => {
 
     useEffect(() => {
         if (!isOpen) return undefined;
+        // As a press begins, of a mouse, a finger or a pen: a finger sends
+        // its mousedown only when it lifts from a tap, and none when it
+        // held an element whose long press opens a menu, so the menu of the
+        // previous one stayed on screen during the whole press.
         const onDown = (e) => {
             if (!menuRef.current?.contains(e.target)) finish(false);
         };
@@ -53,12 +57,12 @@ export const ContextMenu = (props) => {
             finish(true);
         };
         const onMove = () => finish(false);
-        document.addEventListener("mousedown", onDown);
+        document.addEventListener("pointerdown", onDown);
         document.addEventListener("keydown", onKey, true);
         window.addEventListener("scroll", onMove, true);
         window.addEventListener("resize", onMove);
         return () => {
-            document.removeEventListener("mousedown", onDown);
+            document.removeEventListener("pointerdown", onDown);
             document.removeEventListener("keydown", onKey, true);
             window.removeEventListener("scroll", onMove, true);
             window.removeEventListener("resize", onMove);
