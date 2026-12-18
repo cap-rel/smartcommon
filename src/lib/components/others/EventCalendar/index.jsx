@@ -260,9 +260,31 @@ export const EventCalendar = (props) => {
     }))} />
   );
 
+  // Done wins over late: a done event is over by definition. A busy block
+  // is only taken time, it has no state of its own.
+  const stateOf = (event) => {
+    if (event.busy) {
+      return null;
+    }
+    if (event.done) {
+      return "done";
+    }
+    return event.late ? "late" : null;
+  };
+
+  // Read after the title: the fading and the dot are seen only
+  const renderStateText = (state) => state &&
+    <span className="sr-only">{`, ${mergedLabels[state]}`}</span>;
+
+  // Late: a red dot in the corner of the block or of the month line, as the
+  // agenda of DoliCal draws it
+  const renderLateDot = (state) => state === "late" &&
+    <span aria-hidden="true" data-late-dot="true" className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-error" />;
+
   const renderEvent = (item, placement) => {
     const { event, start, end, allDay } = item;
     const busy = !!event.busy;
+    const state = stateOf(event);
     const clickable = !busy && isFunction(onEventClick);
     // Only on the time grid: the all-day row never drags
     const canMove = !!placement && movable(item);
@@ -288,6 +310,7 @@ export const EventCalendar = (props) => {
         "data-calendar-id": event.calendarId,
         "data-busy": busy ? "true" : "false",
         "data-all-day": allDay ? "true" : "false",
+        "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && {
           "aria-describedby": moveHintId,
@@ -341,10 +364,16 @@ export const EventCalendar = (props) => {
           rounded-app-md border-l-4 px-app-xxs text-left text-app-xs leading-tight
           ${busy ? "border-soft-text bg-strong-bg text-medium-text" : "text-strong-text"}
           ${clickable ? "cursor-pointer active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
-          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : ""}`,
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
       }))}>
-        <span className="truncate font-app-semibold">{event.title ?? (busy ? mergedLabels.busy : "")}</span>
+        <span className={`truncate font-app-semibold ${state === "done" ? "line-through" : ""}`}>
+          {event.title ?? (busy ? mergedLabels.busy : "")}
+          {renderStateText(state)}
+        </span>
         {time && <span className="truncate">{time}</span>}
+        {/* The lines a short block has no room for are cut by its overflow */}
+        {!busy && !isNil(event.subtitle) && <span className="truncate text-medium-text">{event.subtitle}</span>}
+        {renderLateDot(state)}
         {/* The bottom edge: pulled, it moves the end. Taller under a finger,
             never more than 40% of a short event, which must stay movable. */}
         {canMove &&
@@ -408,6 +437,7 @@ export const EventCalendar = (props) => {
   const renderMonthEvent = (item, day) => {
     const { event, start, allDay } = item;
     const busy = !!event.busy;
+    const state = stateOf(event);
     const clickable = !busy && isFunction(onEventClick);
     const color = colorOf(event.calendarId);
     const Tag = clickable ? "button" : "div";
@@ -423,6 +453,7 @@ export const EventCalendar = (props) => {
         "data-calendar-id": event.calendarId,
         "data-busy": busy ? "true" : "false",
         "data-all-day": allDay ? "true" : "false",
+        "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
         onClick: e => {
           if (clickable) {
@@ -435,7 +466,8 @@ export const EventCalendar = (props) => {
           text-left text-app-xs leading-tight
           ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
           ${allDay ? "border-l-4" : ""} ${allDay && busy ? "border-soft-text bg-strong-bg" : ""}
-          ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : "cursor-default"}`,
+          ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : "cursor-default"}
+          ${state === "done" ? "opacity-60" : ""}`,
       }))}>
         {!allDay &&
           <span
@@ -447,7 +479,11 @@ export const EventCalendar = (props) => {
         {/* A day narrower than 8rem (a phone, a tablet in portrait) keeps the
             title: the time alone would fill the line. */}
         {time && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
-        <span className={`truncate ${allDay ? "font-app-semibold" : ""}`}>{event.title ?? (busy ? mergedLabels.busy : "")}</span>
+        <span className={`truncate ${allDay ? "font-app-semibold" : ""} ${state === "done" ? "line-through" : ""}`}>
+          {event.title ?? (busy ? mergedLabels.busy : "")}
+          {renderStateText(state)}
+        </span>
+        {renderLateDot(state)}
       </Tag>
     );
   };
