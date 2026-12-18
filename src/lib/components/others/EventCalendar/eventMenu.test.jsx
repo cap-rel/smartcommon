@@ -49,6 +49,13 @@ const at = (column, minute) => ({ clientX: column * 100 + 50, clientY: minute - 
 const down = (el, point, pointerType) => fireEvent.pointerDown(el, { pointerId: 1, pointerType, button: 0, ...point });
 const move = (point) => fireEvent.pointerMove(window, { pointerId: 1, ...point });
 const up = (point) => fireEvent.pointerUp(window, { pointerId: 1, ...point });
+// The touchend the browser sends after the pointerup of a finger: canceled,
+// it sends neither the mousedown nor the click of a tap
+const touchEnd = (el) => {
+  const end = new Event("touchend", { bubbles: true, cancelable: true });
+  el.dispatchEvent(end);
+  return end.defaultPrevented;
+};
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -110,6 +117,8 @@ describe("EventCalendar - menu of an event", () => {
     // A finger that trembles a little still holds it
     move(at(2, 10 * 60 + 14));
     up(at(2, 10 * 60 + 14));
+    // Not a tap: its mousedown would close the menu just opened
+    expect(touchEnd(visit)).toBe(true);
     fireEvent.click(visit);
 
     expect(onEventMenu).toHaveBeenCalledTimes(1);
@@ -136,6 +145,8 @@ describe("EventCalendar - menu of an event", () => {
     down(visit, at(2, 10 * 60 + 10), "touch");
     act(() => vi.advanceTimersByTime(120));
     up(at(2, 10 * 60 + 10));
+    // A tap stays a tap
+    expect(touchEnd(visit)).toBe(false);
 
     down(visit, at(2, 10 * 60 + 10), "mouse");
     act(() => vi.advanceTimersByTime(LONG_PRESS_MS * 2));
@@ -167,6 +178,7 @@ describe("EventCalendar - menu of an event that does not move, with onEventMoveR
     expect(contextMenu(repair)).toBe(true);
     expect(onEventMenu).not.toHaveBeenCalled();
     up(at(1, 10 * 60 + 10));
+    expect(touchEnd(repair)).toBe(true);
     fireEvent.click(repair);
     expect(onEventMenu).toHaveBeenCalledTimes(1);
     expect(onEventMenu.mock.calls[0][0]).toBe(events[1]);
