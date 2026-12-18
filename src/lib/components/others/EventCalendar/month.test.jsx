@@ -99,6 +99,26 @@ describe("EventCalendar - month view grid", () => {
   });
 });
 
+describe("EventCalendar - month view state", () => {
+  it("fades and strikes a done event, dots a late one, without the subtitle", () => {
+    const { container } = renderMonth({
+      monthEventRows: 9,
+      events: [
+        { id: "past", calendarId: "alice", title: "Past visit", done: true, subtitle: "Alpha", start: "2026-12-09T09:00", end: "2026-12-09T10:00" },
+        { id: "late", calendarId: "alice", title: "Late visit", late: true, start: "2026-12-09T11:00", end: "2026-12-09T12:00" },
+      ],
+    });
+    const past = container.querySelector('[data-event-id="past"]');
+    expect(past.getAttribute("data-state")).toBe("done");
+    expect(past.className).toContain("opacity-60");
+    expect(past.querySelector(".line-through").textContent).toBe("Past visit, Done");
+    expect(past.textContent).not.toContain("Alpha");
+    const late = container.querySelector('[data-event-id="late"]');
+    expect(late.getAttribute("data-state")).toBe("late");
+    expect(late.querySelector("[data-late-dot]")).not.toBeNull();
+  });
+});
+
 describe("EventCalendar - month view overflow", () => {
   it("gives the last line of a full day to \"+N\", the all-day events first", () => {
     const { container } = renderMonth();
