@@ -594,6 +594,10 @@ export const nl = {
         memoryAdd: "Bij geheugen optellen",
         memorySubtract: "Van geheugen aftrekken",
     },
+    EventAgenda: {
+        pickDay: "{title}, kies een dag",
+        todayOf: "Vandaag, {day}",
+    },
     EventCalendar: {
         today: "Vandaag",
         previous: "Vorige",

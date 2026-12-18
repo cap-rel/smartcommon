@@ -595,6 +595,10 @@ export const es = {
         memoryAdd: "Sumar a la memoria",
         memorySubtract: "Restar de la memoria",
     },
+    EventAgenda: {
+        pickDay: "{title}, elegir un día",
+        todayOf: "Hoy, {day}",
+    },
     EventCalendar: {
         today: "Hoy",
         previous: "Anterior",
