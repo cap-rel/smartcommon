@@ -77,6 +77,22 @@ const SCROLL_SPEED = 12;
 
 const sameRange = (a, b) => a?.start.getTime() === b?.start.getTime() && a?.end.getTime() === b?.end.getTime();
 
+// A finger lifted is still a tap for the browser: after the touchend it
+// sends mousedown, mouseup and click. When the lift opens the menu of the
+// event, that mousedown closes at once a menu that closes on a click
+// outside it (ContextMenu): nothing shows. Canceling the touchend cancels
+// them. Removed after DROP_CLICK_MS if no touchend comes, never to cancel
+// a later tap.
+const cancelNextTap = () => {
+  const cancel = (e) => {
+    if (e.cancelable) {
+      e.preventDefault();
+    }
+  };
+  document.addEventListener("touchend", cancel, { capture: true, once: true, passive: false });
+  setTimeout(() => document.removeEventListener("touchend", cancel, { capture: true }), DROP_CLICK_MS);
+};
+
 /**
  * @param {object}   options
  * @param {boolean}  options.enabled  some event can be dragged
@@ -229,6 +245,7 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
       item,
       pointerId: e.pointerId,
       mouse: e.pointerType === "mouse",
+      touch: e.pointerType === "touch",
       kind: cell ? "day" : "time",
       mode: !cell && e.target.closest?.("[data-resize-handle]") ? "resize" : "move",
       element: e.currentTarget,
@@ -358,8 +375,12 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
           if (g.range && !sameRange(g.range, g.item)) {
             commit(g.item, g.range, event, g.element);
           } else if (!g.mouse && !g.moved && !g.canceled) {
-            // Held, lifted where it was: the menu, as a right click
+            // Held, lifted where it was: the menu, as a right click, and
+            // not a tap that would close it (cancelNextTap)
             finish();
+            if (g.touch) {
+              cancelNextTap();
+            }
             latest.current.onMenu?.(g.item, event);
             return;
           }

@@ -17,10 +17,10 @@ const firstOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1);
 const dayKey = (date) => ISOFormat(date, "date");
 
 /**
- * A small month to pick a day, beside an agenda (EventCalendar): today, the
- * chosen day, the days the agenda shows tinted, a dot under the days that
- * have something on them. Its arrows, or a finger swiped across its days,
- * show the other months.
+ * A compact calendar of one month to pick a day, beside an agenda
+ * (EventCalendar): today, the chosen day, the days the agenda shows tinted, a
+ * dot under the days that have something on them. Its arrows, or a finger
+ * swiped across its days, show the other months.
  *
  * Display only: the chosen day and the marked days come in through props,
  * a touched day goes back through onDateChange. See docs/mini-calendar.md.

@@ -8,6 +8,15 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.422] - 2026-12-18
+
+See done and late events in EventCalendar (done, late) (thanks to contrib from Stéphane)
+Show a second line under EventCalendar event hours (subtitle) (thanks to contrib from Stéphane)
+See two weeks of EventCalendar events as a list (views: list) (thanks to contrib from Stéphane)
+Drag an EventCalendar event to another day in the month view (thanks to contrib from Stéphane)
+Drag an all-day EventCalendar event to another day (thanks to contrib from Stéphane)
+Set the minutes an EventCalendar drag snaps to (dragStep) (thanks to contrib from Stéphane)
+
 ## [1.0.421] - 2026-12-15
 
 Drag an EventCalendar event to hours out of view: the grid scrolls near its edges
