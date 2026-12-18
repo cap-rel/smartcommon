@@ -1,11 +1,12 @@
 # MiniCalendar
 
-`<MiniCalendar>` montre un **petit mois** pour choisir un jour, à côté d'un
-agenda (`EventCalendar`) : dans le volet d'un ordinateur, ou déroulé sous
-le titre d'un téléphone. Aujourd'hui est marqué, le jour choisi aussi ; les
-jours que l'agenda montre sont **teintés** (`range`) ; un **point** sous le
-numéro dit qu'un jour a quelque chose (`markedDates`). Ses flèches, ou un
-doigt qui glisse sur ses jours (`swipeable`), montrent les autres mois.
+`<MiniCalendar>` est un **calendrier d'un mois, compact**, pour choisir un
+jour à côté d'un agenda (`EventCalendar`) : dans le volet d'un ordinateur,
+ou déroulé sous le titre d'un téléphone. Aujourd'hui est marqué, le jour
+choisi aussi ; les jours que l'agenda montre sont **teintés** (`range`) ;
+un **point** sous le numéro dit qu'un jour a quelque chose (`markedDates`).
+Ses flèches, ou un doigt qui glisse sur ses jours (`swipeable`), montrent
+les autres mois.
 
 Composant d'affichage : le jour choisi et les jours marqués arrivent par
 les props, un jour touché repart par `onDateChange`. Aucun appel réseau.
