@@ -614,6 +614,7 @@ export const pt = {
         late: "Atrasado",
         noEvents: "Sem eventos",
         moveHint: "Setas: mover um passo ou um dia. Shift + seta para cima ou para baixo: alterar o fim.",
+        moveDayHint: "Seta para a esquerda ou para a direita: mover um dia. Seta para cima ou para baixo: uma semana.",
     },
     LogoutConfirm: {
         title: "Alterações não enviadas",

@@ -322,11 +322,12 @@ describe("EventCalendar - drag with a finger", () => {
 });
 
 describe("EventCalendar - what can be dragged", () => {
-  it("never drags a busy, an all-day or an over-midnight event", () => {
+  it("never drags a busy or an over-midnight event on the time grid, nor an all-day one into it", () => {
     const onEventChange = vi.fn();
     const { container } = renderCalendar({ onEventChange });
     layOut(container);
 
+    // The all-day leave moves by days in its own row (dragDays.test.jsx), never onto the hours
     ["meeting", "leave", "night"].forEach(id => {
       expect(handleOf(container, id)).toBeNull();
       down(eventEl(container, id), at(3, 14 * 60 + 10));
@@ -535,10 +536,9 @@ describe("EventCalendar - an event that does not move", () => {
     expect(eventEl(container, "meeting").getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("changes nothing without onEventMoveRefused, nor in the all-day row", () => {
+  it("changes nothing without onEventMoveRefused", () => {
     vi.useFakeTimers();
-    const onEventMoveRefused = vi.fn();
-    const { container, rerender } = renderCalendar({ onEventChange: vi.fn() });
+    const { container } = renderCalendar({ onEventChange: vi.fn() });
     layOut(container);
     const repair = eventEl(container, "repair");
 
@@ -548,14 +548,6 @@ describe("EventCalendar - an event that does not move", () => {
     act(() => vi.advanceTimersByTime(LONG_PRESS_MS));
     expect(fireEvent.contextMenu(repair)).toBe(true);
     up(at(1, 10 * 60 + 10));
-
-    rerender(<EventCalendar defaultDate={DATE} locale="en-US" startHour={8} endHour={18} events={events} editable onEventChange={vi.fn()} onEventMoveRefused={onEventMoveRefused} />);
-    const leave = eventEl(container, "leave");
-    expect(leave.className).not.toContain("select-none");
-    down(leave, { clientX: 450, clientY: -20 });
-    move({ clientX: 550, clientY: -20 });
-    up({ clientX: 550, clientY: -20 });
-    expect(onEventMoveRefused).not.toHaveBeenCalled();
   });
 });
 
@@ -631,6 +623,20 @@ describe("EventCalendar - drag near an edge of a scrolled grid", () => {
     act(() => vi.advanceTimersByTime(2000));
     expect(area.scrollTop).toBe(0);
     up({ clientX: 250, clientY: 50 });
+  });
+
+  it("scrolls nothing while an event moves along the all-day row, which stays in the header", () => {
+    fakeFrames();
+    const onEventChange = vi.fn();
+    const { container } = renderCalendar({ onEventChange });
+    const area = layOutScrolled(container);
+    area.scrollTop = 200;
+
+    down(eventEl(container, "leave"), { clientX: 450, clientY: 20 });
+    move({ clientX: 550, clientY: 20 });
+    act(() => vi.advanceTimersByTime(2000));
+    expect(area.scrollTop).toBe(200);
+    up({ clientX: 550, clientY: 20 });
   });
 
   it("stops scrolling at the release and for a finger that scrolls instead of dragging", () => {

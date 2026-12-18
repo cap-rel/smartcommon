@@ -612,6 +612,7 @@ export const it = {
         late: "In ritardo",
         noEvents: "Nessun evento",
         moveHint: "Frecce: sposta di un passo o di un giorno. Maiusc + freccia su o giù: cambia la fine.",
+        moveDayHint: "Freccia sinistra o destra: sposta di un giorno. Freccia su o giù: di una settimana.",
     },
     LogoutConfirm: {
         title: "Modifiche non inviate",

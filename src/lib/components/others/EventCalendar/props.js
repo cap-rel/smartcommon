@@ -32,7 +32,7 @@ export const eventShape = PropTypes.shape({
   done: PropTypes.bool,
   /** Late (over and not done): a red dot in the corner of its block; told to screen readers (labels.late) */
   late: PropTypes.bool,
-  /** Can be dragged on the time grid; overrides the calendar's `editable` either way */
+  /** Can be dragged (time grid, all-day row, month grid); overrides the calendar's `editable` either way */
   editable: PropTypes.bool,
 });
 
@@ -68,6 +68,8 @@ export const propTypes = {
   endHour: PropTypes.number,
   /** Minutes of one slot of the grid */
   step: PropTypes.number,
+  /** Minutes a drag on the time grid snaps to (15 on a grid of 30); `step` when not given */
+  dragStep: PropTypes.number,
   /** Height of one hour, in pixels */
   hourHeight: PropTypes.number,
   /** Lines of events in a day of the month view; a busier day shows one less and "+N" */
@@ -77,14 +79,14 @@ export const propTypes = {
   /** Locale of the dates and hours (Intl), browser's by default */
   locale: PropTypes.oneOfType([PropTypes.string, PropTypes.arrayOf(PropTypes.string)]),
 
-  /** Events can be dragged on the time grid (move, stretch), unless they say otherwise (event.editable) */
+  /** Events can be dragged, unless they say otherwise (event.editable): on the time grid (move, stretch), and by whole days, their hours kept, in the all-day row and the month grid */
   editable: PropTypes.bool,
 
   /** (event, domEvent) on a touched event; busy events never call it */
   onEventClick: PropTypes.func,
   /** ({ event, start, end }, domEvent) at the end of a drag: the app updates its events, or not */
   onEventChange: PropTypes.func,
-  /** (event, domEvent) when an event of the time grid that does not move is dragged (a mouse that moves, a finger held then moved) or gets an arrow key: the app says why; the browser's menu of a long press then stays shut */
+  /** (event, domEvent) when an event that does not move is dragged (a mouse that moves, a finger held then moved) or gets an arrow key: the app says why; the browser's menu of a long press then stays shut */
   onEventMoveRefused: PropTypes.func,
   /** ({ start, end, allDay }, domEvent) on a touched free slot or all-day cell */
   onSlotClick: PropTypes.func,
@@ -117,6 +119,8 @@ export const propTypes = {
     noEvents: PropTypes.string,
     /** Accessible description of a draggable event: its keyboard keys */
     moveHint: PropTypes.string,
+    /** Same, for an event dragged by days (all-day row, month grid) */
+    moveDayHint: PropTypes.string,
   }),
 
   containerProps: PropTypes.object,
@@ -184,4 +188,5 @@ export const DEFAULT_LABELS = {
   late: "Late",
   noEvents: "No events",
   moveHint: "Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.",
+  moveDayHint: "Left or right arrow: move by one day. Up or down arrow: by one week.",
 };
