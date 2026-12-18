@@ -11,6 +11,20 @@ les autres mois.
 Composant d'affichage : le jour choisi et les jours marqués arrivent par
 les props, un jour touché repart par `onDateChange`. Aucun appel réseau.
 
+## MiniCalendar, PlainCalendar ou Calendar ?
+
+La bibliothèque a trois calendriers d'un mois. Ils ne font pas le même
+travail :
+
+| Composant | Pour | Ce qui le distingue |
+|---|---|---|
+| `Calendar` | saisir une date dans un formulaire | un champ (`name`, `useField`), avec la navigation par mois et par année |
+| `PlainCalendar` | choisir un jour ou une période, avec des pastilles sur les jours | un champ lui aussi (`value`, `onChange`, mode `interval`), avec les listes du mois et de l'année |
+| `MiniCalendar` | suivre un agenda posé à côté | pas un champ : le jour vient de l'agenda (`date`), les jours qu'il montre sont teintés (`range`), la semaine commence au jour voulu (`weekStartsOn`, `locale`), un doigt change de mois (`swipeable`) |
+
+Un formulaire prend `Calendar` ou `PlainCalendar` ; un agenda prend
+`MiniCalendar`.
+
 ## Import
 
 ```js
