@@ -254,3 +254,29 @@ export function relativeTimeFormat(value, unit, options = {}, locales = "default
 
   return new Intl.RelativeTimeFormat(locales, options).format(value, unit);
 }
+/**
+ * Days of a month grid: the whole weeks that hold the month, from the first
+ * day of the week of the 1st to the last day of the week of the last day, the
+ * neighbouring months' days included. Local midnights, built through the
+ * calendar fields so a DST change never shifts a day.
+ *
+ * Shared by the month grids of PlainCalendar (Monday first) and
+ * EventCalendar (weekStartsOn).
+ *
+ * @param {number} year
+ * @param {number} monthIndex 0 (January) to 11; out of range rolls over like new Date()
+ * @param {number} [weekStartsOn] first day of a week: 0 Sunday, 1 Monday (default)
+ * @returns {Date[]} 28 to 42 days, a multiple of 7
+ *
+ * @example
+ * monthGridDays(2024, 2);    // Mon 26 Feb 2024 ... Sun 31 Mar 2024 (35 days)
+ * monthGridDays(2024, 2, 0); // Sun 25 Feb 2024 ... Sat 6 Apr 2024 (42 days)
+*/
+export function monthGridDays(year, monthIndex, weekStartsOn = 1) {
+  const firstDay = Number.isInteger(weekStartsOn) ? weekStartsOn : 1;
+  const leading = (((new Date(year, monthIndex, 1).getDay() - firstDay) % 7) + 7) % 7;
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const length = Math.ceil((leading + daysInMonth) / 7) * 7;
+
+  return Array.from({ length }, (_, index) => new Date(year, monthIndex, 1 - leading + index));
+}

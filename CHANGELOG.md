@@ -8,6 +8,30 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.421] - 2026-12-15
+
+Drag an EventCalendar event to hours out of view: the grid scrolls near its edges
+Reach busy or fixed EventCalendar events with the keyboard to hear why they do not move
+Keep the focus where the user put it after EventCalendar refused a keyboard move
+End the EventCalendar grid at midnight whatever startHour and step
+Start EventCalendar week and month views on the same day for any weekStartsOn
+See in the console why EventCalendar ignores an event or a locale
+
+## [1.0.420] - 2026-12-15
+
+Show events on a day, three-day or week time grid with EventCalendar
+See a whole month of events with the EventCalendar month view
+Move or stretch an EventCalendar event by dragging it, long press on touch screens (editable)
+Tell the user why an EventCalendar event cannot move (onEventMoveRefused)
+Capture only what is inside a frame with FramedCamera, a live camera view
+Read the barcodes on a photo with readImageBarcodes, native detector or zxing-wasm
+Keep Page content clear of the Tabbar when it changes height after mount
+
+## [1.0.419] - 2026-12-10
+
+Type values below zero on NumericPad with its +/- key (signed prop)
+Hear named SignaturePad buttons with a screen reader, without the inert validate button
+
 ## [1.0.418] - 2026-12-10
 
 Queue offline business writes and replay them to the module's own routes with useOutbox / registerOutboxSender: idempotency key per record, oldest first, stops on network loss, 401 and 403, records rejected by the server kept in error, records waiting for their photos sent once useUploadQueue has uploaded them (doc: docs/outbox.md)

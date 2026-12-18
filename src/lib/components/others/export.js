@@ -1,5 +1,6 @@
 export * from "./AboutModal";
 export * from "./BarcodeScanner";
+export * from "./FramedCamera";
 export * from "./Calculator";
 export * from "./Calculator/useCalculator";
 export * from "./ContextMenu";
@@ -9,6 +10,7 @@ export * from "./DebugWarnings";
 export * from "./DeviceIdentificationComponent";
 export * from "./DevicePicker";
 export * from "./Dropdown";
+export * from "./EventCalendar";
 export * from "./Feedback";
 // Hooks live outside the component file so it stays a Fast Refresh boundary.
 export { useFeedback } from "./Feedback/useFeedback";

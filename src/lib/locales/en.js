@@ -34,6 +34,7 @@ import { DEFAULT_LABELS as DevicePicker } from "lib/components/others/DevicePick
 import { DEFAULT_LABELS as DeviceIdentificationComponent } from "lib/components/others/DeviceIdentificationComponent/props";
 import { DEFAULT_LABELS as DataTable } from "lib/components/others/DataTable/props";
 import { DEFAULT_LABELS as BarcodeScanner } from "lib/components/others/BarcodeScanner/props";
+import { DEFAULT_LABELS as FramedCamera } from "lib/components/others/FramedCamera/props";
 import { DEFAULT_LABELS as AboutModal } from "lib/components/others/AboutModal/props";
 import { DEFAULT_LABELS as NotificationToggle } from "lib/components/others/NotificationToggle/props";
 import { DEFAULT_LABELS as Files } from "lib/components/formats/Files/props";
@@ -66,6 +67,7 @@ import { DEFAULT_LABELS as DesktopHeader } from "lib/components/navigation/Deskt
 import { DEFAULT_LABELS as DesktopSidebar } from "lib/components/navigation/DesktopSidebar/props";
 import { DEFAULT_LABELS as Feedback } from "lib/components/others/Feedback/props";
 import { DEFAULT_LABELS as Calculator } from "lib/components/others/Calculator/props";
+import { DEFAULT_LABELS as EventCalendar } from "lib/components/others/EventCalendar/props";
 import { DEFAULT_LABELS as TrendChart } from "lib/components/others/TrendChart/props";
 import { DEFAULT_LABELS as LogoutConfirm } from "lib/logout/labels";
 
@@ -94,6 +96,7 @@ export const en = {
     DeviceIdentificationComponent,
     DataTable,
     BarcodeScanner,
+    FramedCamera,
     AboutModal,
     NotificationToggle,
     Files,
@@ -126,6 +129,7 @@ export const en = {
     DesktopSidebar,
     Feedback,
     Calculator,
+    EventCalendar,
     TrendChart,
     LogoutConfirm,
 };

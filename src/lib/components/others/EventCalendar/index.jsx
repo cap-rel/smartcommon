@@ -1,0 +1,774 @@
+import { useEffect, useState } from "react";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa6";
+import { chunk, isBoolean, isFunction, isNil, isString } from "lodash";
+
+import { applyFunctionIfNotNil, createLogger, datetimeFormat, ISOFormat } from "lib/utils";
+import { useVariantMerger } from "lib/hooks";
+import { Button } from "lib/components";
+
+import { propTypes, defaultProps, DEFAULT_LABELS, VIEWS } from "./props";
+import {
+  MINUTES_PER_DAY,
+  VIEW_DAYS,
+  addDays,
+  addMonths,
+  allDayEventsOf,
+  atMinute,
+  dayEventsOf,
+  fitDayEvents,
+  fitsOneDay,
+  getVisibleDays,
+  isSameDay,
+  layoutDayEvents,
+  minutesOfDay,
+  normalizeEvents,
+  startOfDay,
+  toDate,
+} from "./layout";
+import { useEventDrag } from "./useEventDrag";
+
+// Colour of an event whose calendar gives none.
+const DEFAULT_COLOR = "var(--color-primary)";
+
+// Background of an event: its calendar colour mixed into the page background.
+// The text stays text-strong-text, so it keeps the theme contrast in light and
+// dark mode whatever colour the app picked (a white text on a light colour
+// would not). Tailwind 4 draws its own `/50` opacity modifiers with color-mix.
+const tint = (color) => `color-mix(in srgb, ${color} 22%, var(--color-soft-bg))`;
+
+const TIME = { hour: "numeric", minute: "2-digit" };
+const DAY_TITLE = { weekday: "short", day: "numeric", month: "long", year: "numeric" };
+const MONTH_TITLE = { month: "long", year: "numeric" };
+const SLOT_LABEL = { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" };
+const DAY_LABEL = { weekday: "long", day: "numeric", month: "long" };
+
+const GUTTER_CLASS_NAME = "w-14 shrink-0";
+
+const logger = createLogger("EventCalendar");
+
+// A malformed locale is reported once, not at every date of every render.
+const reportedLocales = new Set();
+const reportBadLocale = (locale, error) => {
+  if (!reportedLocales.has(locale)) {
+    reportedLocales.add(locale);
+    logger.warn(`Locale "${locale}" refused by Intl, dates shown in the browser's locale`, error);
+  }
+};
+
+// Height of a month day: its number, then one line per event row. Keeps the
+// weeks of a month even, and scrolls the month rather than squash it on a
+// short screen.
+const monthWeekHeight = (rows) => `calc(2rem + ${rows} * 1.25rem)`;
+
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+// Read when the button is touched, not at render: the page may stay open
+// past midnight.
+const today = () => startOfDay(new Date());
+
+/**
+ * Time grid of events, Google Calendar style: day, 3 days or week, one colour
+ * per calendar, a checkable list of calendars, read-only "busy" blocks.
+ *
+ * Display only: the events come in through props, and every touch is handed
+ * back through a callback (onEventClick, onSlotClick, onRangeChange to load
+ * the shown days, onEventChange for an event dragged on the time grid when
+ * `editable`, onEventMoveRefused when one that does not move is tried). See
+ * docs/event-calendar.md.
+ */
+export const EventCalendar = (props) => {
+  const { variantProps, mergeProps } = useVariantMerger("EventCalendar", props);
+
+  const {
+    id = "event-calendar",
+    events = [],
+    calendars = [],
+    view: viewProp,
+    defaultView = "week",
+    views = VIEWS,
+    date: dateProp,
+    defaultDate,
+    hiddenCalendarIds: hiddenProp,
+    defaultHiddenCalendarIds = [],
+    startHour = 7,
+    endHour = 20,
+    step = 30,
+    hourHeight = 48,
+    monthEventRows = 3,
+    weekStartsOn = 1,
+    locale = "default",
+    editable = false,
+    onEventClick,
+    onEventChange,
+    onEventMoveRefused,
+    onSlotClick,
+    onDayClick,
+    onViewChange,
+    onDateChange,
+    onRangeChange,
+    onHiddenCalendarIdsChange,
+    labels,
+  } = variantProps;
+
+  const mergedLabels = { ...DEFAULT_LABELS, ...(labels ?? {}) };
+
+  // View, date and hidden calendars are each controlled when their prop is
+  // given, else kept here (same rule as DesktopSidebar's `collapsed`).
+  const [ownView, setOwnView] = useState(defaultView);
+  const [ownDate, setOwnDate] = useState(() => toDate(defaultDate) ?? new Date());
+  const [ownHidden, setOwnHidden] = useState(defaultHiddenCalendarIds ?? []);
+
+  // Moves the current-time line and the "today" mark. One tick a minute is
+  // the resolution of the line anyway.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const requestedView = viewProp === undefined ? ownView : viewProp;
+  const view = VIEWS.includes(requestedView) ? requestedView : "week";
+  const anchor = startOfDay((dateProp === undefined ? ownDate : toDate(dateProp)) ?? now);
+  const hidden = (hiddenProp === undefined ? ownHidden : hiddenProp) ?? [];
+  const calendarList = (calendars ?? []).filter((calendar) => !isNil(calendar?.id));
+  const viewChoices = (views ?? []).filter((choice) => VIEWS.includes(choice));
+
+  // A grid of at least one slot, inside the day, whatever the props say: a
+  // step longer than what is left of the day shrinks to it, so no slot and no
+  // dragged event ends on the next day.
+  const requestedStep = step > 0 ? step : 30;
+  const firstMinute = clamp(Math.floor(startHour) || 0, 0, 23) * 60;
+  const lastMinute = Math.min(Math.max(clamp(Math.ceil(endHour) || 24, 1, 24) * 60, firstMinute + requestedStep), MINUTES_PER_DAY);
+  const slotMinutes = Math.min(requestedStep, lastMinute - firstMinute);
+  const totalMinutes = lastMinute - firstMinute;
+  const grid = { firstMinute, lastMinute, step: slotMinutes };
+
+  const days = getVisibleDays(view, anchor, weekStartsOn);
+  const rangeStart = days[0];
+  const rangeEnd = addDays(days[days.length - 1], 1);
+
+  // Keyed on the shown days, not on the Date objects rebuilt at each render:
+  // the app loads its data here and must not be called again for nothing.
+  const rangeKey = `${view}|${ISOFormat(rangeStart, "date")}`;
+  useEffect(() => {
+    applyFunctionIfNotNil(onRangeChange, { start: rangeStart, end: rangeEnd, view });
+  }, [rangeKey]);
+
+  const items = normalizeEvents(events, slotMinutes)
+    .filter((item) => !hidden.includes(item.event?.calendarId));
+
+  // Draggable on the time grid: a timed event of one day, not busy, when the
+  // app takes the change (onEventChange) and allows it: the event's own
+  // `editable` when it is a boolean, else the calendar's.
+  const movable = (item) => isFunction(onEventChange)
+    && !item.event.busy
+    && fitsOneDay(item)
+    && (isBoolean(item.event.editable) ? item.event.editable : !!editable);
+
+  const anyMovable = items.some(movable);
+  // The app wants to say why an event does not move (not its slot, busy...):
+  // the events of the time grid that do not move follow the gesture too.
+  const refusesMoves = isFunction(onEventMoveRefused);
+  const { attachGrid, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
+    enabled: anyMovable || refusesMoves,
+    grid,
+    days,
+    events,
+    onChange: (item, { start, end }, e) => onEventChange({ event: item.event, start, end }, e),
+    onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
+  });
+  const moveHintId = `${id}-move-hint`;
+
+  const colorOf = (calendarId) => calendarList.find((calendar) => calendar.id === calendarId)?.color ?? DEFAULT_COLOR;
+
+  // Intl throws on a malformed locale: fall back on the browser's one rather
+  // than break the whole page.
+  const format = (date, options) => {
+    try {
+      return datetimeFormat(date, options, locale);
+    } catch (error) {
+      reportBadLocale(locale, error);
+      return datetimeFormat(date, options);
+    }
+  };
+
+  const firstMonth = format(rangeStart, MONTH_TITLE);
+  const lastMonth = format(days[days.length - 1], MONTH_TITLE);
+  // The month grid spills over the neighbouring months' days: its title is
+  // the anchor's month alone.
+  const titles = { day: format(anchor, DAY_TITLE), month: format(anchor, MONTH_TITLE) };
+  const title = titles[view] ?? (firstMonth === lastMonth ? firstMonth : `${firstMonth} - ${lastMonth}`);
+
+  // Previous / next: by calendar month in the month view, by the number of
+  // days shown in the others.
+  const stepDate = (direction) => (view === "month"
+    ? addMonths(anchor, direction)
+    : addDays(anchor, direction * VIEW_DAYS[view]));
+
+  const changeView = (nextView) => {
+    if (viewProp === undefined) {
+      setOwnView(nextView);
+    }
+    applyFunctionIfNotNil(onViewChange, nextView);
+  };
+
+  const changeDate = (nextDate) => {
+    if (dateProp === undefined) {
+      setOwnDate(nextDate);
+    }
+    applyFunctionIfNotNil(onDateChange, nextDate);
+  };
+
+  const toggleCalendar = (calendarId) => {
+    const nextHidden = hidden.includes(calendarId)
+      ? hidden.filter((hiddenId) => hiddenId !== calendarId)
+      : [...hidden, calendarId];
+    if (hiddenProp === undefined) {
+      setOwnHidden(nextHidden);
+    }
+    applyFunctionIfNotNil(onHiddenCalendarIdsChange, nextHidden);
+  };
+
+  const slotClickable = isFunction(onSlotClick);
+  const nowMinute = minutesOfDay(now);
+  const nowShown = nowMinute >= firstMinute && nowMinute < lastMinute;
+
+  const hourMarks = [];
+  for (let minute = Math.ceil(firstMinute / 60) * 60; minute < lastMinute; minute += 60) {
+    hourMarks.push(minute);
+  }
+
+  const slotStarts = [];
+  for (let minute = firstMinute; minute < lastMinute; minute += slotMinutes) {
+    slotStarts.push(minute);
+  }
+
+  const toolbarButton = (key, defaults, onClick) => (
+    <Button { ...mergeProps(key, p => ({
+      size: "sm",
+      ...defaults,
+      ...p,
+      onClick: e => {
+        onClick();
+        applyFunctionIfNotNil(p.onClick, e);
+      },
+      buttonProps: {
+        ...defaults.buttonProps,
+        ...p.buttonProps,
+        className: `px-app-xs py-app-xs rounded-app-md bg-transparent text-strong-text not-disabled:hover:bg-medium-bg ${defaults.buttonProps?.className ?? ""}`,
+      },
+    }))} />
+  );
+
+  const renderEvent = (item, placement) => {
+    const { event, start, end, allDay } = item;
+    const busy = !!event.busy;
+    const clickable = !busy && isFunction(onEventClick);
+    // Only on the time grid: the all-day row never drags
+    const canMove = !!placement && movable(item);
+    const canRefuse = !!placement && !canMove && refusesMoves;
+    const followed = canMove || canRefuse;
+    const dragging = canMove && dragPreview?.item.event.id === event.id;
+    const color = colorOf(event.calendarId);
+    // An event that only says why it does not move must take the focus too,
+    // or no arrow key ever reaches it (a busy slot: aria-disabled, still focusable)
+    const focusable = clickable || followed;
+    const Tag = focusable ? "button" : "div";
+    const time = allDay ? null : `${format(start, TIME)} - ${format(end, TIME)}`;
+    const position = placement
+      ? { top: `${placement.top}%`, height: `${placement.height}%`, left: `${placement.left}%`, width: `${placement.width}%` }
+      : {};
+
+    return (
+      <Tag key={event.id} { ...mergeProps("event", p => ({
+        ...p,
+        type: focusable ? "button" : undefined,
+        title: isString(event.title) ? event.title : undefined,
+        "data-event-id": event.id,
+        "data-calendar-id": event.calendarId,
+        "data-busy": busy ? "true" : "false",
+        "data-all-day": allDay ? "true" : "false",
+        "aria-disabled": busy ? "true" : undefined,
+        ...(canMove && {
+          "aria-describedby": moveHintId,
+          "data-dragging": dragging ? "true" : undefined,
+          onPointerDown: e => {
+            startDrag(item, e);
+            applyFunctionIfNotNil(p.onPointerDown, e);
+          },
+          onKeyDown: e => {
+            dragByKey(item, e);
+            applyFunctionIfNotNil(p.onKeyDown, e);
+          },
+          onContextMenu: e => {
+            preventDragMenu(e);
+            applyFunctionIfNotNil(p.onContextMenu, e);
+          },
+          onDragStart: e => {
+            stopNativeDrag(e);
+            applyFunctionIfNotNil(p.onDragStart, e);
+          },
+        }),
+        ...(canRefuse && {
+          onPointerDown: e => {
+            startDrag(item, e, true);
+            applyFunctionIfNotNil(p.onPointerDown, e);
+          },
+          onKeyDown: e => {
+            refuseByKey(item, e);
+            applyFunctionIfNotNil(p.onKeyDown, e);
+          },
+          onContextMenu: e => {
+            preventDragMenu(e);
+            applyFunctionIfNotNil(p.onContextMenu, e);
+          },
+          onDragStart: e => {
+            stopNativeDrag(e);
+            applyFunctionIfNotNil(p.onDragStart, e);
+          },
+        }),
+        onClick: e => {
+          if (followed && isDropClick(e)) {
+            return;
+          }
+          if (clickable) {
+            onEventClick(event, e);
+          }
+          applyFunctionIfNotNil(p.onClick, e);
+        },
+        style: busy ? position : { ...position, backgroundColor: tint(color), borderColor: color },
+        className: `${placement ? "absolute" : "relative"} pointer-events-auto flex min-w-0 flex-col overflow-hidden
+          rounded-app-md border-l-4 px-app-xxs text-left text-app-xs leading-tight
+          ${busy ? "border-soft-text bg-strong-bg text-medium-text" : "text-strong-text"}
+          ${clickable ? "cursor-pointer active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : ""}`,
+      }))}>
+        <span className="truncate font-app-semibold">{event.title ?? (busy ? mergedLabels.busy : "")}</span>
+        {time && <span className="truncate">{time}</span>}
+        {/* The bottom edge: pulled, it moves the end. Taller under a finger,
+            never more than 40% of a short event, which must stay movable. */}
+        {canMove &&
+          <span { ...mergeProps("resizeHandle", p => ({
+            ...p,
+            "aria-hidden": "true",
+            "data-resize-handle": "true",
+            className: `absolute inset-x-0 bottom-0 h-2 max-h-[40%] cursor-ns-resize pointer-coarse:h-4
+              after:absolute after:bottom-0.5 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full
+              after:bg-current after:opacity-0 hover:after:opacity-50 pointer-coarse:after:opacity-40`,
+          }))} />
+        }
+      </Tag>
+    );
+  };
+
+  // Where the dragged event would land, with its new hours, over the day
+  // it would land on. The event itself stays in place, faded, until the
+  // app changes it.
+  const renderDragPreview = (day) => {
+    const { item, mode, range } = dragPreview ?? {};
+    const [placed] = range && isSameDay(range.start, day) ? layoutDayEvents([{ ...item, ...range }], day, grid) : [];
+    if (!placed) {
+      return null;
+    }
+
+    const color = colorOf(item.event.calendarId);
+    return (
+      <div { ...mergeProps("dragPreview", p => ({
+        ...p,
+        "aria-hidden": "true",
+        "data-drag-preview": mode,
+        style: { top: `${placed.top}%`, height: `${placed.height}%`, backgroundColor: tint(color), borderColor: color },
+        className: `absolute inset-x-0 z-10 flex min-w-0 flex-col overflow-hidden rounded-app-md border border-l-4 px-app-xxs
+          text-left text-app-xs leading-tight text-strong-text shadow-lg`,
+      }))}>
+        <span className="truncate font-app-semibold">{item.event.title}</span>
+        <span className="truncate">{`${format(range.start, TIME)} - ${format(range.end, TIME)}`}</span>
+      </div>
+    );
+  };
+
+  // Month view: a touched day (or its "+N") opens in the day view when the
+  // app offers it, as in Google Calendar; else onDayClick hands it over.
+  const opensDay = viewChoices.includes("day");
+  const dayClickable = opensDay || isFunction(onDayClick);
+  const eventRows = Number.isFinite(monthEventRows) ? Math.max(Math.floor(monthEventRows), 1) : 3;
+
+  const openDay = (day, e) => {
+    if (opensDay) {
+      changeDate(day);
+      changeView("day");
+    } else {
+      applyFunctionIfNotNil(onDayClick, day, e);
+    }
+  };
+
+  // One line of a month day: a bar for an all-day event, a dot of its
+  // calendar colour and the start time for a timed one. A busy line stays
+  // grey and lets the touch through to its day, where it shows read-only.
+  const renderMonthEvent = (item, day) => {
+    const { event, start, allDay } = item;
+    const busy = !!event.busy;
+    const clickable = !busy && isFunction(onEventClick);
+    const color = colorOf(event.calendarId);
+    const Tag = clickable ? "button" : "div";
+    // An event begun the day before (a night shift) has no start time here
+    const time = allDay || !isSameDay(start, day) ? null : format(start, TIME);
+
+    return (
+      <Tag key={event.id} { ...mergeProps("event", p => ({
+        ...p,
+        type: clickable ? "button" : undefined,
+        title: isString(event.title) ? event.title : undefined,
+        "data-event-id": event.id,
+        "data-calendar-id": event.calendarId,
+        "data-busy": busy ? "true" : "false",
+        "data-all-day": allDay ? "true" : "false",
+        "aria-disabled": busy ? "true" : undefined,
+        onClick: e => {
+          if (clickable) {
+            onEventClick(event, e);
+          }
+          applyFunctionIfNotNil(p.onClick, e);
+        },
+        style: allDay && !busy ? { backgroundColor: tint(color), borderColor: color } : undefined,
+        className: `relative flex min-w-0 shrink-0 items-center gap-app-xxs overflow-hidden rounded-app-md px-app-xxs py-px
+          text-left text-app-xs leading-tight
+          ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
+          ${allDay ? "border-l-4" : ""} ${allDay && busy ? "border-soft-text bg-strong-bg" : ""}
+          ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : "cursor-default"}`,
+      }))}>
+        {!allDay &&
+          <span
+            aria-hidden="true"
+            style={{ backgroundColor: busy ? "var(--color-soft-text)" : color }}
+            className="size-2 shrink-0 rounded-full"
+          />
+        }
+        {/* A day narrower than 8rem (a phone, a tablet in portrait) keeps the
+            title: the time alone would fill the line. */}
+        {time && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
+        <span className={`truncate ${allDay ? "font-app-semibold" : ""}`}>{event.title ?? (busy ? mergedLabels.busy : "")}</span>
+      </Tag>
+    );
+  };
+
+  const renderMonthDay = (day) => {
+    const isToday = isSameDay(day, now);
+    const outside = day.getMonth() !== anchor.getMonth();
+    const { shown, more } = fitDayEvents(dayEventsOf(items, day), eventRows);
+    const dayLabel = format(day, DAY_LABEL);
+    const moreTemplate = isString(mergedLabels.more) ? mergedLabels.more : DEFAULT_LABELS.more;
+    const moreLabel = `${moreTemplate.replace("{count}", String(more))}, ${dayLabel}`;
+    const MoreTag = dayClickable ? "button" : "span";
+
+    return (
+      <div key={day.getTime()} { ...mergeProps("monthDay", p => ({
+        ...p,
+        "data-date": ISOFormat(day, "date"),
+        "data-outside-month": outside ? "true" : "false",
+        "aria-current": isToday ? "date" : undefined,
+        className: `@container relative flex min-w-0 flex-col gap-px overflow-hidden border-l border-border p-app-xxs first:border-l-0
+          ${outside ? "bg-medium-bg" : ""}`,
+      }))}>
+        {/* Under the events, as the all-day cell of the time grid: a touch
+            beside them reaches the day. */}
+        {dayClickable &&
+          <button
+            type="button"
+            aria-label={dayLabel}
+            onClick={e => openDay(day, e)}
+            className="absolute inset-0 cursor-pointer hover:bg-strong-bg/40 active:bg-strong-bg"
+          />
+        }
+        <span className={`pointer-events-none relative mx-auto flex size-6 shrink-0 items-center justify-center rounded-full text-app-xs
+          ${isToday ? "bg-primary font-app-semibold text-white" : (outside ? "text-soft-text" : "text-strong-text")}`}>
+          {day.getDate()}
+        </span>
+        {shown.map(item => renderMonthEvent(item, day))}
+        {more > 0 &&
+          <MoreTag { ...mergeProps("more", p => ({
+            ...p,
+            type: dayClickable ? "button" : undefined,
+            "data-more": more,
+            title: moreLabel,
+            "aria-label": dayClickable ? moreLabel : undefined,
+            onClick: e => {
+              if (dayClickable) {
+                openDay(day, e);
+              }
+              applyFunctionIfNotNil(p.onClick, e);
+            },
+            className: `relative shrink-0 rounded-app-md px-app-xxs text-left text-app-xs font-app-semibold leading-tight text-medium-text
+              ${dayClickable ? "cursor-pointer hover:bg-medium-bg" : "pointer-events-none"}`,
+          }))}>
+            +{more}
+          </MoreTag>
+        }
+      </div>
+    );
+  };
+
+  const renderMonth = () => (
+    <div className="flex min-h-full flex-col">
+      <div { ...mergeProps("monthHeader", p => ({
+        ...p,
+        className: "sticky top-0 z-20 grid grid-cols-7 border-b border-border bg-soft-bg",
+      }))}>
+        {days.slice(0, 7).map(day =>
+          <div key={day.getDay()} { ...mergeProps("weekday", p => ({
+            ...p,
+            className: "truncate py-app-xxs text-center text-app-xs uppercase text-soft-text",
+          }))}>
+            {format(day, { weekday: "short" })}
+          </div>
+        )}
+      </div>
+
+      {chunk(days, 7).map(week =>
+        <div key={week[0].getTime()} { ...mergeProps("week", p => ({
+          ...p,
+          style: { minHeight: monthWeekHeight(eventRows) },
+          className: "grid flex-1 grid-cols-7 border-b border-border",
+        }))}>
+          {week.map(day => renderMonthDay(day))}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div { ...mergeProps("container", p => ({
+      ...p,
+      id,
+      "data-component": "EventCalendar",
+      "data-view": view,
+      className: "flex h-full min-h-0 flex-col bg-soft-bg text-strong-text",
+    }))}>
+
+      <div { ...mergeProps("toolbar", p => ({
+        ...p,
+        className: "flex flex-wrap items-center gap-app-xs p-app-xs",
+      }))}>
+        <div className="flex items-center gap-app-xxs">
+          {toolbarButton("PreviousButton", {
+            id: `${id}-previous`,
+            icon: FaChevronLeft,
+            buttonProps: { "aria-label": mergedLabels.previous },
+          }, () => changeDate(stepDate(-1)))}
+          {toolbarButton("TodayButton", {
+            id: `${id}-today`,
+            label: mergedLabels.today,
+            buttonProps: { className: "border border-border px-app-sm" },
+          }, () => changeDate(today()))}
+          {toolbarButton("NextButton", {
+            id: `${id}-next`,
+            icon: FaChevronRight,
+            buttonProps: { "aria-label": mergedLabels.next },
+          }, () => changeDate(stepDate(1)))}
+        </div>
+
+        <div { ...mergeProps("title", p => ({
+          ...p,
+          title,
+          "aria-live": "polite",
+          className: "min-w-0 grow truncate text-app-base font-app-semibold",
+        }))}>
+          {title}
+        </div>
+
+        {viewChoices.length > 1 &&
+          <div { ...mergeProps("viewSwitch", p => ({
+            ...p,
+            role: "group",
+            className: "flex gap-app-xxs rounded-app-md bg-medium-bg p-app-xxs",
+          }))}>
+            {viewChoices.map(choice =>
+              <Button key={choice} { ...mergeProps("ViewButton", p => ({
+                id: `${id}-view-${choice}`,
+                label: mergedLabels[choice],
+                size: "sm",
+                ...p,
+                onClick: e => {
+                  changeView(choice);
+                  applyFunctionIfNotNil(p.onClick, e);
+                },
+                buttonProps: {
+                  ...p.buttonProps,
+                  "aria-pressed": choice === view,
+                  "data-view": choice,
+                  className: `px-app-sm py-app-xxs rounded-app-md font-app-medium
+                    ${choice === view ? "bg-soft-bg text-strong-text shadow-sm" : "bg-transparent text-soft-text"}`,
+                },
+              }))} />
+            )}
+          </div>
+        }
+      </div>
+
+      {calendarList.length > 0 &&
+        <div { ...mergeProps("calendarList", p => ({
+          ...p,
+          role: "group",
+          "aria-label": mergedLabels.calendars,
+          className: "flex gap-app-xs overflow-x-auto px-app-xs pb-app-xs",
+        }))}>
+          {calendarList.map(calendar => {
+            const checked = !hidden.includes(calendar.id);
+            return (
+              <label key={calendar.id} { ...mergeProps("calendarItem", p => ({
+                ...p,
+                "data-calendar-id": calendar.id,
+                className: `flex shrink-0 cursor-pointer select-none items-center gap-app-xs rounded-app-xl border border-border
+                  px-app-sm py-app-xxs text-app-sm ${checked ? "text-strong-text" : "text-soft-text"}`,
+              }))}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => toggleCalendar(calendar.id)}
+                  style={{ accentColor: calendar.color ?? DEFAULT_COLOR }}
+                  className="size-4 cursor-pointer"
+                />
+                <span className="whitespace-nowrap">{calendar.label ?? calendar.id}</span>
+              </label>
+            );
+          })}
+        </div>
+      }
+
+      <div { ...mergeProps("body", p => ({
+        ...p,
+        ref: scrollAreaRef,
+        className: "relative min-h-0 flex-1 overflow-y-auto",
+      }))}>
+        {view === "month" && renderMonth()}
+
+        {view !== "month" && <>
+          <div { ...mergeProps("header", p => ({
+            ...p,
+            ref: headerRef,
+            className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
+          }))}>
+            <div className="flex">
+              <div className={GUTTER_CLASS_NAME} />
+              {days.map(day => {
+                const isToday = isSameDay(day, now);
+                return (
+                  <div key={day.getTime()} { ...mergeProps("dayHeader", p => ({
+                    ...p,
+                    "data-date": ISOFormat(day, "date"),
+                    "aria-current": isToday ? "date" : undefined,
+                    "aria-label": format(day, DAY_LABEL),
+                    className: "flex min-w-0 flex-1 flex-col items-center py-app-xxs",
+                  }))}>
+                    <span className="text-app-xs uppercase text-soft-text">{format(day, { weekday: "short" })}</span>
+                    <span className={`flex size-8 items-center justify-center rounded-full text-app-md
+                      ${isToday ? "bg-primary font-app-semibold text-white" : ""}`}>
+                      {day.getDate()}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex">
+              <div className={`${GUTTER_CLASS_NAME} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text`}>
+                {mergedLabels.allDay}
+              </div>
+              {days.map(day =>
+                <div key={day.getTime()} { ...mergeProps("allDayCell", p => ({
+                  ...p,
+                  "data-date": ISOFormat(day, "date"),
+                  className: "relative flex min-h-8 min-w-0 flex-1 flex-col gap-app-xxs border-l border-border p-app-xxs",
+                }))}>
+                  {slotClickable &&
+                    <button
+                      type="button"
+                      aria-label={`${mergedLabels.allDay}, ${format(day, DAY_LABEL)}`}
+                      onClick={e => onSlotClick({ start: day, end: addDays(day, 1), allDay: true }, e)}
+                      className="absolute inset-0 cursor-pointer hover:bg-medium-bg"
+                    />
+                  }
+                  {allDayEventsOf(items, day).map(item => renderEvent(item))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div ref={attachGrid} className="flex" style={{ height: (totalMinutes / 60) * hourHeight }}>
+            <div { ...mergeProps("gutter", p => ({
+              ...p,
+              className: `${GUTTER_CLASS_NAME} relative`,
+            }))}>
+              {hourMarks.map(minute =>
+                <span
+                  key={minute}
+                  style={{ top: `${((minute - firstMinute) / totalMinutes) * 100}%` }}
+                  className="absolute right-app-xxs pt-app-xxs text-app-xxs leading-none text-soft-text"
+                >
+                  {format(atMinute(now, minute), TIME)}
+                </span>
+              )}
+            </div>
+
+            {days.map(day =>
+              <div key={day.getTime()} { ...mergeProps("dayColumn", p => ({
+                ...p,
+                "data-date": ISOFormat(day, "date"),
+                className: "relative flex min-w-0 flex-1 flex-col border-l border-border",
+              }))}>
+                {slotStarts.map(minute => {
+                  const endMinute = Math.min(minute + slotMinutes, lastMinute);
+                  const start = atMinute(day, minute);
+                  const end = atMinute(day, endMinute);
+                  const Tag = slotClickable ? "button" : "div";
+                  return (
+                    <Tag key={minute} { ...mergeProps("slot", p => ({
+                      ...p,
+                      type: slotClickable ? "button" : undefined,
+                      "data-start": ISOFormat(start),
+                      "aria-label": slotClickable ? format(start, SLOT_LABEL) : undefined,
+                      onClick: e => {
+                        if (slotClickable) {
+                          onSlotClick({ start, end, allDay: false }, e);
+                        }
+                        applyFunctionIfNotNil(p.onClick, e);
+                      },
+                      style: { height: ((endMinute - minute) / 60) * hourHeight },
+                      className: `block w-full shrink-0 border-t
+                        ${minute % 60 === 0 ? "border-border" : "border-dashed border-border/50"}
+                        ${slotClickable ? "cursor-pointer hover:bg-medium-bg active:bg-strong-bg" : ""}`,
+                    }))} />
+                  );
+                })}
+
+                {/* Events leave a strip on the right free, so a slot stays
+                    touchable beside a block that fills the hour. */}
+                <div className="pointer-events-none absolute inset-y-0 left-0 right-app-xs">
+                  {layoutDayEvents(items, day, grid).map(placed => renderEvent(placed, placed))}
+                  {renderDragPreview(day)}
+                </div>
+
+                {nowShown && isSameDay(day, now) &&
+                  <div { ...mergeProps("nowLine", p => ({
+                    ...p,
+                    "data-now-line": "true",
+                    "aria-hidden": "true",
+                    style: { top: `${((nowMinute - firstMinute) / totalMinutes) * 100}%` },
+                    className: `pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary
+                      before:absolute before:-left-1 before:-top-1 before:size-2.5 before:rounded-full before:bg-primary`,
+                  }))} />
+                }
+              </div>
+            )}
+          </div>
+
+          {/* Read by a screen reader on a draggable event (aria-describedby) */}
+          {anyMovable && <span id={moveHintId} hidden>{mergedLabels.moveHint}</span>}
+        </>}
+      </div>
+    </div>
+  );
+};
+
+EventCalendar.propTypes = propTypes;
+EventCalendar.defaultProps = defaultProps;
