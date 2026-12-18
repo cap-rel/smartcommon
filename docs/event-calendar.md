@@ -138,12 +138,14 @@ L'état est dit aux lecteurs d'écran après le titre (`labels.done`,
 par exemple depuis le lien d'une autre page ("voir ce rendez-vous dans
 l'agenda") :
 
-- dans toutes les vues, il est **cerclé** (anneau intérieur de la couleur
-  du texte, visible sur toute couleur d'agenda, en clair comme en
-  sombre), porte `data-highlighted="true"` et `aria-current="true"` ;
-- quand il apparaît, son anneau **bat** trois fois (moins de deux
-  secondes), pour attirer l'œil ; rien si le système demande moins
-  d'animations ;
+- dans toutes les vues, il garde ses couleurs et se **détache** par une
+  ombre douce, pendant que les **autres événements passent en retrait**,
+  estompés sous un voile de la couleur de fond, leur barre de couleur
+  aussi. Ils restent opaques : les lignes de la grille ne passent pas sur
+  leur texte, qu'on croirait barré comme celui d'un événement fait. Sans
+  cadre, cela va avec tout thème et toute couleur d'agenda, en clair comme
+  en sombre. Il porte `data-highlighted="true"` et `aria-current="true"`.
+  Les autres ne reculent que s'il est dans les jours montrés ;
 - quand il apparaît, le calendrier fait défiler sa zone pour l'amener **au
   milieu**, s'il n'est pas déjà vu en entier sous l'en-tête des jours. Une
   seule fois : de nouveau quand les jours montrés, la vue ou les
@@ -153,7 +155,7 @@ l'agenda") :
   visible, ne fait rien défiler ;
 - dans la vue mois, il n'est **jamais caché derrière le "+N"** : il prend
   la dernière ligne que son jour montrerait, l'ordre du jour gardé. Un jour
-  qui n'a pas de ligne pour lui (`monthEventRows: 1`) cercle son "+N".
+  qui n'a pas de ligne pour lui (`monthEventRows: 1`) détache son "+N".
 
 L'application décide combien de temps il le reste : le calendrier ne
 l'éteint jamais lui-même.

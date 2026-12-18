@@ -32,7 +32,7 @@ export const eventShape = PropTypes.shape({
   done: PropTypes.bool,
   /** Late (over and not done): a red dot in the corner of its block; told to screen readers (labels.late) */
   late: PropTypes.bool,
-  /** Pointed at by the app (the event a link led to): ringed in every view, never behind the "+N" of a month day, scrolled into view once; aria-current */
+  /** Pointed at by the app (the event a link led to): lifted by a shadow in every view while the other events recede, never behind the "+N" of a month day, scrolled into view once; aria-current */
   highlighted: PropTypes.bool,
   /** Can be dragged (time grid, all-day row, month grid); overrides the calendar's `editable` either way */
   editable: PropTypes.bool,

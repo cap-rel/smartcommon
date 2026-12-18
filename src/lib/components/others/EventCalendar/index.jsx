@@ -28,7 +28,7 @@ import {
   toDate,
 } from "./layout";
 import { useEventDrag } from "./useEventDrag";
-import { reducesMotion, useSwipe } from "./useSwipe";
+import { useSwipe } from "./useSwipe";
 
 // Colour of an event whose calendar gives none.
 const DEFAULT_COLOR = "var(--color-primary)";
@@ -70,28 +70,18 @@ const monthWeekHeight = (rows) => `calc(2rem + ${rows} * 1.25rem)`;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
-// An event the app points at (`highlighted`): a ring of the strongest text
-// colour, inside its edge (an outer ring would be cut by the day that holds
-// it), seen on any calendar colour, light or dark.
-const HIGHLIGHT_CLASS_NAME = "ring-2 ring-inset ring-strong-text";
-
-// The ring also beats three times when the event shows: still, it is seen
-// once looked for, but does not catch the eye on a full screen. Through the
-// animations of the browser, as useSwipe: none for who asked the system for
-// less motion, nor where there is none. The ring of the class comes back
-// when it ends.
-const PULSE_MS = 600;
-const PULSES = 3;
-const pulse = (element) => {
-  if (reducesMotion() || typeof element.animate !== "function") {
-    return;
-  }
-  const ring = (width) => `inset 0 0 0 ${width}px var(--color-strong-text)`;
-  element.animate(
-    [{ boxShadow: ring(2) }, { boxShadow: ring(5) }, { boxShadow: ring(2) }],
-    { duration: PULSE_MS, iterations: PULSES, easing: "ease-in-out" },
-  );
-};
+// An event the app points at (`highlighted`) keeps its colours, lifted by a
+// soft shadow, and the other events of the shown days recede while it is
+// there. A ring around it looked stiff beside the rest of an app, and fits
+// only the colours it is drawn in: a shadow and the receding of the others
+// fit any theme and any calendar colour, light or dark.
+const HIGHLIGHT_CLASS_NAME = "z-10 shadow-lg";
+// Receding: a veil of the background of the calendar over the event, which
+// stays opaque. An opacity would let the lines of the grid through, over its
+// text, like the line through a done event. The veil stops at the border:
+// its colour fades apart (recede).
+const RECEDED_CLASS_NAME = "after:pointer-events-none after:absolute after:inset-0 after:bg-soft-bg/60";
+const recede = (color) => `color-mix(in srgb, ${color} 40%, var(--color-soft-bg))`;
 
 // Brings an element into the middle of what the body shows, unless it is
 // already wholly seen there, under the sticky header of the time grid. An
@@ -258,14 +248,29 @@ export const EventCalendar = (props) => {
     onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
   });
 
-  // A highlighted event is scrolled into view, and its ring beats, once,
-  // when it shows: again
+  // A highlighted event is scrolled into view once, when it shows: again
   // when the shown days, the view or the highlighted events change, never
   // when the app gives its events anew (a reading of its data), which would
   // take the user back from where he scrolled. The body and its sticky
   // header are the ones the drag scrolls (useEventDrag's refs).
   const revealedKey = useRef("");
   const highlightedIds = items.filter(isHighlighted).map((item) => String(item.event.id));
+  // The others recede only while a highlighted event shows: one out of the
+  // shown days leaves them as they are
+  const recedes = items.some((item) => isHighlighted(item) && item.start < rangeEnd && item.end > rangeStart);
+  // The fading of an event: being dragged, receding behind a highlighted
+  // one, done; one at a time, or they would add up
+  const recedesBehind = (highlighted, dragging) => recedes && !highlighted && !dragging;
+  const fadeOf = (highlighted, dragging, state) => {
+    if (dragging) {
+      return "opacity-50";
+    }
+    if (recedesBehind(highlighted, dragging)) {
+      return RECEDED_CLASS_NAME;
+    }
+    return state === "done" ? "opacity-60" : "";
+  };
+  const borderOf = (color, highlighted, dragging) => (recedesBehind(highlighted, dragging) ? recede(color) : color);
   const highlightKey = highlightedIds.length > 0 ? `${rangeKey}|${highlightedIds.join(",")}` : "";
   useEffect(() => {
     const body = scrollAreaRef.current;
@@ -280,7 +285,6 @@ export const EventCalendar = (props) => {
     }
     revealedKey.current = highlightKey;
     revealIn(body, element, headerRef.current);
-    body.querySelectorAll("[data-highlighted='true']").forEach(pulse);
   }, [highlightKey]);
 
   const moveHintId = `${id}-move-hint`;
@@ -493,12 +497,12 @@ export const EventCalendar = (props) => {
           }
           applyFunctionIfNotNil(p.onClick, e);
         },
-        style: busy ? position : { ...position, backgroundColor: tint(color), borderColor: color },
+        style: busy ? position : { ...position, backgroundColor: tint(color), borderColor: borderOf(color, highlighted, dragging) },
         className: `${placement ? "absolute" : "relative"} pointer-events-auto flex min-w-0 flex-col overflow-hidden
           rounded-app-md border-l-4 px-app-xxs text-left text-app-xs leading-tight
           ${busy ? "border-soft-text bg-strong-bg text-medium-text" : "text-strong-text"}
           ${clickable ? "cursor-pointer active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
-          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${fadeOf(highlighted, dragging, state)}
           ${highlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
       }))}>
         <span className={`shrink-0 truncate font-app-semibold ${state === "done" ? "line-through" : ""}`}>
@@ -647,13 +651,13 @@ export const EventCalendar = (props) => {
           }
           applyFunctionIfNotNil(p.onClick, e);
         },
-        style: (allDay || wrapsTitle) && !busy ? { backgroundColor: tint(color), borderColor: color } : undefined,
+        style: (allDay || wrapsTitle) && !busy ? { backgroundColor: tint(color), borderColor: borderOf(color, highlighted, dragging) } : undefined,
         className: `relative flex min-w-0 shrink-0 gap-app-xxs overflow-hidden rounded-app-md px-app-xxs py-px
           text-left text-app-xs leading-tight ${wrapsTitle ? "items-start" : "items-center"}
           ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
           ${allDay ? "border-l-4" : (wrapsTitle ? "border-l-2" : "")} ${(allDay || wrapsTitle) && busy ? "border-soft-text bg-strong-bg" : ""}
           ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
-          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}
+          ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${fadeOf(highlighted, dragging, state)}
           ${highlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
       }))}>
         {!allDay && !wrapsTitle &&
@@ -717,7 +721,7 @@ export const EventCalendar = (props) => {
             ...p,
             type: dayClickable ? "button" : undefined,
             "data-more": more,
-            // The day has no line for a highlighted event: its "+N" is ringed
+            // The day has no line for a highlighted event: its "+N" is lifted
             "data-highlighted": hidesHighlighted ? "true" : undefined,
             title: moreLabel,
             "aria-label": dayClickable ? moreLabel : undefined,
@@ -813,7 +817,7 @@ export const EventCalendar = (props) => {
         className: `relative flex w-full min-w-0 items-stretch gap-app-xs rounded-app-md px-app-xs py-app-xxs text-left text-app-sm leading-tight
           ${busy ? "text-medium-text" : "text-strong-text"}
           ${clickable ? "cursor-pointer hover:bg-medium-bg active:bg-strong-bg" : "cursor-default"}
-          ${state === "done" ? "opacity-60" : ""} ${highlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
+          ${fadeOf(highlighted, false, state)} ${highlighted ? HIGHLIGHT_CLASS_NAME : ""}`,
       }))}>
         <span className="w-24 shrink-0 text-medium-text">{listTimeOf(item, day)}</span>
         <span
