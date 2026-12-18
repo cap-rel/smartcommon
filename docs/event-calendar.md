@@ -2,7 +2,8 @@
 
 `<EventCalendar>` affiche des événements façon Google Agenda : sur une
 grille horaire en vues **jour**, **3 jours** et **semaine** (avec une
-rangée "journée entière"), ou sur la grille d'un **mois**. **Une couleur
+rangée "journée entière"), sur la grille d'un **mois**, ou en **liste**
+de deux semaines (comme l'agenda de DoliCal). **Une couleur
 par agenda** (par exemple un par technicien) et une **liste d'agendas à
 cocher** pour les afficher ou les masquer. Les événements **"occupé"**
 sont gris et en lecture seule. Avec `editable`, un événement se
@@ -169,6 +170,32 @@ colorer par agenda, ni les masquer, ni gérer "occupé" et "+N". Les
 deux composants partagent le calcul des semaines (`monthGridDays`), pas
 le rendu.
 
+## Vue liste
+
+`view="list"` liste **deux semaines**, à partir du premier jour de la
+semaine de `date` (`weekStartsOn`), comme la vue liste de l'agenda de
+DoliCal. Elle n'est offerte que si `views` la contient : une application
+qui ne la demande pas garde son sélecteur tel quel.
+
+- Seuls les jours qui ont des événements (des agendas cochés) sont
+  écrits : la date (numéro, jour, mois et année) à côté de leurs lignes,
+  au-dessus quand le calendrier est étroit (moins de 36rem). Deux
+  semaines sans événement : `labels.noEvents`.
+- Une ligne par événement : quand ("10:00 - 11:00", "Journée"
+  pour un événement de la journée entière, "18:00 ->" le jour où il
+  commence, "-> 08:00" le jour où il finit, "Journée" entre les deux),
+  une barre de la couleur de l'agenda, le titre et la seconde ligne
+  (`subtitle`). Les événements de la journée entière d'abord, puis les
+  autres dans l'ordre de leur début.
+- Réalisé et en retard : comme les autres vues. "Occupé" : ligne grise,
+  en lecture seule, sans seconde ligne.
+- Toucher une ligne appelle `onEventClick` ; toucher une **date** ouvre ce
+  jour en vue `day` si `views` l'offre, sinon `onDayClick`, comme un jour
+  de la vue mois.
+- Précédent / suivant avancent de **deux semaines** ; `onRangeChange`
+  couvre les quatorze jours.
+- La vue liste n'appelle pas `onSlotClick` et ne déplace rien.
+
 ## Agendas
 
 ```js
@@ -333,7 +360,7 @@ grille est alors en lecture seule.
 | `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : "+N") |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi ; un entier hors de 0-6 compte modulo 7, une autre valeur vaut lundi) |
 | `editable` | `false` | événements déplaçables sur la grille horaire, sauf `event.editable: false` |
-| `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) |
+| `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) ; `"list"` seulement si on la demande |
 | `locale` | `"default"` | langue des dates et des heures (Intl) |
 
 La ligne de l'heure actuelle est tracée dans la colonne d'aujourd'hui,
@@ -350,12 +377,14 @@ mise à jour chaque minute.
 | `threeDays` | `3 days` |
 | `week` | `Week` |
 | `month` | `Month` |
+| `list` | `List` |
 | `allDay` | `All day` |
 | `calendars` | `Calendars` (nom du groupe de cases) |
 | `busy` | `Busy` (titre d'un "occupé" sans titre) |
 | `more` | `{count} more` (nom accessible de "+N", `{count}` remplacé par N) |
 | `done` | `Done` (dit après le titre d'un événement réalisé) |
 | `late` | `Late` (dit après le titre d'un événement en retard) |
+| `noEvents` | `No events` (vue liste, deux semaines sans événement) |
 | `moveHint` | `Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.` (description d'un événement déplaçable) |
 
 Traductions : `locales.<lang>.EventCalendar` (fr, de, es, it, pl, nl, pt).
@@ -389,3 +418,6 @@ Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.
 | `weekProps` | vue mois : une semaine |
 | `monthDayProps` | vue mois : un jour (`data-date`, `data-outside-month`) |
 | `moreProps` | vue mois : "+N" (`data-more`) |
+| `listDayProps` | vue liste, un jour (`data-date`) |
+| `listDateProps` | vue liste, la date d'un jour (bouton quand elle ouvre le jour) |
+| `emptyProps` | vue liste, le message des deux semaines sans événement (`data-empty`) |
