@@ -31,7 +31,7 @@ const SLIDE_MS = 180;
 // of the page (as the speed of a flick)
 const CLICK_AFTER_MS = 400;
 
-const reducesMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+export const reducesMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
 
 // Brings the element back from `from` pixels to its place; no animation
 // for who asked the system for less motion, or where there is none (tests)

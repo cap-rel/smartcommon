@@ -141,6 +141,9 @@ l'agenda") :
 - dans toutes les vues, il est **cerclé** (anneau intérieur de la couleur
   du texte, visible sur toute couleur d'agenda, en clair comme en
   sombre), porte `data-highlighted="true"` et `aria-current="true"` ;
+- quand il apparaît, son anneau **bat** trois fois (moins de deux
+  secondes), pour attirer l'œil ; rien si le système demande moins
+  d'animations ;
 - quand il apparaît, le calendrier fait défiler sa zone pour l'amener **au
   milieu**, s'il n'est pas déjà vu en entier sous l'en-tête des jours. Une
   seule fois : de nouveau quand les jours montrés, la vue ou les

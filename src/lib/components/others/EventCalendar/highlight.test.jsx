@@ -165,3 +165,39 @@ describe("EventCalendar - highlighted event scrolled into view", () => {
     expect(body.scrollTop).toBe(474);
   });
 });
+
+describe("EventCalendar - ring of the highlighted event beating when it shows", () => {
+  // The elements the calendar animates, and how
+  const animated = () => {
+    const calls = [];
+    vi.spyOn(Element.prototype, "animate").mockImplementation(function (keyframes, options) {
+      calls.push({ id: this.getAttribute("data-event-id"), keyframes, options });
+      return { cancel: () => {}, finished: Promise.resolve() };
+    });
+    return calls;
+  };
+  const props = { view: "week", locale: "en-US", calendars, onEventClick: () => {}, bodyProps: { "data-testid": "body" }, hideToolbar: true };
+
+  it("beats once, three times, when it shows: not when the app gives its events anew", () => {
+    const calls = animated();
+    const { rerender } = render(<EventCalendar date={DATE} events={eventsOf("visit")} {...props} />);
+    expect(calls.map((call) => call.id)).toEqual(["visit"]);
+    expect(calls[0].options.iterations).toBe(3);
+    expect(calls[0].keyframes[1].boxShadow).toContain("var(--color-strong-text)");
+
+    rerender(<EventCalendar date={DATE} events={eventsOf("visit")} {...props} />);
+    expect(calls).toHaveLength(1);
+
+    // Another event pointed at: it beats
+    rerender(<EventCalendar date={DATE} events={eventsOf("call")} {...props} />);
+    expect(calls.map((call) => call.id)).toEqual(["visit", "call"]);
+  });
+
+  it("does not beat for who asked the system for less motion", () => {
+    const calls = animated();
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ matches: query === "(prefers-reduced-motion: reduce)" }));
+    render(<EventCalendar date={DATE} events={eventsOf("visit")} {...props} />);
+    expect(calls).toHaveLength(0);
+    expect(document.querySelector("[data-event-id='visit']").className).toContain(RING);
+  });
+});

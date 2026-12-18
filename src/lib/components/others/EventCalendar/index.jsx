@@ -28,7 +28,7 @@ import {
   toDate,
 } from "./layout";
 import { useEventDrag } from "./useEventDrag";
-import { useSwipe } from "./useSwipe";
+import { reducesMotion, useSwipe } from "./useSwipe";
 
 // Colour of an event whose calendar gives none.
 const DEFAULT_COLOR = "var(--color-primary)";
@@ -74,6 +74,24 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 // colour, inside its edge (an outer ring would be cut by the day that holds
 // it), seen on any calendar colour, light or dark.
 const HIGHLIGHT_CLASS_NAME = "ring-2 ring-inset ring-strong-text";
+
+// The ring also beats three times when the event shows: still, it is seen
+// once looked for, but does not catch the eye on a full screen. Through the
+// animations of the browser, as useSwipe: none for who asked the system for
+// less motion, nor where there is none. The ring of the class comes back
+// when it ends.
+const PULSE_MS = 600;
+const PULSES = 3;
+const pulse = (element) => {
+  if (reducesMotion() || typeof element.animate !== "function") {
+    return;
+  }
+  const ring = (width) => `inset 0 0 0 ${width}px var(--color-strong-text)`;
+  element.animate(
+    [{ boxShadow: ring(2) }, { boxShadow: ring(5) }, { boxShadow: ring(2) }],
+    { duration: PULSE_MS, iterations: PULSES, easing: "ease-in-out" },
+  );
+};
 
 // Brings an element into the middle of what the body shows, unless it is
 // already wholly seen there, under the sticky header of the time grid. An
@@ -240,7 +258,8 @@ export const EventCalendar = (props) => {
     onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
   });
 
-  // A highlighted event is scrolled into view once, when it shows: again
+  // A highlighted event is scrolled into view, and its ring beats, once,
+  // when it shows: again
   // when the shown days, the view or the highlighted events change, never
   // when the app gives its events anew (a reading of its data), which would
   // take the user back from where he scrolled. The body and its sticky
@@ -261,6 +280,7 @@ export const EventCalendar = (props) => {
     }
     revealedKey.current = highlightKey;
     revealIn(body, element, headerRef.current);
+    body.querySelectorAll("[data-highlighted='true']").forEach(pulse);
   }, [highlightKey]);
 
   const moveHintId = `${id}-move-hint`;
