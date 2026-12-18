@@ -108,7 +108,22 @@ describe("ContextMenu", () => {
     it("closes on a click outside", () => {
         render(<Rows />);
         fireEvent.contextMenu(screen.getByTestId("row"), { clientX: 30, clientY: 40 });
-        fireEvent.mouseDown(screen.getByRole("button", { name: "elsewhere" }));
+        fireEvent.pointerDown(screen.getByRole("button", { name: "elsewhere" }), { pointerType: "mouse" });
         expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("closes as a finger presses outside it, before it lifts", () => {
+        render(<Rows />);
+        fireEvent.contextMenu(screen.getByTestId("row"), { clientX: 30, clientY: 40 });
+        // A finger: no mousedown while it is down
+        fireEvent.pointerDown(screen.getByRole("button", { name: "elsewhere" }), { pointerType: "touch" });
+        expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("stays open when pressed inside", () => {
+        render(<Rows />);
+        fireEvent.contextMenu(screen.getByTestId("row"), { clientX: 30, clientY: 40 });
+        fireEvent.pointerDown(screen.getByRole("menuitem", { name: "Delete" }), { pointerType: "touch" });
+        expect(screen.getByRole("menu")).toBeTruthy();
     });
 });
