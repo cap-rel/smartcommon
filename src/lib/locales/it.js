@@ -598,6 +598,10 @@ export const it = {
     EventAgenda: {
         pickDay: "{title}, scegli un giorno",
         todayOf: "Oggi, {day}",
+        openMenu: "Apri il menu",
+        menu: "Menu",
+        views: "Viste",
+        create: "Nuovo",
     },
     EventCalendar: {
         today: "Oggi",

@@ -4,7 +4,10 @@ import { EventAgenda } from "./";
 
 import * as variants from "./variants";
 
-const elements = ["EventCalendar", "MiniCalendar", "Navbar", "containerProps", "barButtonProps", "titleButtonProps", "todayButtonProps", "miniProps", "bodyProps"];
+const elements = [
+  "EventCalendar", "MiniCalendar", "Navbar", "Drawer", "FAB",
+  "containerProps", "barButtonProps", "menuButtonProps", "titleButtonProps", "todayButtonProps", "miniProps", "bodyProps", "drawerItemProps",
+];
 
 export default {
   title: "Components/Others/EventAgenda",
@@ -38,6 +41,8 @@ export default {
     leading: { control: false, table: { category: "Main" } },
     actions: { control: false, table: { category: "Main" } },
     children: { control: false, table: { category: "Main" } },
+    hideDrawer: { table: { category: "Main" } },
+    createActions: { control: false, table: { category: "Main" } },
     labels: { table: { category: "Main" } },
     onViewChange: { table: { category: "Events" } },
     onDateChange: { table: { category: "Events" } },
@@ -49,6 +54,7 @@ export default {
     onEventMenu: { table: { category: "Events" } },
     onSlotClick: { table: { category: "Events" } },
     onDayClick: { table: { category: "Events" } },
+    onCreate: { table: { category: "Events" } },
     ...Object.fromEntries(elements.map(element => [element, { table: { category: "Elements" } }])),
   },
   args: {
@@ -56,6 +62,7 @@ export default {
     onDateChange: fn(),
     onRangeChange: fn(),
     onEventClick: fn(),
+    onCreate: fn(),
   },
 };
 

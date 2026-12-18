@@ -3,7 +3,8 @@
 `<EventAgenda>` est un **agenda à la manière des agendas d'un téléphone**,
 monté autour d'`EventCalendar` :
 
-- une **barre** avec le titre des jours affichés (« Décembre »,
+- une **barre** avec le **menu** (☰ : les vues, les agendas à cocher) et
+  le titre des jours affichés (« Décembre »,
   « Nov. – déc. ») ; touché, il **déroule le mois** dessous
   (`MiniCalendar`) pour aller à un autre jour ;
 - au bout de la barre, un **bouton qui ramène à aujourd'hui**, son numéro
@@ -12,7 +13,8 @@ monté autour d'`EventCalendar` :
   gardés…) ;
 - puis le **calendrier**, sans sa propre barre : un doigt qui glisse montre
   les jours suivants ou précédents, le **numéro de semaine** est dans son
-  coin.
+  coin ;
+- en bas, le bouton **« + »** quand l'application crée quelque chose.
 
 Une application qui a un agenda (les interventions de SmartInterventions,
 les rendez-vous et les tâches de Go…) n'a plus à redessiner cette page :
@@ -45,6 +47,7 @@ import { EventAgenda } from "@cap-rel/smartcommon";
         MiniCalendar={{ labels: locales.fr.MiniCalendar }}
         leading={backButton}
         onEventClick={(event) => openIntervention(event.id)}
+        onCreate={() => newIntervention()}
         onRangeChange={({ start, end }) => load(start, end)}
     >
         {!isOnline && <OfflineNotice />}
@@ -60,6 +63,7 @@ donne une (une `Page` en colonne, une hauteur fixe…).
 | Élément | Ce qu'il fait |
 |---|---|
 | `leading` | nœuds de l'application au début de la barre (un retour) |
+| ☰ | ouvre le menu (voir « Menu ») ; absent avec `hideDrawer` |
 | titre | les jours affichés ; touché, déroule ou replie le mois |
 | `actions` | nœuds de l'application à la fin de la barre, avant le bouton du jour (une recherche) |
 | bouton du jour | revient à aujourd'hui ; son nom dit la date en entier |
@@ -95,6 +99,43 @@ Le mois déroulé est un `MiniCalendar`, sans flèches, au doigt :
 
 `MiniCalendar={{ … }}` lui passe d'autres props (libellés, flèches…).
 
+## Menu
+
+Le bouton ☰ ouvre un tiroir à gauche (un `Panel`) :
+
+- les **vues** (`views`), chacune avec son icône, la vue affichée marquée ;
+  une vue touchée s'affiche et le tiroir se ferme. Sans liste quand il n'y
+  a qu'une vue ;
+- les **agendas** (`calendars`) à cocher, chacun avec sa couleur ; un agenda
+  décoché cache ses événements (et ses points dans le mois), le tiroir
+  reste ouvert pour en changer plusieurs. Sans liste quand il n'y a pas
+  d'agenda.
+
+Les noms des vues et de la liste des agendas sont ceux du calendrier : ils
+se donnent une fois, à `EventCalendar` (`EventCalendar={{ labels }}` ou le
+thème). `Drawer={{ … }}` passe d'autres props au `Panel`.
+
+`hideDrawer` retire le bouton et le tiroir : l'application change alors la
+vue et les agendas elle-même (`view`, `hiddenCalendarIds`).
+
+## Bouton « + »
+
+Il apparaît quand l'application crée quelque chose :
+
+- `onCreate` : un seul geste, appelé au toucher ;
+- `createActions` : plusieurs choix, ouverts en éventail (un `FAB` à
+  `actions`) ; `onCreate` n'est alors pas appelé.
+
+```jsx
+createActions={[
+    { icon: FaCalendarPlus, label: "Rendez-vous", onClick: newAppointment, color: "primary" },
+    { icon: FaListCheck, label: "Tâche", onClick: newTask, color: "primary" },
+]}
+```
+
+C'est un `FAB` : fixé en bas à droite de l'écran, au-dessus d'une barre
+d'onglets. `FAB={{ … }}` lui passe d'autres props (position, couleur).
+
 ## Calendrier
 
 L'agenda donne à `EventCalendar` :
@@ -102,7 +143,7 @@ L'agenda donne à `EventCalendar` :
 | Prop | Valeur | Pourquoi |
 |---|---|---|
 | `hideToolbar` | `true` | la barre de l'agenda remplace la sienne |
-| `hideCalendarList` | `true` | les agendas se cochent depuis l'application (`hiddenCalendarIds`) |
+| `hideCalendarList` | `true` | les agendas se cochent dans le menu |
 | `swipeable` | `true` | un doigt change de jours |
 | `weekNumbers` | `true` | le numéro de semaine dans le coin « Journée » |
 | `monthEventLines` | `3` | en vue mois, le titre d'un événement tient sur trois lignes, la largeur d'un jour au téléphone |
@@ -147,13 +188,17 @@ bouton du jour, un doigt sur le calendrier.
 | `loading` | `false` | une roue à la place du calendrier |
 | `leading`, `actions` | — | nœuds de l'application au début et à la fin de la barre |
 | `children` | — | entre la barre et le calendrier |
-| `EventCalendar`, `MiniCalendar`, `Navbar` | — | props des composants de l'agenda |
+| `hideDrawer` | `false` | sans le menu ☰ |
+| `onCreate` | — | `(domEvent)` le bouton « + » ; il apparaît quand il est donné |
+| `createActions` | — | `[{ icon, label, onClick, color }]` choix du bouton « + » |
+| `EventCalendar`, `MiniCalendar`, `Navbar`, `Drawer`, `FAB` | — | props des composants de l'agenda |
 
 ## i18n
 
 ```js
 labels={locales.fr.EventAgenda}
-// { pickDay: "{title}, choisir un jour", todayOf: "Aujourd'hui, {day}" }
+// { pickDay: "{title}, choisir un jour", todayOf: "Aujourd'hui, {day}",
+//   openMenu: "Ouvrir le menu", menu: "Menu", views: "Vues", create: "Nouveau" }
 ```
 
 Les libellés du calendrier et du mois se passent à chacun :
@@ -163,5 +208,7 @@ Les libellés du calendrier et du mois se passent à chacun :
 ## Slots de styling
 
 `containerProps`, `Navbar`, `barButtonProps` (les boutons de la barre),
-`titleButtonProps`, `todayButtonProps`, `miniProps` (le cadre du mois),
-`MiniCalendar`, `bodyProps` (le cadre du calendrier), `EventCalendar`.
+`menuButtonProps`, `titleButtonProps`, `todayButtonProps`, `miniProps` (le
+cadre du mois), `MiniCalendar`, `bodyProps` (le cadre du calendrier),
+`EventCalendar`, `Drawer`, `drawerItemProps` (chaque vue, chaque agenda du
+menu), `FAB`.

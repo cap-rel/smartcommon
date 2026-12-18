@@ -1,11 +1,14 @@
 import { Children, useState } from "react";
-import { FaCaretDown } from "react-icons/fa6";
+import { isEmpty, isFunction } from "lodash";
+import { FaBars, FaCaretDown, FaPlus } from "react-icons/fa6";
 
 import { applyFunctionIfNotNil } from "lib/utils";
-import { Navbar, Spinner } from "lib/components";
+import { FAB, Navbar, Spinner } from "lib/components";
 
 import { EventCalendar } from "../EventCalendar";
 import { MiniCalendar } from "../MiniCalendar";
+
+import { AgendaDrawer } from "./AgendaDrawer";
 
 // Buttons of the bar: no background of their own, the colour of the bar's
 // title (white on the primary bar; an app whose bar is light gives its own
@@ -34,6 +37,7 @@ export const PhoneAgenda = ({ agenda, variantProps, mergeProps }) => {
     changeView,
     changeDate,
     changeHidden,
+    openDrawer,
   } = agenda;
 
   const {
@@ -44,6 +48,9 @@ export const PhoneAgenda = ({ agenda, variantProps, mergeProps }) => {
     leading,
     actions,
     children,
+    hideDrawer = false,
+    onCreate,
+    createActions,
     onRangeChange,
     onEventClick,
     onEventChange,
@@ -57,6 +64,32 @@ export const PhoneAgenda = ({ agenda, variantProps, mergeProps }) => {
   const [isMiniOpen, setMiniOpen] = useState(false);
 
   const barButtonClass = mergeProps("barButton", p => ({ ...p, className: BAR_BUTTON_CLASS })).className;
+
+  // The menu (☰): the views and the calendars to check, as the usual
+  // agendas of a phone
+  const menuButton = !hideDrawer && (
+    <button key="menu" { ...mergeProps("menuButton", p => ({
+      ...p,
+      type: "button",
+      id: `${id}-menu`,
+      "aria-label": labels.openMenu,
+      "aria-haspopup": "dialog",
+      onClick: e => {
+        setMiniOpen(false);
+        openDrawer();
+        applyFunctionIfNotNil(p.onClick, e);
+      },
+      className: barButtonClass,
+    }))}>
+      <FaBars aria-hidden="true" />
+    </button>
+  );
+
+  // The "+" of the agenda: a click, or a choice of things to create
+  // (speed-dial) when the app gives several; FAB then opens the choices on
+  // its click and never calls onCreate
+  const hasCreateActions = Array.isArray(createActions) && !isEmpty(createActions);
+  const canCreate = hasCreateActions || isFunction(onCreate);
 
   // The title of the days shown; touched, the month unrolls under it
   const titleButton = (
@@ -115,7 +148,7 @@ export const PhoneAgenda = ({ agenda, variantProps, mergeProps }) => {
         hideOnScroll: false,
         ...p,
         id: p.id ?? `${id}-navbar`,
-        left: [...Children.toArray(leading), titleButton],
+        left: [...Children.toArray(leading), menuButton, titleButton].filter(Boolean),
         right: [...Children.toArray(actions), todayButton],
         leftContainerProps: { className: "min-w-0 items-center" },
         rightContainerProps: { className: "items-center" },
@@ -201,6 +234,21 @@ export const PhoneAgenda = ({ agenda, variantProps, mergeProps }) => {
           }))} />
         )}
       </div>
+
+      {canCreate && (
+        <FAB { ...mergeProps("FAB", p => ({
+          icon: FaPlus,
+          color: "primary",
+          size: 56,
+          iconSize: 24,
+          label: labels.create,
+          ...p,
+          actions: hasCreateActions ? createActions : undefined,
+          onClick: onCreate,
+        }))} />
+      )}
+
+      {!hideDrawer && <AgendaDrawer agenda={agenda} variantProps={variantProps} mergeProps={mergeProps} />}
     </div>
   );
 };

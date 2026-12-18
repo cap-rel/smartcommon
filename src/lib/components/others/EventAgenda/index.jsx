@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 
 import { applyFunctionIfNotNil, datetimeFormat } from "lib/utils";
 import { useVariantMerger } from "lib/hooks";
+import { useComponentLabels } from "lib/hooks/local/useComponentLabels";
 
-import { DEFAULT_VIEWS } from "../EventCalendar/props";
+import { DEFAULT_VIEWS, DEFAULT_LABELS as CALENDAR_LABELS } from "../EventCalendar/props";
 import { addDays, getVisibleDays, startOfDay, toDate } from "../EventCalendar/layout";
 
 import { PhoneAgenda } from "./PhoneAgenda";
@@ -48,6 +49,9 @@ export const EventAgenda = (props) => {
   } = variantProps;
 
   const mergedLabels = { ...DEFAULT_LABELS, ...(labels ?? {}) };
+  // The names of the views and of the list of calendars are the calendar's:
+  // the app gives them once, to the calendar (props or theme)
+  const calendarLabels = { ...CALENDAR_LABELS, ...useComponentLabels("EventCalendar", variantProps.EventCalendar?.labels) };
 
   // Today moves at midnight: read again each minute, as EventCalendar does,
   // for the number of the today button and the year of the title
@@ -82,6 +86,9 @@ export const EventAgenda = (props) => {
     }
     applyFunctionIfNotNil(onDateChange, day);
   };
+
+  // The menu of the phone (☰): a look, not a state the app keeps
+  const [isDrawerOpen, setDrawerOpen] = useState(false);
 
   const changeHidden = (ids) => {
     if (hiddenProp === undefined) {
@@ -118,10 +125,14 @@ export const EventAgenda = (props) => {
     title: periodTitleOf({ view, date, range, format, short: true, now }),
     todayLabel: mergedLabels.todayOf.replace("{day}", format(today, TODAY_LABEL)),
     labels: mergedLabels,
+    calendarLabels,
     markedDates: markedDates ?? markedDaysOf(events, hiddenCalendarIds),
     changeView,
     changeDate,
     changeHidden,
+    isDrawerOpen,
+    openDrawer: () => setDrawerOpen(true),
+    closeDrawer: () => setDrawerOpen(false),
   };
 
   return <PhoneAgenda agenda={agenda} variantProps={variantProps} mergeProps={mergeProps} />;
