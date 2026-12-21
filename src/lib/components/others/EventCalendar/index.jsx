@@ -72,19 +72,8 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 // past midnight.
 const today = () => startOfDay(new Date());
 
-// Lines a title of the month grid may take (monthEventLines), each written
-// whole for Tailwind to find it
-const MAX_TITLE_LINES = 6;
-const TITLE_LINE_CLAMPS = {
-  2: "line-clamp-2",
-  3: "line-clamp-3",
-  4: "line-clamp-4",
-  5: "line-clamp-5",
-  6: "line-clamp-6",
-};
-
 /**
- * Time grid of events: day, 3 days or week, one colour
+ * Time grid of events, Google Calendar style: day, 3 days or week, one colour
  * per calendar, a checkable list of calendars, read-only "busy" blocks; a
  * month grid, and a list of two weeks (as the agenda of DoliCal).
  *
@@ -116,12 +105,9 @@ export const EventCalendar = (props) => {
     dragStep,
     hourHeight = 48,
     monthEventRows = 3,
-    monthEventLines = 1,
     weekStartsOn = 1,
     locale = "default",
     editable = false,
-    hideToolbar = false,
-    hideCalendarList = false,
     onEventClick,
     onEventChange,
     onEventMenu,
@@ -514,15 +500,10 @@ export const EventCalendar = (props) => {
   };
 
   // Month view: a touched day (or its "+N") opens in the day view when the
-  // app offers it; else onDayClick hands it over.
+  // app offers it, as in Google Calendar; else onDayClick hands it over.
   const opensDay = viewChoices.includes("day");
   const dayClickable = opensDay || isFunction(onDayClick);
   const eventRows = Number.isFinite(monthEventRows) ? Math.max(Math.floor(monthEventRows), 1) : 3;
-  // Lines of a title in a day of the month grid: past one, it wraps (a phone,
-  // whose days are too narrow for a title on one line) and the time leaves
-  // the line, kept for screen readers
-  const titleLines = Number.isFinite(monthEventLines) ? clamp(Math.floor(monthEventLines), 1, MAX_TITLE_LINES) : 1;
-  const wrapsTitle = titleLines > 1;
 
   const openDay = (day, e) => {
     if (opensDay) {
@@ -536,9 +517,6 @@ export const EventCalendar = (props) => {
   // One line of a month day: a bar for an all-day event, a dot of its
   // calendar colour and the start time for a timed one. A busy line stays
   // grey and lets the touch through to its day, where it shows read-only.
-  // Titles on several lines (monthEventLines): each event a tinted label
-  // edged with its colour, in a smaller text, the whole width of the day
-  // for its title (a dot would leave a narrow day a few letters per line).
   const renderMonthEvent = (item, day) => {
     const { event, start, allDay } = item;
     const busy = !!event.busy;
@@ -577,15 +555,15 @@ export const EventCalendar = (props) => {
           }
           applyFunctionIfNotNil(p.onClick, e);
         },
-        style: (allDay || wrapsTitle) && !busy ? { backgroundColor: tint(color), borderColor: color } : undefined,
-        className: `relative flex min-w-0 shrink-0 gap-app-xxs overflow-hidden rounded-app-md px-app-xxs py-px
-          text-left text-app-xs leading-tight ${wrapsTitle ? "items-start" : "items-center"}
+        style: allDay && !busy ? { backgroundColor: tint(color), borderColor: color } : undefined,
+        className: `relative flex min-w-0 shrink-0 items-center gap-app-xxs overflow-hidden rounded-app-md px-app-xxs py-px
+          text-left text-app-xs leading-tight
           ${busy ? "pointer-events-none text-medium-text" : "pointer-events-auto text-strong-text"}
-          ${allDay ? "border-l-4" : (wrapsTitle ? "border-l-2" : "")} ${(allDay || wrapsTitle) && busy ? "border-soft-text bg-strong-bg" : ""}
+          ${allDay ? "border-l-4" : ""} ${allDay && busy ? "border-soft-text bg-strong-bg" : ""}
           ${clickable ? "cursor-pointer hover:brightness-soft active:brightness-soft" : (canMove ? "cursor-grab" : "cursor-default")}
           ${followed ? "select-none [-webkit-touch-callout:none]" : ""} ${dragging ? "opacity-50" : (state === "done" ? "opacity-60" : "")}`,
       }))}>
-        {!allDay && !wrapsTitle &&
+        {!allDay &&
           <span
             aria-hidden="true"
             style={{ backgroundColor: busy ? "var(--color-soft-text)" : color }}
@@ -594,10 +572,8 @@ export const EventCalendar = (props) => {
         }
         {/* A day narrower than 8rem (a phone, a tablet in portrait) keeps the
             title: the time alone would fill the line. */}
-        {time && !wrapsTitle && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
-        {time && wrapsTitle && <span className="sr-only">{`${time} `}</span>}
-        <span className={`${wrapsTitle ? `min-w-0 text-[0.85em] leading-[1.2] hyphens-auto [overflow-wrap:anywhere] ${TITLE_LINE_CLAMPS[titleLines]}` : "truncate"}
-          ${allDay ? "font-app-semibold" : ""} ${state === "done" ? "line-through" : ""}`}>
+        {time && <span className="shrink-0 text-medium-text @max-[8rem]:hidden">{time}</span>}
+        <span className={`truncate ${allDay ? "font-app-semibold" : ""} ${state === "done" ? "line-through" : ""}`}>
           {event.title ?? (busy ? mergedLabels.busy : "")}
           {renderStateText(state)}
         </span>
@@ -837,9 +813,7 @@ export const EventCalendar = (props) => {
       className: "flex h-full min-h-0 flex-col bg-soft-bg text-strong-text",
     }))}>
 
-      {/* Without its toolbar (hideToolbar), the app moves it, its days and
-          its view by the props: its own bar, a swipe */}
-      {!hideToolbar && <div { ...mergeProps("toolbar", p => ({
+      <div { ...mergeProps("toolbar", p => ({
         ...p,
         className: "flex flex-wrap items-center gap-app-xs p-app-xs",
       }))}>
@@ -897,11 +871,9 @@ export const EventCalendar = (props) => {
             )}
           </div>
         }
-      </div>}
+      </div>
 
-      {/* Without its list (hideCalendarList), the calendars still give their
-          colours, the app checks them by hiddenCalendarIds */}
-      {calendarList.length > 0 && !hideCalendarList &&
+      {calendarList.length > 0 &&
         <div { ...mergeProps("calendarList", p => ({
           ...p,
           role: "group",
