@@ -26,6 +26,7 @@ import {
   toDate,
 } from "./layout";
 import { useEventDrag } from "./useEventDrag";
+import { useSwipe } from "./useSwipe";
 import { useMenuKey } from "./useMenuKey";
 
 // Colour of an event whose calendar gives none.
@@ -136,6 +137,7 @@ export const EventCalendar = (props) => {
     editable = false,
     hideToolbar = false,
     hideCalendarList = false,
+    swipeable = false,
     onEventClick,
     onEventChange,
     onEventMenu,
@@ -219,7 +221,7 @@ export const EventCalendar = (props) => {
       onEventMenu(item.event, e);
     }
   };
-  const { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
+  const { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid: dragGrid,
     days,
@@ -272,6 +274,14 @@ export const EventCalendar = (props) => {
     }
     applyFunctionIfNotNil(onDateChange, nextDate);
   };
+
+  // A finger swiping across the days: the previous or next ones, as the
+  // arrows (an app without the toolbar, on a phone)
+  const swipeProps = useSwipe({
+    enabled: swipeable,
+    onSwipe: (direction) => changeDate(stepDate(direction)),
+    isBlocked: isDragging,
+  });
 
   const toggleCalendar = (calendarId) => {
     const nextHidden = hidden.includes(calendarId)
@@ -948,8 +958,10 @@ export const EventCalendar = (props) => {
 
       <div { ...mergeProps("body", p => ({
         ...p,
+        ...(swipeable && swipeProps(p)),
         ref: scrollAreaRef,
-        className: "relative min-h-0 flex-1 overflow-y-auto",
+        "data-swipeable": swipeable ? "true" : undefined,
+        className: `relative min-h-0 flex-1 overflow-y-auto ${swipeable ? "touch-pan-y touch-pinch-zoom" : ""}`,
       }))}>
         {view === "month" && renderMonth()}
         {view === "list" && renderList()}

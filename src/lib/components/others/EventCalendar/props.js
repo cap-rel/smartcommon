@@ -88,6 +88,8 @@ export const propTypes = {
   hideToolbar: PropTypes.bool,
   /** Without the checkable list of calendars: they still give their colours, the app hides them by `hiddenCalendarIds` */
   hideCalendarList: PropTypes.bool,
+  /** A finger swiped across the days shows the next ones (to the left) or the previous ones (to the right), as the arrows; a mouse never swipes */
+  swipeable: PropTypes.bool,
 
   /** (event, domEvent) on a touched event; busy events never call it */
   onEventClick: PropTypes.func,
@@ -181,6 +183,7 @@ export const defaultProps = {
   editable: false,
   hideToolbar: false,
   hideCalendarList: false,
+  swipeable: false,
 };
 
 export const DEFAULT_LABELS = {

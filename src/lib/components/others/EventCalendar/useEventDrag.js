@@ -509,5 +509,8 @@ export const useEventDrag = ({ enabled, grid, days, events, onChange, onMenu, on
 
   // Separate values, not one object: given to `ref`, attachGrid would make
   // a linter take the whole object for a ref.
-  return { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick };
+  // An event is being dragged: a swipe of the calendar leaves it alone
+  const isDragging = () => gesture.current?.active === true;
+
+  return { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview: preview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging };
 };
