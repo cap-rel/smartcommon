@@ -153,19 +153,33 @@ export const dayEventsOf = (items, day) => items
   .filter((item) => covers(item, day))
   .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || b.end - a.end);
 
+export const isHighlighted = (item) => item?.event?.highlighted === true;
+
 /**
  * What a month day of `rows` lines shows: all its events when they fit, else
  * one line less and the number of the others, written "+N" on the last line.
  * A busy day thus never makes its week taller than the others.
+ *
+ * A highlighted event is never one of the others: it takes the place of the
+ * last line its day would show, the order of the day kept. When the day has
+ * no line for it (rows 1), `hidesHighlighted` says the "+N" hides it.
  */
 export const fitDayEvents = (dayItems, rows) => {
   const lines = Math.max(Math.floor(rows) || 1, 1);
   if (dayItems.length <= lines) {
-    return { shown: dayItems, more: 0 };
+    return { shown: dayItems, more: 0, hidesHighlighted: false };
   }
 
-  const shown = dayItems.slice(0, lines - 1);
-  return { shown, more: dayItems.length - shown.length };
+  const room = lines - 1;
+  const highlighted = dayItems.filter(isHighlighted).slice(0, room);
+  const others = dayItems.filter((item) => !isHighlighted(item)).slice(0, room - highlighted.length);
+  const kept = new Set([...highlighted, ...others]);
+  const shown = dayItems.filter((item) => kept.has(item));
+  return {
+    shown,
+    more: dayItems.length - shown.length,
+    hidesHighlighted: dayItems.some((item) => isHighlighted(item) && !kept.has(item)),
+  };
 };
 
 /**

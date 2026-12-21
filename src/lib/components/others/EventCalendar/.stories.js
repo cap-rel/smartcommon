@@ -76,10 +76,11 @@ export default {
   },
 };
 
-import { Default as Def, Editable as Edi, Month as Mon, Phone as Pho } from "./stories";
+import { Default as Def, Editable as Edi, Highlighted as Hig, Month as Mon, Phone as Pho } from "./stories";
 
 export const Default = { ...Def, tags: ["!dev"] };
 export const Editable = { ...Edi, tags: ["!dev"] };
+export const Highlighted = { ...Hig, tags: ["!dev"] };
 export const Month = { ...Mon, tags: ["!dev"] };
 export const Phone = { ...Pho, tags: ["!dev"] };
 

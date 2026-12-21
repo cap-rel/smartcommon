@@ -28,6 +28,7 @@ toucher repart par un rappel (`onEventClick`, `onSlotClick`), et
     end: "2026-12-09T10:30",    // exclu ; absent : un pas de la grille
     allDay: false,              // true : rangée "journée entière"
     busy: false,                // true : gris, lecture seule
+    highlighted: false,         // true : mis en valeur (voir plus bas)
 }
 ```
 
@@ -59,6 +60,14 @@ le défilement vertical reste celui du navigateur.
 Avec `weekNumbers`, le coin des vues jour, 3 jours et semaine porte le
 numéro de semaine ISO 8601 des jours montrés (`W51`, ou `W51-52` à cheval
 sur deux semaines) à la place de "journée entière".
+
+## Événement mis en valeur
+
+`highlighted: true` : l'événement vers lequel l'application mène (le lien
+d'une autre page) se détache par une ombre douce dans toutes les vues,
+les autres passant en retrait, et il est amené à l'écran une fois ; dans
+la vue mois, il n'est jamais caché derrière le "+N".
+Story "Highlighted".
 
 ## Déplacer et allonger
 
