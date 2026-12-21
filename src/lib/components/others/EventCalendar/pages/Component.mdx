@@ -8,7 +8,7 @@ import * as stories from "../.stories";
 
 # EventCalendar
 
-Événements façon Google Agenda : grille horaire en vues jour, 3 jours et
+Événements sur une grille horaire en vues jour, 3 jours et
 semaine, ou grille d'un mois ; une couleur par agenda, une liste d'agendas
 à cocher, des créneaux "occupé" gris en lecture seule, la ligne de
 l'heure actuelle.
@@ -37,7 +37,16 @@ toucher repart par un rappel (`onEventClick`, `onSlotClick`), et
 (barre pour la journée entière, point, heure et titre sinon), "+N" au-delà
 de `monthEventRows` lignes. Toucher un jour ou "+N" ouvre ce jour en vue
 jour, ou appelle `onDayClick` si la vue jour n'est pas offerte. Le calcul
-des semaines est celui de `PlainCalendar` (`monthGridDays`).
+des semaines est celui de `PlainCalendar` (`monthGridDays`). Sur un
+téléphone, `monthEventLines={3}` fait aller le titre à la ligne, chaque
+événement en étiquette teintée bordée de sa couleur.
+
+## Sans barre ni liste
+
+`hideToolbar` retire la barre (flèches, "Aujourd'hui", titre, vues) et
+`hideCalendarList` la liste des agendas à cocher, pour une application qui
+les dessine elle-même : elle mène le calendrier par `date`, `view` et
+`hiddenCalendarIds`.
 
 ## Déplacer et allonger
 
