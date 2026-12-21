@@ -145,7 +145,7 @@ const covers = (item, day) => item.start < addDays(day, 1) && item.end > day;
 export const allDayEventsOf = (items, day) => items.filter((item) => item.allDay && covers(item, day));
 
 /**
- * Events of one day of the month view, in their usual order: the
+ * Events of one day of the month view, in the order Google lists them: the
  * all-day ones first, then the timed ones by start, the longer first on a
  * tie. An event over several days is listed on each of them.
  */
