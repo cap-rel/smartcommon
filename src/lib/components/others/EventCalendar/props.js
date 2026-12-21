@@ -74,6 +74,8 @@ export const propTypes = {
   hourHeight: PropTypes.number,
   /** Lines of events in a day of the month view; a busier day shows one less and "+N" */
   monthEventRows: PropTypes.number,
+  /** Lines of the title of an event in the month view: past one, it wraps (a phone), its time leaves the line and the event is a tinted label */
+  monthEventLines: PropTypes.number,
   /** First day of the week: 0 Sunday, 1 Monday */
   weekStartsOn: PropTypes.number,
   /** Locale of the dates and hours (Intl), browser's by default */
@@ -81,6 +83,13 @@ export const propTypes = {
 
   /** Events can be dragged, unless they say otherwise (event.editable): on the time grid (move, stretch), and by whole days, their hours kept, in the all-day row and the month grid */
   editable: PropTypes.bool,
+
+  /** Without the toolbar (previous, today, next, title, views): the app moves the calendar by `date` and `view` */
+  hideToolbar: PropTypes.bool,
+  /** Without the checkable list of calendars: they still give their colours, the app hides them by `hiddenCalendarIds` */
+  hideCalendarList: PropTypes.bool,
+  /** A finger swiped across the days shows the next ones (to the left) or the previous ones (to the right), as the arrows; a mouse never swipes */
+  swipeable: PropTypes.bool,
 
   /** (event, domEvent) on a touched event; busy events never call it */
   onEventClick: PropTypes.func,
@@ -168,9 +177,13 @@ export const defaultProps = {
   step: 30,
   hourHeight: 48,
   monthEventRows: 3,
+  monthEventLines: 1,
   weekStartsOn: 1,
   locale: "default",
   editable: false,
+  hideToolbar: false,
+  hideCalendarList: false,
+  swipeable: false,
 };
 
 export const DEFAULT_LABELS = {

@@ -1,6 +1,6 @@
 # EventCalendar
 
-`<EventCalendar>` affiche des événements façon Google Agenda : sur une
+`<EventCalendar>` affiche des événements : sur une
 grille horaire en vues **jour**, **3 jours** et **semaine** (avec une
 rangée "journée entière"), sur la grille d'un **mois**, ou en **liste**
 de deux semaines (comme l'agenda de DoliCal). **Une couleur
@@ -152,6 +152,14 @@ l'en-tête de la grille horaire.
   Un jour qui a plus d'événements en montre une de moins et écrit
   **"+N"** sur la dernière ligne : toutes les semaines gardent la même
   hauteur. N ne compte que les agendas cochés.
+- `monthEventLines` (1 par défaut, 6 au plus) : au-delà d'une ligne, le titre d'un
+  événement **va à la ligne**, jusqu'à ce nombre de lignes, coupé entre
+  les mots (un mot trop long est coupé lui aussi), et l'heure quitte la
+  ligne (elle reste dite aux lecteurs d'écran). L'événement devient une
+  étiquette teintée bordée de sa couleur, en texte plus petit, sans la
+  pastille : le titre a toute la largeur du jour. Pour un téléphone, dont
+  les jours sont trop étroits pour un titre sur une ligne :
+  `monthEventLines={3}` avec `monthEventRows={2}`.
 - "Occupé" : ligne grise, en lecture seule, comme ailleurs. Un toucher
   sur elle va à son jour (voir ci-dessous), où elle s'affiche dans la
   grille horaire.
@@ -232,6 +240,38 @@ gardés par le composant sinon.
 d'elle, la vue semaine montre sa semaine (`weekStartsOn`, lundi par
 défaut), la vue mois son mois. Précédent / suivant la décalent du nombre
 de jours de la vue, ou d'un mois dans la vue mois.
+
+## Sans barre ni liste
+
+Une application qui a sa propre barre (son titre, ses flèches, son choix
+de vue, ses cases dans un menu) retire celles du calendrier :
+
+- `hideToolbar` : ni précédent / suivant, ni "Aujourd'hui", ni titre, ni
+  sélecteur de vue. L'application change les jours et la vue par `date` et
+  `view` (contrôlés), et lit les jours affichés par `onRangeChange`.
+- `hideCalendarList` : pas de liste à cocher. Les agendas donnent toujours
+  leur couleur ; l'application les masque par `hiddenCalendarIds`.
+
+## Glisser d'un doigt
+
+Avec `swipeable`, un doigt qui glisse sur les jours change de période,
+comme les flèches : vers la gauche, les jours (ou le mois) suivants ; vers
+la droite, les précédents. Les jours suivent le doigt ; lâchés assez loin
+(un cinquième de la largeur, 40 pixels au moins) ou lancés d'un coup, les
+nouveaux arrivent du côté que le doigt a quitté, sinon les jours reviennent
+à leur place. `onDateChange` est appelé comme pour une flèche.
+
+- Le doigt seul : une souris garde ses clics, ses glisser d'événements et
+  les flèches.
+- De haut en bas, le navigateur fait défiler la grille comme d'habitude
+  (`touch-action: pan-y` sur le corps du calendrier, le pincement gardé).
+- Un événement tenu pour un glisser (appui long, `editable`) n'est jamais
+  pris pour un glisser de la page ; un doigt qui part tout de suite sur le
+  côté glisse la page, même posé sur un événement.
+- Le clic que le navigateur peut envoyer au lâcher n'ouvre ni l'événement,
+  ni le créneau sous le doigt.
+- Qui a demandé moins d'animations au système (`prefers-reduced-motion`)
+  voit les nouveaux jours sans glissement.
 
 ## Déplacer et allonger
 
@@ -419,6 +459,10 @@ grille est alors en lecture seule.
 | `dragStep` | `step` | minutes sur lesquelles un glisser de la grille horaire se pose (15 sur une grille de 30) |
 | `hourHeight` | `48` | hauteur d'une heure, en pixels |
 | `monthEventRows` | `3` | lignes d'événements d'un jour de la vue mois (au-delà : "+N") |
+| `monthEventLines` | `1` | lignes du titre d'un événement de la vue mois (au-delà d'une : il va à la ligne, sans l'heure) |
+| `hideToolbar` | `false` | sans la barre (précédent, aujourd'hui, suivant, titre, vues) |
+| `hideCalendarList` | `false` | sans la liste des agendas à cocher |
+| `swipeable` | `false` | un doigt qui glisse sur les jours change de période |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi ; un entier hors de 0-6 compte modulo 7, une autre valeur vaut lundi) |
 | `editable` | `false` | événements déplaçables (grille horaire, rangée "journée entière", vue mois), sauf `event.editable: false` |
 | `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) ; `"list"` seulement si on la demande |
