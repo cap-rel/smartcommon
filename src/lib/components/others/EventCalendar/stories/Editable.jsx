@@ -13,12 +13,15 @@ const ownSlots = sampleEvents.map(event => (event.calendarId === "alice" ? { ...
 
 // Drag an event to move it, its bottom edge to stretch it: at once with a
 // mouse, after a long press with a finger. Arrow keys on a focused event.
+// Held on a bar at a side of the calendar, it goes to the previous or next
+// days (dragPageDelay, as the agenda of DoliCal).
 export const Editable = {
   ...setDefaultStory({
     args: {
       id: "event-calendar-editable",
       defaultView: "week",
       editable: false,
+      dragPageDelay: 1500,
       calendars: sampleCalendars,
       events: ownSlots,
       onEventMoveRefused: fn(),
@@ -29,6 +32,7 @@ export const Editable = {
       <EventCalendar
         events={slots.map(slot => ({ ...slot, editable: slot.technicianId === me.id }))}
         editable={canPlan}
+        dragPageDelay={1500}
         onEventChange={({ event, start, end }) => {
           // Shown at once, put back if the server refuses
           setSlots(list => list.map(s => (s.id === event.id ? { ...s, start, end } : s)));

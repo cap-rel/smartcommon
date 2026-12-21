@@ -94,6 +94,8 @@ export const propTypes = {
   swipeable: PropTypes.bool,
   /** The week number of the days shown (ISO 8601) in the corner of the day, three days and week views, in place of the all-day label */
   weekNumbers: PropTypes.bool,
+  /** Milliseconds a moved event stays on the bar at a side of the calendar before it shows the previous or next days (the agenda of DoliCal: 1500); 0, no bars */
+  dragPageDelay: PropTypes.number,
 
   /** (event, domEvent) on a touched event; busy events never call it */
   onEventClick: PropTypes.func,
@@ -140,6 +142,15 @@ export const propTypes = {
     weekNumber: PropTypes.string,
     /** Its accessible name */
     weekNumberName: PropTypes.string,
+    /** On the bars that turn the page during a drag (dragPageDelay), by view; "{count}" is replaced by the days of the three days view */
+    previousDay: PropTypes.string,
+    nextDay: PropTypes.string,
+    previousDays: PropTypes.string,
+    nextDays: PropTypes.string,
+    previousWeek: PropTypes.string,
+    nextWeek: PropTypes.string,
+    previousMonth: PropTypes.string,
+    nextMonth: PropTypes.string,
   }),
 
   containerProps: PropTypes.object,
@@ -162,6 +173,8 @@ export const propTypes = {
   eventProps: PropTypes.object,
   resizeHandleProps: PropTypes.object,
   dragPreviewProps: PropTypes.object,
+  pageBarProps: PropTypes.object,
+  scrollBandProps: PropTypes.object,
   nowLineProps: PropTypes.object,
   monthHeaderProps: PropTypes.object,
   weekdayProps: PropTypes.object,
@@ -193,6 +206,7 @@ export const defaultProps = {
   hideCalendarList: false,
   swipeable: false,
   weekNumbers: false,
+  dragPageDelay: 0,
 };
 
 export const DEFAULT_LABELS = {
@@ -215,4 +229,12 @@ export const DEFAULT_LABELS = {
   moveDayHint: "Left or right arrow: move by one day. Up or down arrow: by one week.",
   weekNumber: "W{number}",
   weekNumberName: "Week {number}",
+  previousDay: "Previous day",
+  nextDay: "Next day",
+  previousDays: "Previous {count} days",
+  nextDays: "Next {count} days",
+  previousWeek: "Previous week",
+  nextWeek: "Next week",
+  previousMonth: "Previous month",
+  nextMonth: "Next month",
 };
