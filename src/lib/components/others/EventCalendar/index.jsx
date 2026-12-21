@@ -26,6 +26,7 @@ import {
   toDate,
 } from "./layout";
 import { useEventDrag } from "./useEventDrag";
+import { useMenuKey } from "./useMenuKey";
 
 // Colour of an event whose calendar gives none.
 const DEFAULT_COLOR = "var(--color-primary)";
@@ -77,6 +78,7 @@ const today = () => startOfDay(new Date());
  * back through a callback (onEventClick, onSlotClick, onRangeChange to load
  * the shown days, onEventChange for an event dragged when `editable`: on the
  * time grid, or by whole days in the all-day row and the month grid,
+ * onEventMenu on a right click or a finger that holds an event,
  * onEventMoveRefused when one that does not move is tried). See
  * docs/event-calendar.md.
  */
@@ -105,6 +107,7 @@ export const EventCalendar = (props) => {
     editable = false,
     onEventClick,
     onEventChange,
+    onEventMenu,
     onEventMoveRefused,
     onSlotClick,
     onDayClick,
@@ -178,14 +181,23 @@ export const EventCalendar = (props) => {
   // The app wants to say why an event does not move (not its slot, busy...):
   // the events that do not move follow the gesture too.
   const refusesMoves = isFunction(onEventMoveRefused);
+  // The menu of an event held by a finger, when it lifts: never a busy one,
+  // which a finger holds too when the app says why it does not move.
+  const openMenu = (item, e) => {
+    if (!item.event.busy) {
+      onEventMenu(item.event, e);
+    }
+  };
   const { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid: dragGrid,
     days,
     events,
     onChange: (item, { start, end }, e) => onEventChange({ event: item.event, start, end }, e),
+    onMenu: isFunction(onEventMenu) ? openMenu : null,
     onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
   });
+  const menuKey = useMenuKey(isFunction(onEventMenu));
   const moveHintId = `${id}-move-hint`;
   const moveDayHintId = `${id}-move-day-hint`;
 
@@ -304,13 +316,37 @@ export const EventCalendar = (props) => {
       dragByKey(item, e);
       applyFunctionIfNotNil(p.onKeyDown, e);
     },
-    onContextMenu: e => {
-      preventDragMenu(e);
-      applyFunctionIfNotNil(p.onContextMenu, e);
-    },
     onDragStart: e => {
       stopNativeDrag(e);
       applyFunctionIfNotNil(p.onDragStart, e);
+    },
+  });
+
+  // The menu of an event (onEventMenu): a right click, the key of the menu
+  // on the event under the mouse or else on the focused one (useMenuKey),
+  // or the long press of a finger on an event that does not drag (the
+  // browser sends it a contextmenu). During a drag, nothing: the menu of a
+  // held event comes when the finger lifts (useEventDrag). Never on a busy
+  // one; without onEventMenu, the menu of the browser.
+  const menuProps = (event, p) => ({
+    onContextMenu: e => {
+      if (!preventDragMenu(e) && !event.busy && isFunction(onEventMenu)) {
+        e.preventDefault();
+        onEventMenu(event, e);
+      }
+      applyFunctionIfNotNil(p.onContextMenu, e);
+    },
+    onPointerOver: e => {
+      menuKey.follow(e);
+      applyFunctionIfNotNil(p.onPointerOver, e);
+    },
+    onPointerMove: e => {
+      menuKey.follow(e);
+      applyFunctionIfNotNil(p.onPointerMove, e);
+    },
+    onPointerLeave: e => {
+      menuKey.leave(e);
+      applyFunctionIfNotNil(p.onPointerLeave, e);
     },
   });
 
@@ -324,10 +360,6 @@ export const EventCalendar = (props) => {
     onKeyDown: e => {
       refuseByKey(item, e);
       applyFunctionIfNotNil(p.onKeyDown, e);
-    },
-    onContextMenu: e => {
-      preventDragMenu(e);
-      applyFunctionIfNotNil(p.onContextMenu, e);
     },
     onDragStart: e => {
       stopNativeDrag(e);
@@ -368,6 +400,7 @@ export const EventCalendar = (props) => {
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, !placement)),
         ...(canRefuse && refuseProps(item, p)),
+        ...menuProps(event, p),
         onClick: e => {
           if (followed && isDropClick(e)) {
             return;
@@ -505,6 +538,7 @@ export const EventCalendar = (props) => {
         "aria-disabled": busy ? "true" : undefined,
         ...(canMove && dragProps(item, p, true)),
         ...(canRefuse && refuseProps(item, p)),
+        ...menuProps(event, p),
         onClick: e => {
           if (followed && isDropClick(e)) {
             return;
@@ -662,6 +696,7 @@ export const EventCalendar = (props) => {
         "data-all-day": item.allDay ? "true" : "false",
         "data-state": state ?? undefined,
         "aria-disabled": busy ? "true" : undefined,
+        ...menuProps(event, p),
         onClick: e => {
           if (clickable) {
             onEventClick(event, e);

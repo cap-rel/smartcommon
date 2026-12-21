@@ -345,7 +345,9 @@ pourquoi, le composant ne connaît pas ses règles.
   Une fois par geste, sans aperçu ; le clic du relâchement n'appelle pas
   `onEventClick`.
 - **Rien ne change** pour un clic, un toucher simple, un balayage (la
-  grille défile) ; un appui long relâché sans bouger ne fait rien.
+  grille défile) ; un appui long relâché sans bouger ouvre le menu de
+  l'événement avec `onEventMenu` (voir "Menu d'un événement"), sinon ne
+  fait rien.
 - Pendant le geste, le menu du navigateur de l'appui long reste fermé,
   comme pour un événement qui se déplace.
 - Partout où un événement peut glisser : grille horaire, rangée
@@ -353,12 +355,43 @@ pourquoi, le composant ne connaît pas ses règles.
   passer le toucher vers son jour). Sans `onEventMoveRefused`, ces
   événements restent tels quels (menu du navigateur à l'appui long).
 
+## Menu d'un événement
+
+Avec `onEventMenu`, un **clic droit** sur un événement appelle
+`onEventMenu(event, domEvent)` à la place du menu du navigateur, dans
+toutes les vues : l'application ouvre son menu (ouvrir, modifier,
+supprimer...) à `domEvent.clientX` / `clientY`. Au clavier, la touche
+"menu" (ou Maj+F10) ouvre le menu de l'événement **sous la souris**, comme
+un clic droit à cet endroit ; la souris sur aucun événement, celui **qui a
+le focus** (Tab). Le focus ne suit pas la souris : en passant sur le
+calendrier, elle le prendrait à un champ en cours de saisie (la recherche
+d'un agenda). Un champ de texte qui a le focus garde la touche, pour son
+propre menu (coller...).
+
+Au doigt, comme l'agenda de DoliCal : un **appui long** sur un événement
+qui se déplace le soulève ; **relâché sans bouger**, il ouvre le menu (le
+navigateur n'en fait pas un toucher : ni `onEventClick`, ni le clic qui
+refermerait aussitôt un menu fermé par un clic en dehors) ; bougé, c'est
+un glisser. Sur
+un événement qui ne se déplace pas, l'appui long d'Android envoie de
+lui-même le clic droit ; avec `onEventMoveRefused`, il se comporte comme un
+événement qui se déplace : relâché sans bouger, le menu ; bougé, le refus.
+Jamais pour un "occupé" ; sans `onEventMenu`, le menu du navigateur.
+
+```jsx
+<EventCalendar
+    events={events}
+    onEventMenu={(event, e) => openMenu(event, { x: e.clientX, y: e.clientY })}
+/>
+```
+
 ## Rappels
 
 | Rappel | Reçoit | Quand |
 |--------|--------|-------|
 | `onEventClick` | `(event, domEvent)` | toucher d'un événement (jamais un "occupé") |
 | `onEventChange` | `({ event, start, end }, domEvent)` | fin d'un glisser ou touche fléchée sur un événement déplaçable (voir "Déplacer et allonger") |
+| `onEventMenu` | `(event, domEvent)` | clic droit sur un événement, ou appui long du doigt relâché sans bouger (voir "Menu d'un événement") ; jamais un "occupé" |
 | `onEventMoveRefused` | `(event, domEvent)` | glisser ou touche fléchée sur un événement qui ne se déplace pas, une fois par geste (voir "Événement qui ne se déplace pas") |
 | `onSlotClick` | `({ start, end, allDay }, domEvent)` | toucher d'une plage libre ou de la rangée "journée entière" (pas dans la vue mois) |
 | `onDayClick` | `(date, domEvent)` | vue mois, toucher d'un jour ou de "+N" quand `views` n'offre pas `day` |
