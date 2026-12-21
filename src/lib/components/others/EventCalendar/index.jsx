@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { FaChevronLeft, FaChevronRight, FaRegCalendar } from "react-icons/fa6";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FaChevronDown, FaChevronLeft, FaChevronRight, FaChevronUp, FaRegCalendar } from "react-icons/fa6";
 import { chunk, isBoolean, isFunction, isNil, isString } from "lodash";
 
 import { applyFunctionIfNotNil, createLogger, datetimeFormat, ISOFormat } from "lib/utils";
@@ -47,6 +47,18 @@ const SLOT_LABEL = { weekday: "long", day: "numeric", month: "long", hour: "nume
 const DAY_LABEL = { weekday: "long", day: "numeric", month: "long" };
 const LIST_WEEKDAY = { weekday: "long" };
 const LIST_MONTH = { month: "short", year: "numeric" };
+// The days a bar that turns the page would show, short enough for its height
+const PAGE_DAY = { weekday: "short", day: "numeric", month: "short" };
+const PAGE_RANGE = { day: "numeric", month: "short" };
+// The words of the bars, by view: before, after
+const PAGE_WORDS = {
+  day: ["previousDay", "nextDay"],
+  threeDays: ["previousDays", "nextDays"],
+  week: ["previousWeek", "nextWeek"],
+  month: ["previousMonth", "nextMonth"],
+};
+// Pixels of the band that says the grid scrolls during a drag
+const SCROLL_BAND = 40;
 
 // Column of the hours: as wide as its labels in the smallest text and no
 // more, every pixel left goes to the days on a phone. "10:00" takes 29 px,
@@ -170,6 +182,7 @@ export const EventCalendar = (props) => {
     hideCalendarList = false,
     swipeable = false,
     weekNumbers = false,
+    dragPageDelay = 0,
     onEventClick,
     onEventChange,
     onEventMenu,
@@ -253,7 +266,10 @@ export const EventCalendar = (props) => {
       onEventMenu(item.event, e);
     }
   };
-  const { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging } = useEventDrag({
+  // An event moved to a side of the calendar, held there dragPageDelay,
+  // shows the previous or next days, as the arrows of the toolbar
+  const turnsPages = dragPageDelay > 0 && Number.isFinite(dragPageDelay);
+  const { attachGrid, attachDays, scrollAreaRef, headerRef, dragPreview, dragEdges, startDrag, dragByKey, refuseByKey, preventDragMenu, stopNativeDrag, isDropClick, isDragging } = useEventDrag({
     enabled: anyMovable || refusesMoves,
     grid: dragGrid,
     days,
@@ -261,6 +277,8 @@ export const EventCalendar = (props) => {
     onChange: (item, { start, end }, e) => onEventChange({ event: item.event, start, end }, e),
     onMenu: isFunction(onEventMenu) ? openMenu : null,
     onRefuse: refusesMoves ? (item, e) => onEventMoveRefused(item.event, e) : null,
+    onTurn: turnsPages ? (direction) => changeDate(stepDate(direction)) : null,
+    turnDelay: dragPageDelay,
   });
 
   // A highlighted event is scrolled into view once, when it shows: again
@@ -936,6 +954,86 @@ export const EventCalendar = (props) => {
     );
   };
 
+  // The days a bar shows, as short as its height wants them: "Mon, Dec 14",
+  // "Dec 14 - 20", "January 2027"
+  const pageTitleOf = (direction) => {
+    const target = stepDate(direction);
+    if (view === "month") {
+      return format(target, MONTH_TITLE);
+    }
+    if (view === "day") {
+      return format(target, PAGE_DAY);
+    }
+    const shown = getVisibleDays(view, target, weekStartsOn);
+    const last = shown[shown.length - 1];
+    try {
+      return new Intl.DateTimeFormat(locale, PAGE_RANGE).formatRange(shown[0], last);
+    } catch (error) {
+      return `${format(shown[0], PAGE_RANGE)} - ${format(last, PAGE_RANGE)}`;
+    }
+  };
+
+  // The bar armed fills up from its bottom in dragPageDelay: full, the page
+  // turns. Started again at each page it turns (its key), never by a mere
+  // render: the callback stays the same.
+  const startFill = useCallback((element) => {
+    if (typeof element?.animate === "function") {
+      element.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: dragPageDelay, easing: "linear", fill: "forwards" });
+    }
+  }, [dragPageDelay]);
+
+  // During a drag: the bars that turn the page on the sides of the calendar
+  // (an event moved, with dragPageDelay), and the band that says the grid
+  // scrolls. Drawn over the calendar, never under the pointer (the drop goes
+  // to the day beneath), told to no screen reader (the keyboard has the
+  // arrows of the app).
+  const renderEdges = () => {
+    if (!dragEdges) {
+      return null;
+    }
+    const { bars, side, turns, before, after, scroll, top, gridTop, height, left, right } = dragEdges;
+    const words = PAGE_WORDS[view];
+    return <>
+      {bars && words && [-1, 1].map(direction => {
+        const armed = side === direction;
+        const Icon = direction < 0 ? FaChevronLeft : FaChevronRight;
+        const what = mergedLabels[words[direction < 0 ? 0 : 1]].replace("{count}", VIEW_DAYS[view]);
+        return (
+          <div key={direction} { ...mergeProps("pageBar", p => ({
+            ...p,
+            "aria-hidden": "true",
+            "data-page-bar": direction < 0 ? "previous" : "next",
+            "data-armed": armed ? "true" : undefined,
+            style: { top, height, width: direction < 0 ? before : after, ...(direction < 0 ? { left } : { right }) },
+            className: `pointer-events-none absolute z-30 flex flex-col items-center justify-center gap-app-xs overflow-hidden border-2
+              text-primary transition-colors ${direction < 0 ? "rounded-r-app-md border-l-0" : "rounded-l-app-md border-r-0"}
+              ${armed ? "border-solid border-primary bg-medium-bg/95 shadow-lg ring-4 ring-primary/30" : "border-dashed border-primary/60 bg-soft-bg/70"}`,
+          }))}>
+            {armed && <span key={turns} ref={startFill} data-page-bar-fill="true" style={{ transform: "scaleY(0)" }}
+              className="absolute inset-0 origin-bottom bg-primary/40" />}
+            <Icon className="relative shrink-0" />
+            <span className={`relative whitespace-nowrap text-app-xxs font-app-semibold [writing-mode:vertical-rl] ${direction < 0 ? "rotate-180" : ""}`}>
+              {what}{armed && ` · ${pageTitleOf(direction)}`}
+            </span>
+          </div>
+        );
+      })}
+
+      {scroll !== 0 &&
+        <div { ...mergeProps("scrollBand", p => ({
+          ...p,
+          "aria-hidden": "true",
+          "data-scroll-band": scroll < 0 ? "up" : "down",
+          style: { top: scroll < 0 ? gridTop : top + height - SCROLL_BAND, height: SCROLL_BAND, left, right },
+          className: `pointer-events-none absolute z-30 flex items-center justify-center text-primary
+            ${scroll < 0 ? "bg-linear-to-b" : "bg-linear-to-t"} from-primary/40 to-transparent`,
+        }))}>
+          {scroll < 0 ? <FaChevronUp /> : <FaChevronDown />}
+        </div>
+      }
+    </>;
+  };
+
   const onGrid = view !== "month" && view !== "list";
 
   return (
@@ -944,7 +1042,7 @@ export const EventCalendar = (props) => {
       id,
       "data-component": "EventCalendar",
       "data-view": view,
-      className: "flex h-full min-h-0 flex-col bg-soft-bg text-strong-text",
+      className: "relative flex h-full min-h-0 flex-col bg-soft-bg text-strong-text",
     }))}>
 
       {/* Without its toolbar (hideToolbar), the app moves it, its days and
@@ -1194,6 +1292,8 @@ export const EventCalendar = (props) => {
           <span id={moveDayHintId} hidden>{mergedLabels.moveDayHint}</span>
         </>}
       </div>
+
+      {renderEdges()}
     </div>
   );
 };

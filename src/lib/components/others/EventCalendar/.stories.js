@@ -8,7 +8,7 @@ const elements = [
   "containerProps", "toolbarProps", "PreviousButton", "TodayButton", "NextButton", "titleProps",
   "viewSwitchProps", "ViewButton", "calendarListProps", "calendarItemProps", "bodyProps", "headerProps",
   "dayHeaderProps", "allDayCellProps", "gutterProps", "dayColumnProps", "slotProps", "eventProps",
-  "resizeHandleProps", "dragPreviewProps", "nowLineProps",
+  "resizeHandleProps", "dragPreviewProps", "pageBarProps", "scrollBandProps", "nowLineProps",
   "monthHeaderProps", "weekdayProps", "weekProps", "monthDayProps", "moreProps",
   "listDayProps", "listDateProps", "emptyProps",
 ];
@@ -49,6 +49,7 @@ export default {
     hideCalendarList: { table: { category: "Main" } },
     swipeable: { table: { category: "Main" } },
     weekNumbers: { table: { category: "Main" } },
+    dragPageDelay: { table: { category: "Main" } },
     weekStartsOn: { table: { category: "Main" } },
     locale: { table: { category: "Main" } },
     labels: { table: { category: "Main" } },
