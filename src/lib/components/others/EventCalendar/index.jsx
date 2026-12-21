@@ -45,10 +45,13 @@ const DAY_LABEL = { weekday: "long", day: "numeric", month: "long" };
 const LIST_WEEKDAY = { weekday: "long" };
 const LIST_MONTH = { month: "short", year: "numeric" };
 
-// Column of the hours: as wide as its labels in the smallest text ("10:00",
-// the label of the all-day row) and no more, every pixel left goes to the
-// days on a phone. A longer all-day label breaks over two lines.
+// Column of the hours: as wide as its labels in the smallest text and no
+// more, every pixel left goes to the days on a phone. "10:00" takes 29 px,
+// "12:00 AM" 48 px: a clock with a day period gets the wider column, or the
+// overflow of the grid would cut its hours at the left edge. A longer
+// all-day label breaks over two lines.
 const GUTTER_CLASS_NAME = "w-10 shrink-0";
+const DAY_PERIOD_GUTTER_CLASS_NAME = "w-14 shrink-0";
 
 const logger = createLogger("EventCalendar");
 
@@ -58,6 +61,17 @@ const reportBadLocale = (locale, error) => {
   if (!reportedLocales.has(locale)) {
     reportedLocales.add(locale);
     logger.warn(`Locale "${locale}" refused by Intl, dates shown in the browser's locale`, error);
+  }
+};
+
+// The hours of the locale end with a day period ("AM", "PM"), as the dates
+// do: the browser's locale for a malformed one.
+const hasDayPeriod = (locale) => {
+  try {
+    return new Intl.DateTimeFormat(locale, TIME).resolvedOptions().hour12 === true;
+  } catch (error) {
+    reportBadLocale(locale, error);
+    return new Intl.DateTimeFormat(undefined, TIME).resolvedOptions().hour12 === true;
   }
 };
 
@@ -216,6 +230,7 @@ export const EventCalendar = (props) => {
       return datetimeFormat(date, options);
     }
   };
+  const gutterClassName = hasDayPeriod(locale) ? DAY_PERIOD_GUTTER_CLASS_NAME : GUTTER_CLASS_NAME;
 
   const firstMonth = format(rangeStart, MONTH_TITLE);
   const lastMonth = format(days[days.length - 1], MONTH_TITLE);
@@ -918,7 +933,7 @@ export const EventCalendar = (props) => {
             className: "sticky top-0 z-20 flex flex-col border-b border-border bg-soft-bg",
           }))}>
             <div className="flex">
-              <div className={GUTTER_CLASS_NAME} />
+              <div className={gutterClassName} />
               {days.map(day => {
                 const isToday = isSameDay(day, now);
                 return (
@@ -942,7 +957,7 @@ export const EventCalendar = (props) => {
             <div ref={attachDays} className="flex">
               <div
                 lang={locale === "default" ? undefined : locale}
-                className={`${GUTTER_CLASS_NAME} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text hyphens-auto [overflow-wrap:anywhere]`}
+                className={`${gutterClassName} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text hyphens-auto [overflow-wrap:anywhere]`}
               >
                 {mergedLabels.allDay}
               </div>
@@ -971,7 +986,7 @@ export const EventCalendar = (props) => {
           <div ref={attachGrid} className="flex" style={{ height: (totalMinutes / 60) * hourHeight }}>
             <div { ...mergeProps("gutter", p => ({
               ...p,
-              className: `${GUTTER_CLASS_NAME} relative`,
+              className: `${gutterClassName} relative`,
             }))}>
               {hourMarks.map(minute =>
                 <span
