@@ -614,6 +614,11 @@ export const de = {
         moveHint: "Pfeiltasten: um einen Schritt oder einen Tag verschieben. Umschalt + Pfeil nach oben oder unten: Ende ändern.",
         moveDayHint: "Pfeil nach links oder rechts: um einen Tag verschieben. Pfeil nach oben oder unten: um eine Woche.",
     },
+    MiniCalendar: {
+        previousMonth: "Vorheriger Monat",
+        nextMonth: "Nächster Monat",
+        marked: "mit Terminen",
+    },
     TrendChart: {
         chart: "Diagramm",
         keyboardHint: "Pfeiltasten links und rechts: die Werte Punkt für Punkt lesen. Pos1 und Ende: erster und letzter Punkt. "

@@ -1,0 +1,27 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+import { PropsPage } from "../../../../../storybook";
+
+import * as stories from "../.stories";
+
+<Meta of={stories} />
+
+# MiniCalendar
+
+Un calendrier d'un mois, compact, pour choisir un jour à côté d'un agenda
+(`EventCalendar`) : aujourd'hui, le jour choisi, les jours que l'agenda
+montre teintés (`range`), un point sous les jours qui ont quelque chose
+(`markedDates`).
+Ses flèches, ou un doigt qui glisse sur ses jours (`swipeable`), montrent
+les autres mois.
+
+Composant d'affichage : le jour choisi et les jours marqués arrivent par
+les props, un jour touché repart par `onDateChange`. Le calcul des
+semaines est celui de `PlainCalendar` et de la vue mois d'`EventCalendar`
+(`monthGridDays`).
+
+## Voir aussi
+
+Doc complète : `docs/mini-calendar.md` du repo smartcommon.
+
+<PropsPage of={stories} />

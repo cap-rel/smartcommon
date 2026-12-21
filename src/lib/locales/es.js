@@ -614,6 +614,11 @@ export const es = {
         moveHint: "Flechas: mover un paso o un día. Mayús + flecha arriba o abajo: cambiar el final.",
         moveDayHint: "Flecha izquierda o derecha: mover un día. Flecha arriba o abajo: una semana.",
     },
+    MiniCalendar: {
+        previousMonth: "Mes anterior",
+        nextMonth: "Mes siguiente",
+        marked: "con eventos",
+    },
     TrendChart: {
         chart: "Gráfico",
         keyboardHint: "Flechas izquierda y derecha: leer los valores punto por punto. Inicio y Fin: primer y último punto. "

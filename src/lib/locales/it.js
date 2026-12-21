@@ -614,6 +614,11 @@ export const it = {
         moveHint: "Frecce: sposta di un passo o di un giorno. Maiusc + freccia su o giù: cambia la fine.",
         moveDayHint: "Freccia sinistra o destra: sposta di un giorno. Freccia su o giù: di una settimana.",
     },
+    MiniCalendar: {
+        previousMonth: "Mese precedente",
+        nextMonth: "Mese successivo",
+        marked: "con eventi",
+    },
     TrendChart: {
         chart: "Grafico",
         keyboardHint: "Frecce sinistra e destra: leggere i valori punto per punto. Home e Fine: primo e ultimo punto. "
