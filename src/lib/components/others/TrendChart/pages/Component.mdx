@@ -1,0 +1,72 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+import { PropsPage } from "../../../../../storybook";
+
+import * as stories from "../.stories";
+
+<Meta of={stories} />
+
+# TrendChart
+
+Courbes de valeurs sur des catégories régulières (douze mois glissants...) :
+jusqu'à 4 séries sur un seul axe des valeurs, la droite de tendance d'une
+série, une zone d'alerte ombrée depuis le bas jusqu'à une borne. Survol,
+doigt ou flèches du clavier lisent toutes les séries d'un point ; un bouton
+montre le tableau des valeurs.
+
+Composant d'affichage, SVG fait main : les données arrivent par props,
+rien n'est chargé.
+
+## Séries
+
+```js
+{
+    key: "margin",              // nommée par `trend`
+    label: "Marge",             // légende, bout de ligne, infobulle, tableau
+    values: [3540, null, 3160], // une par catégorie ; null = trou dans la ligne
+}
+```
+
+Couleurs dans l'ordre fixe des variables `--color-chart-1` à
+`--color-chart-4` (clair et sombre), et une forme par position (rond,
+carré, triangle, losange) sur le dernier point, le point lu et dans la
+légende : la couleur n'est jamais seule. 4 séries au plus, la cinquième
+n'est ni tracée ni dans le tableau. `null` à la place d'une série masquée
+garde la couleur et la forme des suivantes. Un mois sans activité est un
+`0`, pas un `null` (un trou sort de la tendance).
+
+## Tendance et zone d'alerte
+
+- `trend="margin"` : droite des moindres carrés de la série, en tirets,
+  nommée avec sa variation ("Tendance Marge (-42 %)"). L'utilitaire
+  `linearTrend(values)` donne la même droite à l'application
+  (`linearTrend(margin)?.change < -0.1`).
+- `alertZone={{ values, label }}` : voile "warning" du bas jusqu'à la
+  borne (une par point, ou un seul nombre), toujours avec son icône et son
+  libellé.
+
+## Téléphone et ordinateur
+
+Le dessin prend la largeur réelle de son parent (ResizeObserver) : les
+textes gardent leur taille. `height` (120 au moins) compte les libellés des
+catégories ; `formatTick` raccourcit les graduations sur un téléphone.
+
+## Lecteurs d'écran
+
+Un résumé (dernière valeur de chaque série, variation de la tendance) et
+l'aide du clavier décrivent le graphique sans interaction ; la lecture au
+clavier est dite en une phrase. Échap cache la lecture sans fermer la
+fenêtre qui contient le graphique.
+
+## i18n
+
+`labels` (`chart`, `keyboardHint`, `lastValue`, `trendChange`, `missing`,
+`trendOf`, `alertZone`, `category`, `showTable`, `hideTable`, `empty`),
+anglais par défaut, traductions dans `locales.<lang>.TrendChart`. Les nombres suivent `formatValue`, ou Intl
+selon `locale`.
+
+## Voir aussi
+
+Doc complète : `docs/trend-chart.md` du repo smartcommon.
+
+<PropsPage of={stories} />

@@ -333,6 +333,23 @@ describe("EventCalendar - locale", () => {
     expect(reports).toHaveLength(1);
     warn.mockRestore();
   });
+
+  it("widens the column of the hours for a clock with a day period, never cut at the left edge", () => {
+    const widths = (container, hour) => {
+      const classes = (el) => el.className.split(/\s+/);
+      const gutter = screen.getByText(hour).parentElement;
+      const allDay = screen.getByText("All day");
+      const header = container.querySelector("[data-component='EventCalendar'] .sticky > .flex > div");
+      return [gutter, allDay, header].map(el => classes(el).find(name => /^w-\d+$/.test(name)));
+    };
+
+    const { container, unmount } = renderCalendar({ view: "day" });
+    expect(widths(container, "8:00 AM")).toEqual(["w-14", "w-14", "w-14"]);
+    unmount();
+
+    const french = renderCalendar({ view: "day", locale: "fr-FR" });
+    expect(widths(french.container, "8:00")).toEqual(["w-10", "w-10", "w-10"]);
+  });
 });
 
 describe("EventCalendar - labels", () => {

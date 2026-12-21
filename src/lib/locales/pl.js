@@ -631,6 +631,22 @@ export const pl = {
         nextMonth: "Następny miesiąc",
         marked: "z wydarzeniami",
     },
+    TrendChart: {
+        chart: "Wykres",
+        keyboardHint: "Strzałki w lewo i w prawo: odczyt wartości punkt po punkcie. Home i End: pierwszy i ostatni punkt. "
+            + "Escape: ukrycie odczytu. Przycisk pod wykresem pokazuje wszystkie wartości w tabeli.",
+        lastValue: (series, value, category) => (category === null || category === undefined
+            ? `${series}: ${value}.`
+            : `${series}, ostatnia wartość: ${value} (${category}).`),
+        trendChange: (trend, change) => `${trend}: ${change} od początku do końca.`,
+        missing: "brak wartości",
+        trendOf: (series) => `Trend: ${series}`,
+        alertZone: "Strefa ostrzegawcza",
+        category: "Okres",
+        showTable: "Pokaż wartości",
+        hideTable: "Ukryj wartości",
+        empty: "Brak danych do wyświetlenia",
+    },
     LogoutConfirm: {
         title: "Niewysłane zmiany",
         pendingMessage: (count) => (count === 1
