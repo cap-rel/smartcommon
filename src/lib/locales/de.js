@@ -614,6 +614,22 @@ export const de = {
         moveHint: "Pfeiltasten: um einen Schritt oder einen Tag verschieben. Umschalt + Pfeil nach oben oder unten: Ende ändern.",
         moveDayHint: "Pfeil nach links oder rechts: um einen Tag verschieben. Pfeil nach oben oder unten: um eine Woche.",
     },
+    TrendChart: {
+        chart: "Diagramm",
+        keyboardHint: "Pfeiltasten links und rechts: die Werte Punkt für Punkt lesen. Pos1 und Ende: erster und letzter Punkt. "
+            + "Esc: die Anzeige ausblenden. Die Schaltfläche unter dem Diagramm zeigt alle Werte in einer Tabelle.",
+        lastValue: (series, value, category) => (category === null || category === undefined
+            ? `${series}: ${value}.`
+            : `${series}, letzter Wert: ${value} (${category}).`),
+        trendChange: (trend, change) => `${trend}: ${change} vom Anfang bis zum Ende.`,
+        missing: "kein Wert",
+        trendOf: (series) => `Trend ${series}`,
+        alertZone: "Warnbereich",
+        category: "Zeitraum",
+        showTable: "Werte anzeigen",
+        hideTable: "Werte ausblenden",
+        empty: "Keine Daten anzuzeigen",
+    },
     LogoutConfirm: {
         title: "Nicht gesendete Änderungen",
         pendingMessage: (count) => (count === 1

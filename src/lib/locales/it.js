@@ -614,6 +614,22 @@ export const it = {
         moveHint: "Frecce: sposta di un passo o di un giorno. Maiusc + freccia su o giù: cambia la fine.",
         moveDayHint: "Freccia sinistra o destra: sposta di un giorno. Freccia su o giù: di una settimana.",
     },
+    TrendChart: {
+        chart: "Grafico",
+        keyboardHint: "Frecce sinistra e destra: leggere i valori punto per punto. Home e Fine: primo e ultimo punto. "
+            + "Esc: nascondere la lettura. Il pulsante sotto il grafico mostra tutti i valori in una tabella.",
+        lastValue: (series, value, category) => (category === null || category === undefined
+            ? `${series}: ${value}.`
+            : `${series}, ultimo valore: ${value} (${category}).`),
+        trendChange: (trend, change) => `${trend}: ${change} dall'inizio alla fine.`,
+        missing: "nessun valore",
+        trendOf: (series) => `Tendenza ${series}`,
+        alertZone: "Zona di allerta",
+        category: "Periodo",
+        showTable: "Mostra i valori",
+        hideTable: "Nascondi i valori",
+        empty: "Nessun dato da visualizzare",
+    },
     LogoutConfirm: {
         title: "Modifiche non inviate",
         pendingMessage: (count) => (count === 1

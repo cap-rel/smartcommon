@@ -616,6 +616,22 @@ export const pt = {
         moveHint: "Setas: mover um passo ou um dia. Shift + seta para cima ou para baixo: alterar o fim.",
         moveDayHint: "Seta para a esquerda ou para a direita: mover um dia. Seta para cima ou para baixo: uma semana.",
     },
+    TrendChart: {
+        chart: "Gráfico",
+        keyboardHint: "Setas esquerda e direita: ler os valores ponto a ponto. Home e End: primeiro e último ponto. "
+            + "Escape: ocultar a leitura. O botão sob o gráfico mostra todos os valores numa tabela.",
+        lastValue: (series, value, category) => (category === null || category === undefined
+            ? `${series}: ${value}.`
+            : `${series}, último valor: ${value} (${category}).`),
+        trendChange: (trend, change) => `${trend}: ${change} do início ao fim.`,
+        missing: "sem valor",
+        trendOf: (series) => `Tendência ${series}`,
+        alertZone: "Zona de alerta",
+        category: "Período",
+        showTable: "Mostrar os valores",
+        hideTable: "Ocultar os valores",
+        empty: "Nenhum dado a apresentar",
+    },
     LogoutConfirm: {
         title: "Alterações não enviadas",
         pendingMessage: (count) => (count === 1

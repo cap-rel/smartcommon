@@ -68,6 +68,7 @@ import { DEFAULT_LABELS as DesktopSidebar } from "lib/components/navigation/Desk
 import { DEFAULT_LABELS as Feedback } from "lib/components/others/Feedback/props";
 import { DEFAULT_LABELS as Calculator } from "lib/components/others/Calculator/props";
 import { DEFAULT_LABELS as EventCalendar } from "lib/components/others/EventCalendar/props";
+import { DEFAULT_LABELS as TrendChart } from "lib/components/others/TrendChart/props";
 import { DEFAULT_LABELS as LogoutConfirm } from "lib/logout/labels";
 
 export const en = {
@@ -129,6 +130,7 @@ export const en = {
     Feedback,
     Calculator,
     EventCalendar,
+    TrendChart,
     LogoutConfirm,
 };
 
