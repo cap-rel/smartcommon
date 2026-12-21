@@ -120,12 +120,18 @@ describe("EventCalendar - state and subtitle", () => {
     expect(late.className).not.toContain("opacity-60");
   });
 
-  it("writes the subtitle under the hours", () => {
+  it("writes the subtitle before the hours, which the grid already gives", () => {
     const { container } = renderCalendar({ events: stated });
     const plain = eventEl(container, "plain");
     expect(plain.getAttribute("data-state")).toBeNull();
-    expect([...plain.children].map(el => el.textContent).slice(0, 3)).toEqual(["Next visit", "2:00 PM - 3:00 PM", "Beta · Lyon"]);
+    expect([...plain.children].map(el => el.textContent).slice(0, 3)).toEqual(["Next visit", "Beta · Lyon", "2:00 PM - 3:00 PM"]);
     expect(plain.querySelector(".sr-only")).toBeNull();
+  });
+
+  it("cuts the lines a short block has no room for, never squeezes them over each other", () => {
+    const { container } = renderCalendar({ events: stated });
+    const lines = [...eventEl(container, "plain").children].slice(0, 3);
+    expect(lines.every(line => line.className.split(/\s+/).includes("shrink-0"))).toBe(true);
   });
 
   it("gives a busy block neither state nor subtitle", () => {
