@@ -1,7 +1,7 @@
 # TrendChart
 
 `<TrendChart>` trace des valeurs sur des catégories régulièrement
-espacées (douze mois glissants, des semaines…) : **jusqu'à 4 séries** en
+espacées (douze mois glissants, des semaines...) : **jusqu'à 4 séries** en
 lignes sur **un seul axe des valeurs**, la **droite de tendance** (moindres
 carrés) de l'une d'elles, et une **zone d'alerte** ombrée depuis le bas du
 graphique jusqu'à une borne. Le survol, le doigt ou les flèches du clavier
@@ -14,7 +14,7 @@ n'est chargé ni gardé. Le dessin est un SVG fait à la main, sans
 bibliothèque de graphiques.
 
 L'utilitaire `linearTrend(values)` calcule la même droite pour
-l'application, par exemple pour sa règle d'alerte (voir « Tendance »).
+l'application, par exemple pour sa règle d'alerte (voir "Tendance").
 
 ## Import
 
@@ -55,7 +55,7 @@ const marginFalling = linearTrend(margin)?.change < -0.1;
 - `categories` : un libellé par point, du plus ancien au plus récent. Le
   composant ne formate pas les dates : l'application donne les libellés
   (`Intl.DateTimeFormat(locale, { month: "short", year: "2-digit" })`).
-  Sans libellé, un point est nommé par son rang (« 1 », « 2 »…).
+  Sans libellé, un point est nommé par son rang ("1", "2"...).
 - `series` : `{ key, label, values }`, une valeur par catégorie, dans le
   même ordre. Le nombre de points est le plus grand de `categories` et des
   `values`.
@@ -124,7 +124,7 @@ la légende et l'infobulle.
 carrés : en **tirets**, dans la couleur du texte secondaire (pas celle de
 la série), sous les lignes de données. Elle couvre les points de la série,
 du premier au dernier qui ont une valeur. La légende la nomme avec sa
-variation (« Tendance Marge (-42 %) ») ; le survol et le tableau donnent
+variation ("Tendance Marge (-42 %)") ; le survol et le tableau donnent
 sa valeur à chaque point.
 
 Pas de droite pour une série de moins de deux valeurs, ni pour une `key`
@@ -152,7 +152,7 @@ const trend = linearTrend([3540, 3600, null, 3670, 2050]);
   grandes que le calcul déborde (vers 1e308) : `null`.
 - `change` est `null` quand la droite part de zéro, ou d'une valeur
   **négligeable** devant les valeurs (moins d'un milliardième de la plus
-  grande, en valeur absolue) : `0, 123.37, 246.74…` part de -1e-13 par
+  grande, en valeur absolue) : `0, 123.37, 246.74...` part de -1e-13 par
   arrondi, et une variation mesurée contre ce départ vaudrait 1e16 %.
 
 ## Zone d'alerte
@@ -169,7 +169,7 @@ La zone n'est jamais signalée par la couleur seule : la légende, le survol
 et le tableau la nomment avec une icône d'avertissement. Une valeur dans
 la zone se lit en comparant à la borne, que le survol et le tableau
 donnent. En mode clair, le jaune de la quatrième série reste proche de la
-couleur « warning » : sa forme (losange), son trait (2 px, contre 1 px pour
+couleur "warning" : sa forme (losange), son trait (2 px, contre 1 px pour
 le bord de la zone), l'icône et le libellé de la zone portent la
 différence. En mode sombre, la quatrième série est un or foncé, loin du bord
 de la zone.
@@ -195,11 +195,11 @@ de la zone.
   **résumé** puis l'aide `labels.keyboardHint` (flèches, Début et Fin, Échap,
   et le bouton du tableau). Le résumé donne, pour chaque série, sa dernière
   valeur et sa catégorie (`labels.lastValue`), puis la variation de la
-  tendance quand elle existe (`labels.trendChange`) : « CA, dernière valeur :
+  tendance quand elle existe (`labels.trendChange`) : "CA, dernière valeur :
   12 800 € (nov. 26). Marge, dernière valeur : 2 050 € (nov. 26). Tendance
-  Marge : -42 % du début à la fin. » Pendant la lecture au clavier, la même
+  Marge : -42 % du début à la fin." Pendant la lecture au clavier, la même
   lecture que l'infobulle est dite en une phrase (zone `aria-live`) ; une
-  valeur manquante y est dite par `labels.missing` (« aucune valeur »), pas
+  valeur manquante y est dite par `labels.missing` ("aucune valeur"), pas
   par un tiret. Le dessin lui-même est masqué aux lecteurs d'écran : le
   tableau en est l'équivalent.
 
@@ -208,7 +208,7 @@ de la zone.
 Le bouton sous le graphique (`labels.showTable` / `labels.hideTable`)
 montre ou cache le tableau de **toutes les valeurs** : une ligne par
 catégorie, une colonne par série dessinée (4 au plus), puis la tendance et
-la borne de la zone. Une valeur manquante y est marquée « – », et dite
+la borne de la zone. Une valeur manquante y est marquée "-", et dite
 `labels.missing` aux lecteurs d'écran. Le bouton est écrit dans la couleur
 du texte (`text-strong-text`), lisible à sa taille en clair comme en sombre ;
 il ne pointe vers le tableau (`aria-controls`) que quand celui-ci est
@@ -229,7 +229,7 @@ rangée flex.
   catégories compris** ; la légende et le bouton du tableau s'ajoutent
   au-dessus et au-dessous.
 - Quand les libellés des catégories ne tiennent pas tous, un sur *n* est
-  écrit, *n* aussi grand qu'il le faut (un sur deux, trois, huit…), en
+  écrit, *n* aussi grand qu'il le faut (un sur deux, trois, huit...), en
   partant du **dernier**, toujours écrit.
 - Les lignes qui atteignent la dernière catégorie sont **nommées à leur
   bout**, la tendance comprise, quand il y a au moins deux lignes. Deux noms
@@ -237,7 +237,7 @@ rangée flex.
   nom plus large que 30 % du graphique reste à la légende (sur un
   téléphone, souvent celui de la tendance).
 - La marge de gauche prend la largeur de la plus longue graduation.
-  `formatTick` les raccourcit (« 15 k€ » au lieu de « 15 000,00 € ») et
+  `formatTick` les raccourcit ("15 k€" au lieu de "15 000,00 €") et
   rend cette place aux lignes, ce qui compte sur un téléphone ; sans lui,
   elles sont écrites par `formatValue`. Un formateur qui renvoie `null` ou
   `undefined`, ou qui lève une erreur, laisse le nombre brut.
@@ -257,7 +257,7 @@ rangée flex.
 | `id` | généré | id de la racine, préfixe des ids du tableau et de l'aide |
 
 Les attributs `data-*` et `aria-*` posés sur `<TrendChart>` vont à sa
-racine (`data-testid`…).
+racine (`data-testid`...).
 
 ## i18n
 
@@ -277,11 +277,11 @@ racine (`data-testid`…).
 
 Traductions : `locales.<lang>.TrendChart` (fr, de, es, it, pl, nl, pt),
 ou une fois pour toute l'application par le thème de `<Provider>`
-(`docs/provider.md`, « Libellés de toute l'application »).
+(`docs/provider.md`, "Libellés de toute l'application").
 
 Une clé de `labels` à `undefined` ne remplace pas le libellé par défaut :
 `labels={{ chart: undefined }}` laisse au graphique un nom accessible
-(« Chart »). Si les libellés viennent du thème de `<Provider>`, cette clé
+("Chart"). Si les libellés viennent du thème de `<Provider>`, cette clé
 retombe sur l'anglais, pas sur la traduction du thème : la fusion des
 `labels` du thème et des props (`useVariantMerger`) garde la clé
 `undefined`. `lastValue` et `trendChange` sont des fonctions ; une autre

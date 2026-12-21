@@ -554,8 +554,8 @@ describe("TrendChart - table view", () => {
     fireEvent.click(tableButton(container));
 
     const cells = [...container.querySelectorAll("tbody td")];
-    expect(cells.map((cell) => cell.textContent)).toEqual(["€1", "–no value", "€3"]);
-    expect(cells[1].querySelector("[aria-hidden='true']").textContent).toBe("–");
+    expect(cells.map((cell) => cell.textContent)).toEqual(["€1", "-no value", "€3"]);
+    expect(cells[1].querySelector("[aria-hidden='true']").textContent).toBe("-");
     expect(cells[1].querySelector(".sr-only").textContent).toBe("no value");
   });
 
@@ -727,6 +727,6 @@ describe("TrendChart - defensive", () => {
     fireEvent.click(tableButton(container));
 
     const rows = [...container.querySelectorAll("tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent));
-    expect(rows).toEqual([["Dec 25", "€1", "€1"], ["Jan 26", "€2", "–no value"], ["3", "€3", "–no value"]]);
+    expect(rows).toEqual([["Dec 25", "€1", "€1"], ["Jan 26", "€2", "-no value"], ["3", "€3", "-no value"]]);
   });
 });

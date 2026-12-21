@@ -51,7 +51,7 @@ const END_LABEL_OFFSET = MARKER_REACH + 12;
 const KEY_MARKER_RADIUS = 3.5;
 // Gap between the plot edges and the outer points, at most
 const MAX_INSET = 12;
-const MISSING = "–";
+const MISSING = "-";
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
