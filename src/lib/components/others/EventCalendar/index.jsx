@@ -22,6 +22,7 @@ import {
   layoutDayEvents,
   minutesOfDay,
   normalizeEvents,
+  weekNumbersOf,
   startOfDay,
   toDate,
 } from "./layout";
@@ -138,6 +139,7 @@ export const EventCalendar = (props) => {
     hideToolbar = false,
     hideCalendarList = false,
     swipeable = false,
+    weekNumbers = false,
     onEventClick,
     onEventChange,
     onEventMenu,
@@ -995,12 +997,22 @@ export const EventCalendar = (props) => {
             </div>
 
             <div ref={attachDays} className="flex">
-              <div
-                lang={locale === "default" ? undefined : locale}
-                className={`${gutterClassName} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text hyphens-auto [overflow-wrap:anywhere]`}
-              >
-                {mergedLabels.allDay}
-              </div>
+              {weekNumbers
+                // The week number in the corner, as the usual agendas of a phone: the all-day cells keep their
+                // accessible name ("All day, Monday 14 December")
+                ? <div
+                  data-week-number={weekNumbersOf(days)}
+                  className={`${gutterClassName} flex items-center justify-end pr-app-xxs text-right text-app-xxs font-app-semibold leading-tight text-soft-text [overflow-wrap:anywhere]`}
+                >
+                  <span aria-hidden>{mergedLabels.weekNumber.replace("{number}", weekNumbersOf(days))}</span>
+                  <span className="sr-only">{mergedLabels.weekNumberName.replace("{number}", weekNumbersOf(days))}</span>
+                </div>
+                : <div
+                  lang={locale === "default" ? undefined : locale}
+                  className={`${gutterClassName} flex items-center justify-end pr-app-xxs text-right text-app-xxs leading-tight text-soft-text hyphens-auto [overflow-wrap:anywhere]`}
+                >
+                  {mergedLabels.allDay}
+                </div>}
               {days.map(day =>
                 <div key={day.getTime()} { ...mergeProps("allDayCell", p => ({
                   ...p,

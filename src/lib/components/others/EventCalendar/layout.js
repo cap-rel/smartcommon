@@ -280,6 +280,32 @@ export const dragRange = (item, { mode, day, deltaMinutes }, { firstMinute, last
 export const daysBetween = (from, to) => Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / 86400000);
 
 /**
+ * Week number of a day, ISO 8601: weeks run from Monday, and the first one of
+ * a year holds its 4 January (its Thursday decides the year: 1 January 2027
+ * is in week 53 of 2026). Whatever the first day the calendar draws.
+ */
+export const isoWeekOf = (date) => {
+  const day = startOfDay(date);
+  const thursday = addDays(day, 3 - ((day.getDay() + 6) % 7));
+  const january4 = new Date(thursday.getFullYear(), 0, 4);
+  const firstMonday = addDays(january4, -((january4.getDay() + 6) % 7));
+  return 1 + Math.floor(daysBetween(firstMonday, thursday) / 7);
+};
+
+/**
+ * Week numbers of the days shown, as written: "51", or "52–53" when they
+ * cross a week (three days from a Sunday, a week from Sunday)
+ */
+export const weekNumbersOf = (days) => {
+  if ((days?.length ?? 0) === 0) {
+    return "";
+  }
+  const first = isoWeekOf(days[0]);
+  const last = isoWeekOf(days[days.length - 1]);
+  return first === last ? String(first) : `${first}–${last}`;
+};
+
+/**
  * Start and end of an event dragged by whole days (an all-day event, a line
  * of the month grid): the same hours on the wall clock, the same length in
  * days, all day or not as it was. Through the calendar fields: across a DST

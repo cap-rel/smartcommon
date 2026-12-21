@@ -612,6 +612,8 @@ export const nl = {
         noEvents: "Geen afspraken",
         moveHint: "Pijltjestoetsen: één stap of één dag verplaatsen. Shift + pijl omhoog of omlaag: einde wijzigen.",
         moveDayHint: "Pijl links of rechts: één dag verplaatsen. Pijl omhoog of omlaag: één week.",
+        weekNumber: "W{number}",
+        weekNumberName: "Week {number}",
     },
     MiniCalendar: {
         previousMonth: "Vorige maand",

@@ -90,6 +90,8 @@ export const propTypes = {
   hideCalendarList: PropTypes.bool,
   /** A finger swiped across the days shows the next ones (to the left) or the previous ones (to the right), as the arrows; a mouse never swipes */
   swipeable: PropTypes.bool,
+  /** The week number of the days shown (ISO 8601) in the corner of the day, three days and week views, in place of the all-day label */
+  weekNumbers: PropTypes.bool,
 
   /** (event, domEvent) on a touched event; busy events never call it */
   onEventClick: PropTypes.func,
@@ -132,6 +134,10 @@ export const propTypes = {
     moveHint: PropTypes.string,
     /** Same, for an event dragged by days (all-day row, month grid) */
     moveDayHint: PropTypes.string,
+    /** With weekNumbers, written in the corner: "{number}" is replaced by the week number ("51", "52–53") */
+    weekNumber: PropTypes.string,
+    /** Its accessible name */
+    weekNumberName: PropTypes.string,
   }),
 
   containerProps: PropTypes.object,
@@ -184,6 +190,7 @@ export const defaultProps = {
   hideToolbar: false,
   hideCalendarList: false,
   swipeable: false,
+  weekNumbers: false,
 };
 
 export const DEFAULT_LABELS = {
@@ -204,4 +211,6 @@ export const DEFAULT_LABELS = {
   noEvents: "No events",
   moveHint: "Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.",
   moveDayHint: "Left or right arrow: move by one day. Up or down arrow: by one week.",
+  weekNumber: "W{number}",
+  weekNumberName: "Week {number}",
 };

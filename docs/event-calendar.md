@@ -273,6 +273,22 @@ nouveaux arrivent du côté que le doigt a quitté, sinon les jours reviennent
 - Qui a demandé moins d'animations au système (`prefers-reduced-motion`)
   voit les nouveaux jours sans glissement.
 
+## Numéro de semaine
+
+Avec `weekNumbers`, le coin des vues jour, 3 jours et semaine (à gauche de
+la rangée "journée entière") porte le numéro de semaine des jours montrés
+à la place de `labels.allDay` : `W51` (`labels.weekNumber`), dit "Week 51"
+aux lecteurs d'écran (`labels.weekNumberName`).
+
+- Semaines ISO 8601, celles de l'Europe : du lundi au dimanche, la
+  première de l'année contient le 4 janvier (le 1er janvier 2027 est dans
+  la semaine 53 de 2026), quel que soit `weekStartsOn`.
+- Des jours à cheval sur deux semaines (3 jours à partir d'un dimanche, une
+  semaine qui commence le dimanche) donnent les deux : `W51-52`.
+- Les cases "journée entière" gardent leur nom accessible
+  ("All day, Tuesday, December 15").
+- Ni la vue mois ni la vue liste n'ont ce coin.
+
 ## Déplacer et allonger
 
 Avec `onEventChange` et `editable`, un événement de la grille horaire se
@@ -463,6 +479,7 @@ grille est alors en lecture seule.
 | `hideToolbar` | `false` | sans la barre (précédent, aujourd'hui, suivant, titre, vues) |
 | `hideCalendarList` | `false` | sans la liste des agendas à cocher |
 | `swipeable` | `false` | un doigt qui glisse sur les jours change de période |
+| `weekNumbers` | `false` | numéro de semaine (ISO 8601) dans le coin des vues jour, 3 jours et semaine, à la place de "journée entière" |
 | `weekStartsOn` | `1` | premier jour de la semaine (0 dimanche, 1 lundi ; un entier hors de 0-6 compte modulo 7, une autre valeur vaut lundi) |
 | `editable` | `false` | événements déplaçables (grille horaire, rangée "journée entière", vue mois), sauf `event.editable: false` |
 | `views` | `["day", "threeDays", "week", "month"]` | vues du sélecteur (masqué s'il y en a moins de deux) ; `"list"` seulement si on la demande |
@@ -492,6 +509,8 @@ mise à jour chaque minute.
 | `noEvents` | `No events` (vue liste, deux semaines sans événement) |
 | `moveHint` | `Arrow keys: move by one step or one day. Shift + up or down arrow: change the end.` (description d'un événement déplaçable) |
 | `moveDayHint` | `Left or right arrow: move by one day. Up or down arrow: by one week.` (même chose, par jours entiers) |
+| `weekNumber` | `W{number}` (coin avec `weekNumbers`, `{number}` remplacé par "51" ou "51-52") |
+| `weekNumberName` | `Week {number}` (nom accessible du coin) |
 
 Traductions : `locales.<lang>.EventCalendar` (fr, de, es, it, pl, nl, pt).
 Les noms des jours, des mois et les heures viennent d'Intl, selon `locale`.

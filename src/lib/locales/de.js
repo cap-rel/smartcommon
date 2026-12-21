@@ -613,6 +613,8 @@ export const de = {
         noEvents: "Keine Termine",
         moveHint: "Pfeiltasten: um einen Schritt oder einen Tag verschieben. Umschalt + Pfeil nach oben oder unten: Ende ändern.",
         moveDayHint: "Pfeil nach links oder rechts: um einen Tag verschieben. Pfeil nach oben oder unten: um eine Woche.",
+        weekNumber: "KW {number}",
+        weekNumberName: "Kalenderwoche {number}",
     },
     MiniCalendar: {
         previousMonth: "Vorheriger Monat",
