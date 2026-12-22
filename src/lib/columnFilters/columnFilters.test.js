@@ -408,6 +408,30 @@ describe("transport and persistence of the state", () => {
         });
     });
 
+    it("turns strict bounds into inclusive ones the range format can carry", () => {
+        const columns = [
+            { key: "d", type: "date" },
+            { key: "qty", type: "integer" },
+            { key: "amount", type: "amount" },
+            { key: "ref", type: "code" },
+            { key: "status", type: "enum" },
+        ];
+        expect(columnFiltersToRangeParams({
+            filters: [
+                { key: "d", op: "gt", value: "2026-02-28" },
+                { key: "qty", op: "lt", value: 10 },
+                { key: "amount", op: "gt", value: 100 },
+                { key: "ref", op: "startsWith", value: "FA26" },
+                { key: "status", op: "in", value: [1, 2] },
+            ],
+        }, columns)).toEqual({
+            "filter[d_from]": "2026-03-01",
+            "filter[qty_max]": "9",
+            "filter[amount_min]": "100",
+            "filter[ref]": "FA26",
+        });
+    });
+
     it("drops restored filters that no longer fit the columns", () => {
         const columns = [{ key: "amount", type: "amount" }, { key: "locked", filterable: false }];
         expect(sanitizeColumnFilters([

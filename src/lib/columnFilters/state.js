@@ -2,8 +2,9 @@
 
 import { createLogger } from "lib/utils";
 
-import { COLUMN_OPERATORS, LIST_OPERATORS, columnType, isActiveFilter } from "./operators";
+import { COLUMN_OPERATORS, LIST_OPERATORS, columnType, isActiveFilter, isDateType } from "./operators";
 import { normalizeSort } from "./sort";
+import { dayNumberToIso, isoToDayNumber } from "./values";
 
 const log = createLogger("columnFilters");
 
@@ -47,12 +48,35 @@ export const columnFiltersToQueryParams = ({ filters = [], sort = null } = {}) =
     return pairs;
 };
 
+// The range format only has inclusive bounds: a strict one moves to the next
+// (gt) or previous (lt) day or integer. An amount keeps its value, inclusive.
+const inclusiveBound = (value, op, type, key) => {
+    let step = 0;
+    if (op === "gt") step = 1;
+    else if (op === "lt") step = -1;
+    if (step === 0) return value;
+    if (isDateType(type)) {
+        const day = isoToDayNumber(value);
+        if (day !== null) return dayNumberToIso(day + step);
+    } else if (type === "integer") {
+        const number = Number(value);
+        if (Number.isFinite(number)) return number + step;
+    }
+    log.debug(`range params send "${op}" on "${key}" as an inclusive bound`);
+    return value;
+};
+
 /**
  * Filters in the range format of the dolipocket list endpoints
  * (PaginatedListTrait): { "filter[col]": v, "filter[col_from]": ..., "filter[col_to]": ...,
  * "filter[col_min]": ..., "filter[col_max]": ... }. Kept for the screens that
- * talk to those endpoints until they read the operator format. Conditions
- * that format cannot carry are left out and logged.
+ * talk to those endpoints until they read the operator format.
+ *
+ * The format has inclusive bounds and a "contains" text match only: a strict
+ * bound on a date or an integer moves by one, "starts with" / "ends with"
+ * are sent as "contains" (the server returns more rows, never fewer). Other
+ * conditions (several listed values, wildcards, empty) are left out and
+ * logged.
  */
 export const columnFiltersToRangeParams = ({ filters = [], sort = null } = {}, columns = []) => {
     const params = {};
@@ -66,10 +90,13 @@ export const columnFiltersToRangeParams = ({ filters = [], sort = null } = {}, c
             if (from !== null && from !== undefined && from !== "") params[`filter[${key}${low}]`] = toParamValue(from);
             if (to !== null && to !== undefined && to !== "") params[`filter[${key}${high}]`] = toParamValue(to);
         } else if (op === "gte" || op === "gt") {
-            params[`filter[${key}${low}]`] = toParamValue(value);
+            params[`filter[${key}${low}]`] = toParamValue(inclusiveBound(value, op, type, key));
         } else if (op === "lte" || op === "lt") {
-            params[`filter[${key}${high}]`] = toParamValue(value);
+            params[`filter[${key}${high}]`] = toParamValue(inclusiveBound(value, op, type, key));
         } else if ((op === "eq" || op === "contains") && !Array.isArray(value)) {
+            params[`filter[${key}]`] = toParamValue(value);
+        } else if ((op === "startsWith" || op === "endsWith") && !Array.isArray(value)) {
+            log.warn(`range params send "${op}" on "${key}" as "contains": the server returns more rows`);
             params[`filter[${key}]`] = toParamValue(value);
         } else if (op === "in" && Array.isArray(value) && value.length === 1) {
             params[`filter[${key}]`] = toParamValue(value[0]);

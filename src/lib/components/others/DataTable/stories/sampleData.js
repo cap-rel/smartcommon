@@ -1,5 +1,5 @@
 // Sample invoices of the column filter stories. Dates are days at midnight
-// UTC in seconds, the way a Dolibarr API sends them.
+// UTC in seconds.
 
 const day = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 1000;
 

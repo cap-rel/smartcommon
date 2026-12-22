@@ -279,6 +279,13 @@ timestamp (secondes ou millisecondes) d'un minuit UTC, lu en UTC : pas de
 décalage d'un jour selon le fuseau. Une colonne `datetime` reçoit un
 instant, filtré sur le jour local affiché.
 
+Attention aux timestamps produits par Dolibarr : `jdate()` donne le
+minuit du fuseau du **serveur**, pas celui de UTC (à Paris, le 15 mars
+devient 14 mars 23 h UTC). Une colonne `date` les lirait la veille. Pour
+ces valeurs, envoyer la date en `"YYYY-MM-DD"` depuis l'API, ou déclarer
+la colonne `datetime` : elle est alors filtrée sur le jour local, juste
+tant que le navigateur est dans le fuseau du serveur.
+
 ### Saisie dans une case de filtre
 
 La saisie est lue à **Entrée**, jamais à chaque frappe (un demi-montant
@@ -366,7 +373,12 @@ useEffect(() => {
 dans la valeur, donc un `strip_tags()` côté serveur (smartauth
 `InputSanitizer`) ne peut pas vider un `<50`.
 `columnFiltersToRangeParams` produit l'ancien format des listes
-dolipocket (`filter[col_from]`, `filter[col_min]`...).
+dolipocket (`filter[col_from]`, `filter[col_min]`...). Ce format n'a que
+des bornes incluses et un "contient" : une borne stricte sur une date ou
+un entier est décalée d'une unité, "commence par" et "finit par" partent
+en "contient" (le serveur rend plus de lignes, jamais moins), et le reste
+(plusieurs valeurs cochées, jokers, vide) est laissé de côté avec un
+avertissement dans le journal.
 
 ### Persistance (`storageKey`)
 
