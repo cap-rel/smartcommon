@@ -18,6 +18,7 @@
     "lint:fix": "oxlint --fix && eslint . --fix",
     "test": "vitest",
     "test:run": "vitest run",
+    "test:browser": "vitest run -c vitest.browser.config.js",
     "test:coverage": "vitest run --coverage",
     "test:safety": "vitest run src/lib/tests/nullSafety.test.jsx",
     "test:build": "npm run build && vitest run src/lib/tests/builtBundle.test.jsx",
