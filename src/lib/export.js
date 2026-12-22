@@ -7,6 +7,7 @@ export * from "./logout";
 export * from "./print";
 export * from "./upload";
 export * from "./imageEditor";
+export * from "./columnFilters";
 export * as locales from "./locales/export";
 
 export * from "./deps";

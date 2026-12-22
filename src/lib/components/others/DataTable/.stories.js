@@ -28,8 +28,25 @@ export default {
   args: {},
 };
 
-import { Default as Def } from "./stories";
+import {
+  Default as Def,
+  ColumnFilters as Filters,
+  ServerFilters as Server,
+  GroupsAndTotals as Groups,
+  CardFilters as Cards,
+  MonthlyColumns as Monthly,
+} from "./stories";
 
 export const Default = { ...Def, tags: ["!dev"] };
+
+export const ColumnFilters = { ...Filters, tags: ["!dev"] };
+
+export const ServerFilters = { ...Server, tags: ["!dev"] };
+
+export const GroupsAndTotals = { ...Groups, tags: ["!dev"] };
+
+export const CardFilters = { ...Cards, tags: ["!dev"] };
+
+export const MonthlyColumns = { ...Monthly, tags: ["!dev"] };
 
 export { DataTable } from "./stories";

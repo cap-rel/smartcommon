@@ -80,3 +80,14 @@ git push --force-with-lease --force-if-includes origin feat/enfant
 Seuls les commits propres à `feat/enfant` sont rejoués sur la nouvelle
 version du parent. Une fois le parent fusionné dans `1.0`,
 `git rebase caprel/1.0` suffit pour l'enfant.
+
+## Tests
+
+- `npm run lint` et `npm run test:run` : ce que lance la CI à chaque MR.
+- `npm run test:browser` : les parcours navigateur (`test/browser/`), hors
+  CI car ils demandent un Chromium. Chaque test sert une page avec Vite et
+  la pilote avec Playwright ; une fausse API de liste répond dans le même
+  serveur. À lancer avant une MR qui touche `DataTable` ou
+  `lib/columnFilters`. Une fois par poste :
+  `npx playwright install chromium-headless-shell`. Le port des pages est
+  réservé dans `capdoc:PORTS.md` (variable `SMARTCOMMON_TEST_PWA_PORT`).

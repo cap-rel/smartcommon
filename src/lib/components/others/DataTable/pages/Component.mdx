@@ -13,7 +13,7 @@ automatique** (table desktop / cards mobile via Tailwind, sans media
 query JS), tri, pagination, recherche et sélection multi-rows.
 
 Pensé pour les listes "à la WordPress admin" (interventions, factures,
-contacts, …), **pas pour les data-grids type Excel**. Pour les grids
+contacts, ...), **pas pour les data-grids type Excel**. Pour les grids
 riches (virtual scroll, grouping, pivot, column resize), regarder
 plutôt React Table / TanStack Table.
 
@@ -69,6 +69,27 @@ sans qu'ils déclenchent la navigation de détail :
 }
 ```
 
+## Filtres par colonne
+
+`filterable` ajoute une ligne de filtres sous l'en-tête et un bandeau des
+filtres actifs. Le `type` de la colonne (`text`, `code`, `date`,
+`datetime`, `amount`, `percent`, `integer`, `enum`, `boolean`, `multi`)
+décide de l'éditeur, des opérateurs et du tri. Une saisie s'applique à
+Entrée : `0`, `<50`, `>=10 <20`, `10..20`, `03/2026`, `abc*`, `*abc`,
+`a|b`, `=` (vide), `!=` (non vide).
+
+L'état est un tableau sérialisable `[{ key, op, value }]`. En
+`filterMode="server"`, `DataTable` ne filtre rien et l'émet ;
+`columnFiltersToQueryParams` le met en paramètres d'URL, l'opérateur dans
+le nom du paramètre. `storageKey` garde filtres et tri en
+`localStorage`, avec un bouton "Rétablir l'affichage" qui revient à
+`defaultFilters` et `defaultSortBy`. `getRowKind` + `summarize` gardent
+les en-têtes de groupe et recalculent les totaux sous un filtre.
+`columnFamilies` déclare une fois le type et les accesseurs des colonnes
+construites à l'exécution. En mode cards, un bouton "Filtres" déplie le
+tri et les cases de filtre. `allowUnsort` fait retirer le tri au
+troisième clic sur l'en-tête.
+
 ## Sélection "tout sur la page courante"
 
 La checkbox header (mode `selectable`) coche **les rows actuellement
@@ -81,8 +102,9 @@ dataset. Pour "tout cocher" sur dataset complet : action custom appelant
 - Pas de virtual scroll : >2000 lignes paginées commencent à ramer.
 - Pas de column resize / reorder / pinning.
 - Recherche basée sur les valeurs brutes, pas sur le rendu.
-- Tri client `lodash.orderBy`, pas de locale-aware sort (pour ça :
-  controlled + `Intl.Collator` côté parent).
+- Colonne sans `type` : tri `lodash.orderBy` historique. Avec un
+  `type` : `Intl.Collator`, numérique ou par date.
+- Tri sur une seule colonne.
 
 ## Voir aussi
 
