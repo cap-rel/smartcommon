@@ -12,11 +12,19 @@ propreté de l'historique se fait **sur sa propre branche, avant la MR** :
   écrivant "Dépend de !N" dans la description) ;
 - regrouper ses commits en un ou quelques commits lisibles ;
 - mettre sa branche à jour par un **rebase**, jamais en y fusionnant `1.0`,
-  `preprod` ou la chaîne des autres branches.
+  `preprod` ni une autre branche de fonctionnalité, même celle dont on
+  dépend : on se rebase dessus.
 
-Réécrire sa propre branche est sans risque pour les autres. Le
-`--force-with-lease` refuse d'écraser des commits poussés par quelqu'un
-d'autre entre-temps.
+Réécrire sa propre branche est sans risque pour les autres, sauf si une
+autre MR part de cette branche : voir "Branche qui part d'une autre MR".
+
+Pousser une branche réécrite se fait avec `--force-with-lease
+--force-if-includes` (git 2.30 ou plus). `--force-with-lease` seul refuse
+d'écraser des commits poussés par quelqu'un d'autre, mais seulement tant
+que la référence distante locale n'a pas été mise à jour : un `git fetch`
+en arrière-plan (IDE, outil de synchronisation) suffit à le désarmer.
+`--force-if-includes` refuse alors le push tant que ces commits distants
+n'ont pas été intégrés à la branche locale.
 
 Dans les exemples, `caprel` est le remote du projet principal et `origin`
 celui de son fork (`git remote add caprel <url du projet principal>`).
@@ -27,7 +35,7 @@ celui de son fork (`git remote add caprel <url du projet principal>`).
 git fetch caprel
 git switch feat/ma-branche
 git rebase caprel/1.0
-git push --force-with-lease origin feat/ma-branche
+git push --force-with-lease --force-if-includes origin feat/ma-branche
 ```
 
 En cas de conflit, git s'arrête sur le commit concerné : corriger le
@@ -45,11 +53,16 @@ Pour faire un seul commit de tout le travail de la branche :
 git fetch caprel
 git reset --soft $(git merge-base caprel/1.0 HEAD)
 git commit -m "add the week number to the event calendar"
-git push --force-with-lease origin feat/ma-branche
+git push --force-with-lease --force-if-includes origin feat/ma-branche
 ```
 
 `git rebase -i caprel/1.0` permet de choisir plus finement (garder
 plusieurs commits, en fusionner certains, reprendre un message).
+
+Pour une branche qui part d'une autre MR encore ouverte, la base est la
+branche parente et non `1.0`, sinon les commits du parent seraient
+regroupés avec les siens : `git merge-base feat/parent HEAD` et
+`git rebase -i feat/parent`.
 
 ## Branche qui part d'une autre MR
 
@@ -61,7 +74,7 @@ parent. Noter le sommet du parent **avant** de le réécrire :
 ancien=$(git rev-parse feat/parent)
 # ... rebase ou regroupement de feat/parent, puis push ...
 git rebase --onto feat/parent "$ancien" feat/enfant
-git push --force-with-lease origin feat/enfant
+git push --force-with-lease --force-if-includes origin feat/enfant
 ```
 
 Seuls les commits propres à `feat/enfant` sont rejoués sur la nouvelle
