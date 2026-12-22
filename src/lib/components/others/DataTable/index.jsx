@@ -1,14 +1,23 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { orderBy as lodashOrderBy } from "lodash";
 
 import { Button, Input, Spinner } from "lib/components";
 import { ViewportContext } from "lib/components/app/ViewportProvider/context";
 import { applyFunctionIfNotNil, twMerge } from "lib/utils";
+import { applyColumnView, useColumnFilters } from "lib/columnFilters";
+import { isFilterableColumn, isTypedColumn, resolveColumnFamilies } from "lib/columnFilters/operators";
+import { countDataRows } from "lib/columnFilters/view";
 
 import { DEFAULT_LABELS, defaultProps, propTypes } from "./props";
 import { useComponentLabels } from "lib/hooks/local/useComponentLabels";
+import { ColumnFilterControl } from "./filters";
+import { columnName, describeColumnFilters, optionsForColumn } from "./filterHelpers";
 
 const SEARCH_DEBOUNCE_MS = 250;
+
+// Stable empty list: a fresh [] on each render would recompute the sorted rows
+// of every table that does not use column filters.
+const NO_FILTERS = [];
 
 // Stringify a single cell value for the case-insensitive search filter. We
 // intentionally only consider primitive-ish values: render functions returning
@@ -58,7 +67,9 @@ export const DataTable = (props) => {
 
         sortable = false,
         sortBy: sortByProp,
+        defaultSortBy = null,
         onSortChange,
+        allowUnsort = false,
 
         pageSize = 25,
         page: pageProp,
@@ -67,6 +78,18 @@ export const DataTable = (props) => {
         searchable = false,
         search: searchProp,
         onSearchChange,
+
+        filterable = false,
+        filters: filtersProp,
+        defaultFilters,
+        onFiltersChange,
+        filterMode = "client",
+        totalCount,
+        storageKey,
+        locale,
+        getRowKind,
+        summarize,
+        columnFamilies,
 
         selectable = false,
         selectedKeys: selectedKeysProp,
@@ -89,20 +112,41 @@ export const DataTable = (props) => {
         paginationProps = {},
         cardProps = {},
         selectionBarProps = {},
+        filterRowProps = {},
+        filterBarProps = {},
+        filterPanelProps = {},
     } = props;
 
     // Coerce to arrays: React 19 ignores function-component defaultProps, and a
     // consumer / story / Storybook control (mid-edit) may pass a non-array or
     // omit these entirely. Never let `columns.map` / `data.length` throw.
-    const columns = Array.isArray(props.columns) ? props.columns : [];
+    const rawColumns = Array.isArray(props.columns) ? props.columns : [];
+    // Columns built at run time take their type and accessors from their family.
+    const columns = useMemo(
+        () => resolveColumnFamilies(rawColumns, columnFamilies),
+        [rawColumns, columnFamilies]
+    );
     const data = Array.isArray(props.data) ? props.data : [];
 
     const labels = { ...DEFAULT_LABELS, ...useComponentLabels("DataTable", userLabels) };
 
-    // ----- Sort (controlled or uncontrolled) -----
+    // ----- Column filters and sort state (controlled or uncontrolled) -----
+    // Kept by useColumnFilters, which also restores and saves them under
+    // `storageKey`.
     const sortIsControlled = sortByProp !== undefined;
-    const [internalSortBy, setInternalSortBy] = useState(null);
-    const effectiveSortBy = sortIsControlled ? sortByProp : internalSortBy;
+    const view = useColumnFilters({
+        columns,
+        filters: filtersProp,
+        defaultFilters,
+        onFiltersChange,
+        sort: sortIsControlled ? sortByProp : undefined,
+        defaultSort: defaultSortBy,
+        onSortChange,
+        storageKey,
+    });
+    const effectiveSortBy = view.sort;
+    const { setSort, setColumnFilters, clearFilters, resetView } = view;
+    const activeFilters = filterable ? view.activeFilters : NO_FILTERS;
 
     const handleHeaderClick = useCallback((col) => {
         if (!col?.sortable) return;
@@ -111,19 +155,19 @@ export const DataTable = (props) => {
         if (!sortIsControlled && !sortable) return;
 
         const current = effectiveSortBy;
+        const currentDirection = current?.direction ?? current?.dir;
         let next;
         if (!current || current.key !== col.key) {
             next = { key: col.key, direction: "asc" };
-        } else if (current.direction === "asc") {
+        } else if (currentDirection !== "desc") {
             next = { key: col.key, direction: "desc" };
         } else {
-            // asc -> desc -> asc (cycle, never disappears)
-            next = { key: col.key, direction: "asc" };
+            // asc -> desc -> none with allowUnsort, else asc -> desc -> asc.
+            next = allowUnsort ? null : { key: col.key, direction: "asc" };
         }
 
-        if (!sortIsControlled) setInternalSortBy(next);
-        onSortChange?.(next);
-    }, [effectiveSortBy, onSortChange, sortIsControlled, sortable]);
+        setSort(next);
+    }, [effectiveSortBy, sortIsControlled, sortable, setSort, allowUnsort]);
 
     // ----- Search (controlled or uncontrolled) with debounce -----
     const searchIsControlled = searchProp !== undefined;
@@ -166,17 +210,29 @@ export const DataTable = (props) => {
     }, [data, columns, searchable, debouncedSearch]);
 
     const sortedData = useMemo(() => {
-        if (!effectiveSortBy) return filteredData;
-        // Only sort when the column exists and is flagged sortable. This
-        // makes a stale controlled sortBy harmless.
-        const col = columns.find((c) => c.key === effectiveSortBy.key);
-        if (!col) return filteredData;
-        return lodashOrderBy(
-            filteredData,
-            [effectiveSortBy.key],
-            [effectiveSortBy.direction]
-        );
-    }, [filteredData, columns, effectiveSortBy]);
+        // Server mode: `data` is the page the server filtered and sorted.
+        if (filterable && filterMode === "server") return filteredData;
+        // A stale controlled sortBy on a missing column is ignored.
+        const sortCol = effectiveSortBy
+            ? columns.find((c) => c.key === effectiveSortBy.key)
+            : null;
+        const sort = sortCol
+            ? { key: sortCol.key, dir: effectiveSortBy.direction ?? effectiveSortBy.dir }
+            : null;
+        // Typed columns, column filters and group / total rows go through
+        // the columnFilters view; anything else keeps the historical sort.
+        if (activeFilters.length > 0 || getRowKind || (sortCol && isTypedColumn(sortCol))) {
+            return applyColumnView(filteredData, columns, {
+                filters: activeFilters,
+                sort,
+                getRowKind,
+                summarize,
+                locale,
+            });
+        }
+        if (!sortCol) return filteredData;
+        return lodashOrderBy(filteredData, [sort.key], [sort.dir]);
+    }, [filteredData, columns, effectiveSortBy, activeFilters, filterable, filterMode, getRowKind, summarize, locale]);
 
     // ----- Pagination -----
     const paginationEnabled = pageSize > 0;
@@ -300,6 +356,107 @@ export const DataTable = (props) => {
         ...(onRowClick ? { tabIndex: extra.tabIndex ?? 0 } : {}),
     });
 
+    // ----- Column filters UI -----
+    const filterColumns = useMemo(
+        () => (filterable ? columns.filter(isFilterableColumn) : []),
+        [filterable, columns]
+    );
+    // The filter row sits under the table header; cards get a filter panel.
+    const showFilterRow = filterable && renderTable && filterColumns.length > 0;
+    const sortColumns = useMemo(
+        () => columns.filter((col) => col.sortable && (sortIsControlled || sortable)),
+        [columns, sortIsControlled, sortable]
+    );
+    const showFilterPanel = filterable && renderCards
+        && (filterColumns.length > 0 || sortColumns.length > 0);
+    const [panelOpen, setPanelOpen] = useState(false);
+    const panelId = useId();
+    const filterOptions = useMemo(() => {
+        const result = new Map();
+        for (const col of filterColumns) {
+            if (col.type === "enum" || col.type === "multi") result.set(col.key, optionsForColumn(col, data));
+        }
+        return result;
+    }, [filterColumns, data]);
+
+    // Move the focus between a column header and its filter control, inside
+    // this table only (several DataTables may share a page).
+    const focusInTable = (fromElement, selector) => {
+        const root = fromElement?.closest?.("[data-component=\"DataTable\"]");
+        const target = root?.querySelector(selector);
+        if (target) target.focus();
+    };
+
+    // A new filter shows its first page of results.
+    const applyFilters = (key, next) => {
+        setColumnFilters(key, next);
+        goToPage(0);
+    };
+    const resetFilters = () => {
+        clearFilters();
+        goToPage(0);
+    };
+    const resetAll = () => {
+        resetView();
+        goToPage(0);
+    };
+    // "Reset view" undoes what was kept for this screen: shown when there is
+    // something kept, i.e. a storageKey and a view away from its defaults.
+    const showReset = filterable && Boolean(storageKey) && !view.isDefaultView;
+
+    const handleHeaderKeyDown = (col, event) => {
+        if (!filterable || !isFilterableColumn(col)) return;
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            focusInTable(event.currentTarget, `[data-filter-control="${col.key}"]`);
+        } else if (event.key === "Delete" || event.key === "Backspace") {
+            event.preventDefault();
+            applyFilters(col.key, []);
+        }
+    };
+
+    // `onLeave`: where Escape / ArrowUp in the control sends the focus.
+    const renderFilterControl = (col, onLeave) => (
+        <ColumnFilterControl
+            column={col}
+            filters={activeFilters}
+            onApply={(next) => applyFilters(col.key, next)}
+            onLeave={onLeave}
+            options={filterOptions.get(col.key)}
+            locale={locale}
+            labels={labels}
+        />
+    );
+    const leaveToHeader = (col) => () => focusInTable(
+        document.activeElement,
+        `[data-sort-key="${col.key}"]`
+    );
+    const leaveToPanelButton = () => focusInTable(document.activeElement, "[data-filter-panel-toggle]");
+
+    const sortSelectValue = effectiveSortBy && sortColumns.some((col) => col.key === effectiveSortBy.key)
+        ? `${effectiveSortBy.key}:${(effectiveSortBy.direction ?? effectiveSortBy.dir) === "desc" ? "desc" : "asc"}`
+        : "";
+    const handleSortSelect = (event) => {
+        const { value } = event.target;
+        if (!value) {
+            setSort(null);
+            return;
+        }
+        const split = value.lastIndexOf(":");
+        setSort({ key: value.slice(0, split), direction: value.slice(split + 1) });
+    };
+
+    const columnsByKey = useMemo(() => new Map(columns.map((c) => [c.key, c])), [columns]);
+    const filteredKeys = Array.from(new Set(activeFilters.map((f) => f.key)))
+        .filter((key) => columnsByKey.has(key));
+    const label = (key, ...args) => (typeof labels[key] === "function" ? labels[key](...args) : labels[key]);
+    let rowCountText = null;
+    if (filterable && filterMode === "server") {
+        rowCountText = label("rowsFound", totalCount ?? data.length);
+    } else if (filterable && activeFilters.length > 0) {
+        rowCountText = label("rowCount", countDataRows(sortedData, getRowKind), countDataRows(data, getRowKind));
+    }
+
     // ----- Empty state -----
     const isEmpty = !loading && visibleRows.length === 0;
     const emptyContent = empty !== undefined ? empty : labels.empty;
@@ -355,7 +512,7 @@ export const DataTable = (props) => {
                 {columns.map((col) => {
                     const value = row?.[col.key];
                     const content = col.render
-                        ? col.render(row, { index })
+                        ? col.render(row, { index, column: col })
                         : value;
                     return (
                         <td
@@ -414,7 +571,7 @@ export const DataTable = (props) => {
                 {columns.map((col) => {
                     const value = row?.[col.key];
                     const content = col.render
-                        ? col.render(row, { index })
+                        ? col.render(row, { index, column: col })
                         : value;
                     // Per spec: skip columns whose rendered content is
                     // null/undefined to keep cards compact.
@@ -469,6 +626,67 @@ export const DataTable = (props) => {
                 />
             )}
 
+            {(rowCountText !== null || showReset) && (
+                <div
+                    data-filter-bar
+                    {...filterBarProps}
+                    className={twMerge(
+                        "flex flex-wrap items-center gap-2 text-sm text-medium-text",
+                        filterBarProps.className
+                    )}
+                >
+                    {filteredKeys.length > 0 && (
+                        <ul aria-label={labels.activeFilters} className="flex flex-wrap items-center gap-2">
+                            {filteredKeys.map((key) => {
+                                const col = columnsByKey.get(key);
+                                const name = columnName(col);
+                                return (
+                                    <li
+                                        key={key}
+                                        className="inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-3 pr-1 text-primary"
+                                    >
+                                        <span>
+                                            {name}: {describeColumnFilters(col, activeFilters, {
+                                                locale,
+                                                labels,
+                                                options: filterOptions.get(key),
+                                            })}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => applyFilters(key, [])}
+                                            aria-label={label("removeFilter", name)}
+                                            className="rounded-full px-1.5 leading-none hover:bg-primary/20 outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                        >
+                                            x
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                            <li>
+                                <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    className="rounded px-2 py-0.5 underline outline-none hover:text-strong-text focus-visible:ring-2 focus-visible:ring-primary"
+                                >
+                                    {labels.clearFilters}
+                                </button>
+                            </li>
+                        </ul>
+                    )}
+                    {showReset && (
+                        <button
+                            type="button"
+                            onClick={resetAll}
+                            className="rounded px-2 py-0.5 underline outline-none hover:text-strong-text focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                            {labels.resetView}
+                        </button>
+                    )}
+                    <span role="status" className="ml-auto">{rowCountText}</span>
+                </div>
+            )}
+
             {selectable && selectionCount > 0 && (
                 <div
                     role="status"
@@ -519,31 +737,65 @@ export const DataTable = (props) => {
                                 {columns.map((col) => {
                                     const clickable = col.sortable
                                         && (sortIsControlled || sortable);
+                                    const sortedHere = effectiveSortBy && effectiveSortBy.key === col.key;
+                                    const direction = effectiveSortBy?.direction ?? effectiveSortBy?.dir;
+                                    let ariaSort;
+                                    if (clickable) {
+                                        ariaSort = "none";
+                                        if (sortedHere) ariaSort = direction === "desc" ? "descending" : "ascending";
+                                    }
                                     return (
                                         <th
                                             key={col.key}
                                             {...headerCellProps}
+                                            aria-sort={ariaSort}
                                             style={{
                                                 ...(headerCellProps.style || {}),
                                                 ...(col.width ? { width: col.width } : {}),
                                             }}
-                                            onClick={clickable
-                                                ? () => handleHeaderClick(col)
-                                                : undefined}
                                             className={twMerge(
                                                 "px-3 py-2 text-sm font-semibold text-strong-text",
                                                 alignClass(col.align),
-                                                clickable ? "cursor-pointer select-none" : "",
+                                                clickable ? "select-none" : "",
                                                 col.headerClassName,
                                                 headerCellProps.className
                                             )}
                                         >
-                                            {col.label}
-                                            {renderHeaderSortIndicator(col)}
+                                            {clickable ? (
+                                                <button
+                                                    type="button"
+                                                    data-sort-key={col.key}
+                                                    onClick={() => handleHeaderClick(col)}
+                                                    onKeyDown={(event) => handleHeaderKeyDown(col, event)}
+                                                    className="inline-flex cursor-pointer items-center rounded font-semibold outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                >
+                                                    {col.label}
+                                                    {renderHeaderSortIndicator(col)}
+                                                </button>
+                                            ) : (
+                                                <>
+                                                    {col.label}
+                                                    {renderHeaderSortIndicator(col)}
+                                                </>
+                                            )}
                                         </th>
                                     );
                                 })}
                             </tr>
+                            {showFilterRow && (
+                                <tr
+                                    data-filter-row
+                                    {...filterRowProps}
+                                    className={twMerge("bg-medium-bg", filterRowProps.className)}
+                                >
+                                    {selectable && <td className="px-3 pb-2 w-8" />}
+                                    {columns.map((col) => (
+                                        <td key={col.key} className="px-3 pb-2 align-top">
+                                            {renderFilterControl(col, leaveToHeader(col))}
+                                        </td>
+                                    ))}
+                                </tr>
+                            )}
                         </thead>
                         <tbody>
                             {loading && (
@@ -582,6 +834,57 @@ export const DataTable = (props) => {
                         cardsVisibilityClass
                     )}
                 >
+                    {showFilterPanel && (
+                        <div
+                            data-filter-panel
+                            {...filterPanelProps}
+                            className={twMerge("flex flex-col gap-2", filterPanelProps.className)}
+                        >
+                            <button
+                                type="button"
+                                data-filter-panel-toggle
+                                aria-expanded={panelOpen}
+                                aria-controls={panelOpen ? panelId : undefined}
+                                onClick={() => setPanelOpen((value) => !value)}
+                                className="self-start rounded border border-border bg-soft-bg px-3 py-1 text-sm text-strong-text outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
+                                {label("filtersButton", filteredKeys.length)}
+                            </button>
+                            {panelOpen && (
+                                <div
+                                    id={panelId}
+                                    className="flex flex-col gap-2 rounded-lg border border-border bg-medium-bg p-3"
+                                >
+                                    {sortColumns.length > 0 && (
+                                        <label className="flex flex-col gap-1 text-sm text-medium-text">
+                                            {labels.sortBy}
+                                            <select
+                                                value={sortSelectValue}
+                                                onChange={handleSortSelect}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === "Escape") leaveToPanelButton();
+                                                }}
+                                                className="w-full rounded border border-border bg-soft-bg px-2 py-1 text-sm text-strong-text outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                            >
+                                                <option value="">{labels.sortNone}</option>
+                                                {sortColumns.flatMap((col) => ["asc", "desc"].map((direction) => (
+                                                    <option key={`${col.key}:${direction}`} value={`${col.key}:${direction}`}>
+                                                        {label("sortOption", columnName(col), direction)}
+                                                    </option>
+                                                )))}
+                                            </select>
+                                        </label>
+                                    )}
+                                    {filterColumns.map((col) => (
+                                        <div key={col.key} className="flex flex-col gap-1 text-sm text-medium-text">
+                                            <span aria-hidden>{columnName(col)}</span>
+                                            {renderFilterControl(col, leaveToPanelButton)}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                     {loading && (
                         <div className="py-8 flex justify-center">
                             <Spinner size={6} />
@@ -630,3 +933,6 @@ DataTable.defaultProps = defaultProps;
 // Public under a specific name, like PRINT_DEFAULT_LABELS: a bare
 // DEFAULT_LABELS at the package top level would not say whose labels they are.
 export { DEFAULT_LABELS as DATATABLE_DEFAULT_LABELS } from "./props";
+
+// Filter control of one column, for grids that draw their own header.
+export { ColumnFilterControl } from "./filters";
