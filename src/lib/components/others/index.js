@@ -10,6 +10,7 @@ export * from "./DebugWarnings";
 export * from "./DeviceIdentificationComponent";
 export * from "./DevicePicker";
 export * from "./Dropdown";
+export * from "./EventAgenda";
 export * from "./EventCalendar";
 export * from "./MiniCalendar";
 export * from "./Feedback";
