@@ -42,6 +42,17 @@ export const propTypes = {
   actions: PropTypes.node,
   /** Under the bar, above the calendar: the notices of the app (offline, days kept...) */
   children: PropTypes.node,
+  /** Without the menu (☰) of the views and the calendars */
+  hideDrawer: PropTypes.bool,
+  /** (domEvent) the "+" button is touched: the button shows when given */
+  onCreate: PropTypes.func,
+  /** Choices of the "+" button, opened as a speed-dial: [{ icon, label, onClick, color }]; onCreate is then not called */
+  createActions: PropTypes.arrayOf(PropTypes.shape({
+    icon: PropTypes.elementType,
+    label: PropTypes.string,
+    onClick: PropTypes.func,
+    color: PropTypes.string,
+  })),
 
   /** (view) when the view changes */
   onViewChange: PropTypes.func,
@@ -63,6 +74,14 @@ export const propTypes = {
     pickDay: PropTypes.string,
     /** Name of the today button: "{day}" is replaced by today, written in full */
     todayOf: PropTypes.string,
+    /** Name of the menu button */
+    openMenu: PropTypes.string,
+    /** Title of the menu */
+    menu: PropTypes.string,
+    /** Name of the list of views of the menu */
+    views: PropTypes.string,
+    /** Name of the "+" button */
+    create: PropTypes.string,
   }),
 
   /** Props of the calendar (hours, steps, labels...), laid over the ones of the agenda */
@@ -71,11 +90,17 @@ export const propTypes = {
   MiniCalendar: PropTypes.object,
   /** Props of the bar */
   Navbar: PropTypes.object,
+  /** Props of the menu (a Panel) */
+  Drawer: PropTypes.object,
+  /** Props of the "+" button (a FAB) */
+  FAB: PropTypes.object,
 
   containerProps: PropTypes.object,
   barButtonProps: PropTypes.object,
   titleButtonProps: PropTypes.object,
   todayButtonProps: PropTypes.object,
+  menuButtonProps: PropTypes.object,
+  drawerItemProps: PropTypes.object,
   miniProps: PropTypes.object,
   bodyProps: PropTypes.object,
 };
@@ -89,9 +114,14 @@ export const defaultProps = {
   weekStartsOn: 1,
   locale: "default",
   loading: false,
+  hideDrawer: false,
 };
 
 export const DEFAULT_LABELS = {
   pickDay: "{title}, choose a day",
   todayOf: "Today, {day}",
+  openMenu: "Open the menu",
+  menu: "Menu",
+  views: "Views",
+  create: "New",
 };
