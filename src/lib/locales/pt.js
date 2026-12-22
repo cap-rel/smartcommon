@@ -597,6 +597,14 @@ export const pt = {
         memoryAdd: "Somar à memória",
         memorySubtract: "Subtrair da memória",
     },
+    EventAgenda: {
+        pickDay: "{title}, escolher um dia",
+        todayOf: "Hoje, {day}",
+        openMenu: "Abrir o menu",
+        menu: "Menu",
+        views: "Vistas",
+        create: "Novo",
+    },
     EventCalendar: {
         today: "Hoje",
         previous: "Anterior",

@@ -61,6 +61,7 @@ Layout and dialogs
 - [`block.md`](./docs/block.md) - `<Block>`, titled page section
 - [`list-item.md`](./docs/list-item.md) - `<ListItem>`, list row as a button or a link
 - [`data-table.md`](./docs/data-table.md) - `<DataTable>`, column-driven data table
+- [`event-agenda.md`](./docs/event-agenda.md) - `<EventAgenda>`, an agenda laid out as the agendas of a phone around `<EventCalendar>`: the title of the days shown unrolls a month, a button comes back to today, a finger turns the days, a menu changes the view and checks the calendars, a "+" button creates
 - [`event-calendar.md`](./docs/event-calendar.md) - `<EventCalendar>`, events on a time grid (day, 3 days, week) or a month, with checkable calendars, dragged to move or stretch
 - [`mini-calendar.md`](./docs/mini-calendar.md) - `<MiniCalendar>`, a compact calendar of one month to pick a day beside an agenda, its days with events marked, swiped to the other months
 - [`modal.md`](./docs/modal.md) - `<Modal>`, generic accessible dialog

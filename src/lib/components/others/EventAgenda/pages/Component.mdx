@@ -1,0 +1,26 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+import { PropsPage } from "../../../../../storybook";
+
+import * as stories from "../.stories";
+
+<Meta of={stories} />
+
+# EventAgenda
+
+Un agenda à la manière des agendas d'un téléphone, autour d'`EventCalendar` :
+une barre avec le titre des jours affichés, qui déroule un mois pour choisir un
+jour (`MiniCalendar`), et un bouton pour revenir à aujourd'hui ; dessous, les
+avis de l'application (`children`), puis le calendrier sans sa propre barre,
+qu'un doigt fait glisser vers les jours suivants ou précédents, le numéro de
+semaine dans son coin.
+
+Composant d'affichage, comme `EventCalendar` : les événements arrivent par les
+props ; la vue, le jour et les agendas cochés sont pilotés par l'application
+quand elle donne leur prop, gardés par le composant sinon.
+
+## Voir aussi
+
+Doc complète : `docs/event-agenda.md` du repo smartcommon.
+
+<PropsPage of={stories} />

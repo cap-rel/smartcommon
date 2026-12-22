@@ -595,6 +595,14 @@ export const de = {
         memoryAdd: "Zum Speicher addieren",
         memorySubtract: "Vom Speicher abziehen",
     },
+    EventAgenda: {
+        pickDay: "{title}, Tag wählen",
+        todayOf: "Heute, {day}",
+        openMenu: "Menü öffnen",
+        menu: "Menü",
+        views: "Ansichten",
+        create: "Neu",
+    },
     EventCalendar: {
         today: "Heute",
         previous: "Zurück",

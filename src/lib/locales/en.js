@@ -67,6 +67,7 @@ import { DEFAULT_LABELS as DesktopHeader } from "lib/components/navigation/Deskt
 import { DEFAULT_LABELS as DesktopSidebar } from "lib/components/navigation/DesktopSidebar/props";
 import { DEFAULT_LABELS as Feedback } from "lib/components/others/Feedback/props";
 import { DEFAULT_LABELS as Calculator } from "lib/components/others/Calculator/props";
+import { DEFAULT_LABELS as EventAgenda } from "lib/components/others/EventAgenda/props";
 import { DEFAULT_LABELS as EventCalendar } from "lib/components/others/EventCalendar/props";
 import { DEFAULT_LABELS as MiniCalendar } from "lib/components/others/MiniCalendar/props";
 import { DEFAULT_LABELS as TrendChart } from "lib/components/others/TrendChart/props";
@@ -130,6 +131,7 @@ export const en = {
     DesktopSidebar,
     Feedback,
     Calculator,
+    EventAgenda,
     EventCalendar,
     MiniCalendar,
     TrendChart,
