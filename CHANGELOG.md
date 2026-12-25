@@ -8,6 +8,32 @@ Consumer projects (smartInterventions, dolipocket, capTodo, ...) should
 read this file when their pinned version differs from the latest, to
 understand what may have changed at the API surface.
 
+## [1.0.424] - 2026-12-25
+
+Filter each DataTable column by its type, typed text like >100 or 10..20 (filterable)
+Sort DataTable columns by type, and clear the sort with a third click (allowUnsort)
+Filter and sort DataTable cards from a filters panel
+Filter a server-side DataTable with query params ready for Dolibarr (filterMode)
+Find DataTable filters, sort and columns as left on the next visit (storageKey)
+Declare DataTable columns built at runtime once per family (columnFamilies)
+Reuse DataTable column filters and sorting on any list (useColumnFilters)
+Chart series with a trend line and an alert zone (TrendChart) (thanks to contrib from Stéphane)
+Tell TrendChart series by shape, or read them in a table (thanks to contrib from Stéphane)
+Compute the TrendChart trend line in the app (linearTrend) (thanks to contrib from Stéphane)
+Get a phone-style agenda in one component (EventAgenda) (thanks to contrib from Stéphane)
+Pick EventAgenda views from a menu, create from a + button (thanks to contrib from Stéphane)
+Pick a day in a compact month beside an agenda (MiniCalendar) (thanks to contrib from Stéphane)
+Open a menu on an EventCalendar event (onEventMenu) (thanks to contrib from Stéphane)
+Spot the EventCalendar event a link leads to (highlighted) (thanks to contrib from Stéphane)
+Change EventCalendar days by swiping a finger (swipeable) (thanks to contrib from Stéphane)
+See the week number in the EventCalendar corner (weekNumbers) (thanks to contrib from Stéphane)
+Drag an EventCalendar event to the next days (dragPageDelay) (thanks to contrib from Stéphane)
+Use your own bar around EventCalendar (hideToolbar) (thanks to contrib from Stéphane)
+Wrap EventCalendar month titles on phones (monthEventLines) (thanks to contrib from Stéphane)
+Read the EventCalendar subtitle before the hours (thanks to contrib from Stéphane)
+Give EventCalendar days more room with a narrower hour column (thanks to contrib from Stéphane)
+Close a ContextMenu as soon as a finger presses outside it (thanks to contrib from Stéphane)
+
 ## [1.0.422] - 2026-12-18
 
 See done and late events in EventCalendar (done, late) (thanks to contrib from Stéphane)
